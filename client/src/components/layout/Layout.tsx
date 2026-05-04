@@ -16,7 +16,7 @@ const adminNav = [
 export function Layout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const nav = user?.role === "admin" ? adminNav : userNav;
+  const nav = user?.role === "ADMIN" ? adminNav : userNav;
 
   return (
     <div className="flex min-h-screen bg-[#080808]">

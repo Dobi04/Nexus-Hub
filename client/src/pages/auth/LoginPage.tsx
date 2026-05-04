@@ -10,7 +10,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!isAuthenticated || !user) return;
-    navigate(user.role === "admin" ? "/admin" : "/dashboard");
+    navigate(user.role === "ADMIN" ? "/admin" : "/dashboard");
   }, [isAuthenticated, user, navigate]);
 
   return (

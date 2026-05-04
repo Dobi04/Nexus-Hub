@@ -12,7 +12,7 @@ export class UserRepository implements IUserRepository {
   ) {}
 
   private map(r: RowDataPacket): User {
-    return new User(r.id, r.username, r.email, r.role as UserRole, r.passwordHash, r.isActive);
+    return new User(r.ID, r.USERNAME, r.EMAIL, r.ROLE as UserRole, r.PASSWORDHASH);
   }
 
   async create(user: User): Promise<User> {
