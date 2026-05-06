@@ -5,10 +5,12 @@ import { useAuth } from "../../hooks/auth/useAuthHook";
 // TODO: Update nav items to match your routes and roles
 const userNav = [
   { to: "/dashboard", label: "Dashboard", icon: "⬡" },
+  { to: "/teams",     label: "Teams", icon: "Ⓣ" },
   // add more user routes here
 ];
 const adminNav = [
   { to: "/admin",       label: "Dashboard", icon: "⬡" },
+  //{ to: "/admin/teams", label: "Teams",     icon: "Ⓣ" },
   { to: "/admin/users", label: "Users",     icon: "◎" },
   // add more admin routes here
 ];
