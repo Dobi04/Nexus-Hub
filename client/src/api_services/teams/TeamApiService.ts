@@ -34,15 +34,29 @@ export const teamApi: ITeamApiService = {
 /*
     //kada se osposobe servisi
       return axios.get<ApiResponse<TeamDto[]>>(BASE, { headers: authHeader() })
-      .then(r => r.data).catch(e => err(e, "Failed to load users"));
+      .then(r => r.data).catch(e => err(e, "Failed to load teams"));
       */
   },
-  async getById(id) {
-    return axios.get<ApiResponse<TeamDto>>(`${BASE}/${id}`, { headers: authHeader() })
-      .then(r => r.data).catch(e => err(e, "Failed to load user"));
+  async getUserTeams() {
+    return axios.get<ApiResponse<TeamDto[]>>(`${BASE}`, { headers: authHeader()})
+      .then(r => r.data).catch(e => err(e, "Failed to get teams"));
   },
   async createTeam(name) {
-    return axios.post<ApiResponse<void>>(`${BASE}`, { name })
+    return axios.post<ApiResponse<void>>(`${BASE}`, { name }, { headers: authHeader() } )
       .then(r => r.data).catch(e => err(e, "Failed to create team"));
   },
+  async getTeamDetails(id) {
+    return axios.get<ApiResponse<void>>(`${BASE}/${id}`, { headers: authHeader() } )
+      .then(r => r.data).catch(e => err(e, "Failed to get team details"));
+  },
+  async updateTeam(idTeam, name) {
+    return axios.put<ApiResponse<void>>(`${BASE}/${idTeam}`,{name},{ headers: authHeader() } )
+      .then(r => r.data).catch(e => err(e, "Failed to update team"));
+  },
+  async deleteTeam(idTeam) {
+    return axios.delete<ApiResponse<void>>(`${BASE}/${idTeam}`,{ headers: authHeader()} )
+      .then(r => r.data).catch(e => err(e, "Failed to delete team"));
+  },
+  
+
 };
