@@ -21,9 +21,9 @@ export function LoginForm({ authApi }: { authApi: IAuthAPIService }) {
     <div className="w-full max-w-sm">
       <div className="text-center mb-10">
         <div className="w-12 h-12 rounded-2xl bg-white/8 border border-white/12 flex items-center justify-center mx-auto mb-4">
-          <span className="text-white/60 text-lg">◈</span>
+          <span className="text-xl" style={{ color: "#8B8FE8" }} >◈</span>
         </div>
-        <h1 className="text-xl font-semibold text-white">Welcome back</h1>
+        <h1 className="text-xl font-semibold" style={{ color: "#8B8FE8" }}>Welcome back</h1>
         <p className="text-sm text-white/35 mt-1">Sign in to your account</p>
       </div>
 
@@ -47,7 +47,7 @@ export function LoginForm({ authApi }: { authApi: IAuthAPIService }) {
             placeholder="••••••••" />
         </div>
         <button type="submit" disabled={loading}
-          className="mt-2 bg-white hover:bg-white/90 disabled:opacity-50 text-black font-semibold rounded-xl py-3 text-sm transition-colors">
+          className="mt-2 bg-[#8B8FE8] hover:bg-[#7a7bd6] disabled:opacity-50 font-semibold rounded-xl py-3 text-sm transition-colors" style={ {color: "#251c2e"} }>
           {loading ? "Signing in…" : "Sign in"}
         </button>
       </form>

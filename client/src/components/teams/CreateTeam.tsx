@@ -18,15 +18,7 @@ export function CreateTeamModal({ onClose }: CreateTeamProps) {
               placeholder="My awesome team"
             />
           </div>
-
-          <div>
-            <label className="block text-xs text-white/40 mb-2 font-medium">Description</label>
-            <textarea
-              className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-white/20 focus:outline-none focus:border-white/30 transition-colors resize-none"
-              placeholder="What does this team do?"
-              rows={3}
-            />
-          </div>
+          
         </div>
 
         <div className="flex gap-3 mt-6">
