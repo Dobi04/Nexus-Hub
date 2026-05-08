@@ -10,4 +10,7 @@ export interface ITeamApiService {
   getTeamDetails(id: number): Promise<ApiResponse<[TeamDto,UserDto[]]>>;
   updateTeam(idTeam: number, name: string): Promise<ApiResponse<void>>;
   deleteTeam(idTeam: number): Promise<ApiResponse<void>>;
+  addTeamMember(idUser: number, idTeam: number): Promise<ApiResponse<void>>;
+  changeMemberRole(idUser: number, idTeam: number, role: string): Promise<ApiResponse<void>>;
+  deleteMember(idUser: number, idTeam: number): Promise<ApiResponse<void>>;
 }
