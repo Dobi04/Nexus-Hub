@@ -20,7 +20,7 @@ export const teamApi: ITeamApiService = {
   async getAll() {
     /*
     const teams: TeamDto[] = [
-        { id: 1, name: "Red Team" },
+        { id: 1, name: "Reddish Team" },
         { id: 2, name: "Blue Team" },
         { id: 3, name: "Green Team" },
         { id: 4, name: "Purple Team" },
