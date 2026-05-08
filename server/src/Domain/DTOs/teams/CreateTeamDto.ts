@@ -2,7 +2,7 @@ export class CreateTeamDto {
     
     constructor (
         public name: string = "",
-        public description: string | null = null,
+        public description: string,
         public image: string = "",
     ) {}
 }

@@ -12,6 +12,7 @@ export class TeamController {
         this.router.get("/", authenticate, this.getUserTeams.bind(this));
         this.router.get("/all", authenticate, authorize(UserRole.ADMIN), this.getAllTeams.bind(this));
         this.router.post("/", authenticate, this.createTeam.bind(this));
+        this.router.get("/:id", authenticate, this.getTeamById.bind(this));
     }
 
     private async getUserTeams(req: Request, res: Response): Promise<void> {
@@ -33,7 +34,17 @@ export class TeamController {
             res.status(400).json({ success: false, message:"Naziv tima je obavezan (2-80 karaktera)"});
         } else {
             await this.teamService.create(dto, req.user!.id);
-            res.status(201).json({success: true})
+            res.status(201).json({success: true});
         }
+    }
+
+    private async getTeamById(req: Request, res: Response): Promise<void> {
+        const id = parseInt(req.params.id as string);
+        if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return;}
+
+        const result = await this.teamService.getById(id);
+
+        if(!result) { res.status(404).json({success: false, message: "Team not found"}); return;}
+        res.status(200).json({success: true, data: result});
     }
 }
