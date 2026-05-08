@@ -114,7 +114,7 @@ export class TeamRepository implements ITeamRepository
         finally { res.conn.release(); }
     }
 
-    async  delete(teamId: number): Promise<boolean>
+    async delete(teamId: number): Promise<boolean>
     {
         const res = await this.db.getWriteConnection();
 
@@ -152,7 +152,7 @@ export class TeamRepository implements ITeamRepository
         finally { res.conn.release(); }
     }
 
-    async updateMemberRole(userRole: UserRole): Promise<boolean>
+    async updateMemberRole(userRole: UserRole, userId: number, teamId: number): Promise<boolean>
     {
         const res = await this.db.getWriteConnection();
 
@@ -160,9 +160,8 @@ export class TeamRepository implements ITeamRepository
 
         try 
         {
-          //const [result] = await res.conn.execute<ResultSetHeader>(`UPDATE team_members SET role = ? WHERE user_id = ? AND team_id = ?`, [userRole.role, userRole.userId, userRole.teamId]);
-          //return result.affectedRows > 0;
-          return true; // OVO OBRISATI NAKON STO SE PRVA DVA REDA OTKOMENTARISU
+          const [result] = await res.conn.execute<ResultSetHeader>(`UPDATE team_members SET role = ? WHERE user_id = ? AND team_id = ?`, [userRole, userId, teamId]);
+          return result.affectedRows > 0;
         }
         catch (err)         
         {
@@ -172,7 +171,7 @@ export class TeamRepository implements ITeamRepository
         finally { res.conn.release(); }
     }
 
-    async deleteMember(): Promise<boolean>
+    async deleteMember(userId: number, teamId: number): Promise<boolean>
     {
         const res = await this.db.getWriteConnection();
 
@@ -180,9 +179,8 @@ export class TeamRepository implements ITeamRepository
 
         try 
         {
-          //const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM team_members WHERE user_id = ? AND team_id = ?`, [userId, teamId]);
-          //return result.affectedRows > 0;
-          return true; // OVO OBRISATI NAKON STO SE PRVA DVA REDA OTKOMENTARISU
+          const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM team_members WHERE user_id = ? AND team_id = ?`, [userId, teamId]);
+          return result.affectedRows > 0;
         }
         catch (err)
         {

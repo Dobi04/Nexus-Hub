@@ -11,6 +11,6 @@ export interface ITeamRepository
     update(newName: string, teamId: number): Promise<boolean>;
     delete(teamId: number): Promise<boolean>;
     addMember(teamId: number, userId: number): Promise<boolean>;
-    updateMemberRole(userRole: UserRole): Promise<boolean>;
-    deleteMember(): Promise<boolean>;
+    updateMemberRole(userRole: UserRole, userId: number, teamId: number): Promise<boolean>;
+    deleteMember(userId: number, teamId: number): Promise<boolean>;
 }
