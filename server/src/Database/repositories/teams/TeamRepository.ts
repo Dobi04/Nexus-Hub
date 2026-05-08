@@ -5,6 +5,7 @@ import {RowDataPacket, ResultSetHeader} from "mysql2";
 import {Team} from "../../../Domain/models/Team";
 import {User} from "../../../Domain/models/User";
 import {UserRole} from "../../../Domain/enums/UserRole";
+import {TeamMemberRole} from "../../../Domain/enums/TeamMemberRole";
 
 
 export class TeamRepository implements ITeamRepository
@@ -76,7 +77,7 @@ export class TeamRepository implements ITeamRepository
         finally { res.conn.release(); }
     }
 
-    async create(name: string): Promise<Team>
+    async create(name: string, userId: number): Promise<Team>
     {
         const res = await this.db.getWriteConnection();
 
@@ -84,7 +85,8 @@ export class TeamRepository implements ITeamRepository
 
         try 
         {
-          const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO teams (name) VALUES (?, ?)`, [name]);
+          const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO teams (name) VALUES (?)`, [name]);
+          await res.conn.execute<ResultSetHeader>(`INSERT INTO team_members (team_id, user_id, role) VALUES (?, ?, ?)`, [result.insertId, userId, TeamMemberRole.OWNER]);
           return new Team(result.insertId, name, new Date());
         } 
         catch (err) 
