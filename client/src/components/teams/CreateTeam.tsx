@@ -47,7 +47,7 @@ export function CreateTeamModal({ onClose }: CreateTeamProps) {
           <button onClick={ onClose } className="flex-1 py-3 rounded-xl border border-white/10 text-white/40 text-sm hover:border-white/20 hover:text-white/60 transition-colors">
             Cancel
           </button>
-          <button onClick={ handleCreateTeam } className="flex-1 py-3 rounded-xl bg-white text-black text-sm font-semibold hover:bg-white/90 transition-colors">
+          <button onClick={ handleCreateTeam } className="flex-1 py-3 bg-[#8B8FE8] hover:bg-[#7a7bd6] rounded-xl text-black text-sm font-semibold transition-colors">
             Create
           </button>
         </div>
