@@ -43,4 +43,8 @@ export class TeamService implements ITeamService {
         if(!isOwner) { return false; }
         return this.teamRepo.update(teamId, dto);
     }
+
+    async delete(id: number): Promise<boolean> {
+        return this.teamRepo.delete(id);
+    }
 }

@@ -9,5 +9,5 @@ export interface ITeamService {
     getByUserId(userId: number): Promise<TeamDto[]>;
     create(dto: CreateTeamDto, userId: number): Promise<TeamDto | null>;
     update(teamId: number, dto: CreateTeamDto, userId: number): Promise<boolean>;
-    //delete(id: number): Promise<boolean>;
+    delete(id: number): Promise<boolean>;
 }

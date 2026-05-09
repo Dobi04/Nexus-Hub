@@ -14,7 +14,7 @@ export class TeamController {
         this.router.post("/", authenticate, this.createTeam.bind(this));
         this.router.get("/:id", authenticate, this.getTeamById.bind(this));
         this.router.put("/:id", authenticate, this.updateTeamDetails.bind(this));
-        
+        this.router.delete("/:id", authenticate, this.deleteTeam.bind(this));
     }
 
     private async getUserTeams(req: Request, res: Response): Promise<void> {
@@ -55,6 +55,13 @@ export class TeamController {
         const ok = await this.teamService.update(id, dto, req.user!.id);
         if(!ok) { res.status(404).json({ success: false, message: "Team not Found" }); return; }
         res.status(200).json({ success: true, message: "Team updated"});
+    }
+
+    private async deleteTeam(req: Request, res: Response): Promise<void> {
+        const id = parseInt(req.params.id as string);
+        if(isNaN(id)) { res.status(400).json({success: false, message: "Invalid ID"}); return; }
+        const ok = await this.teamService.delete(id);
+        res.status(ok ? 200 : 500).json({success: ok});
     }
 
     public getRouter(): Router { return this.router; }
