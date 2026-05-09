@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { PageHeader } from "../../components/ui/UI";
 import { CreateTeamModal } from "../../components/teams/CreateTeam";
+import { useNavigate } from "react-router-dom";
 
 type MockMember = { id: number; username: string };
 type MockTask = { id: number; name: string };
@@ -112,6 +113,7 @@ function TeamCard({ team, onClick }: { team: MockTeam; onClick: () => void }) {
 
 export default function UserDashboard() {
   const [showForm, setShowForm] = useState(false);
+  const navigate = useNavigate();
   return (
     <div>
       <PageHeader eyebrow="Overview" title="My teams" />
@@ -120,7 +122,7 @@ export default function UserDashboard() {
         {/* I couldnt find a better way to do it dinamicly, if i ever want to add more cards you will need to ajust a line below */}
         {[1,2,3].map((id) => (
           mockTeams[id-1] ? (
-            <TeamCard key={id} team={mockTeams[id-1]} onClick={() => {}} />
+            <TeamCard key={id} team={mockTeams[id-1]} onClick={() => navigate(`/teams/${mockTeams[id-1].id}`)}/>
           ) : (
             <EmptyTeamCard key={id} onClick={() => setShowForm(true)} />
           )

@@ -47,7 +47,7 @@ const mockTeams: MockTeam[] = [
     ],
   },
   {
-    id: 2,
+    id: 3,
     name: "Mobile App",
     members: [
       { id: 1, username: "aleksa" },
@@ -63,7 +63,7 @@ const mockTeams: MockTeam[] = [
     ],
   },
   {
-    id: 2,
+    id: 4,
     name: "Mobile App",
     members: [
       { id: 1, username: "aleksa" },
