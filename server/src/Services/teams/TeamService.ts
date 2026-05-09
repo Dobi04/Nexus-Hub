@@ -3,7 +3,8 @@ import { ITeamService } from "../../Domain/services/teams/ITeamService";
 import { TeamDto } from "../../Domain/DTOs/teams/TeamDto";
 import { CreateTeamDto } from "../../Domain/DTOs/teams/CreateTeamDto";
 import { Team } from "../../Domain/models/Team";
-import { User } from "../../Domain/models/User";
+import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
+import { TeamMember } from "../../Domain/models/TeamMember";
 
 export class TeamService implements ITeamService {
     public constructor(
@@ -11,7 +12,7 @@ export class TeamService implements ITeamService {
         //private readonly audits : IAuditService TO-DO
     ){}
 
-    async getAll(page?: number, limit?: number): Promise<TeamDto[]> {
+    async getAll(): Promise<TeamDto[]> {
         const teams = await this.teamRepo.findAll();
         return teams.map((t) => new TeamDto(t.name, t.description, t.image, t.createdAt));
     }
@@ -27,9 +28,19 @@ export class TeamService implements ITeamService {
         return new TeamDto(dto.name, dto.description, dto.description, new Date());
     }
 
-    async getById(id: number): Promise<[Team, User[]] | null> {
+    async getById(id: number): Promise<[Team, TeamMember[]] | null> {
         const details = await this.teamRepo.findById(id);
         if (!details || !details.team) { return null; }
         return [details.team, details.members];
+    }
+
+    async update(teamId: number, dto: CreateTeamDto, userId: number): Promise<boolean> {
+        const details = await this.teamRepo.findById(teamId);
+        if(details.team.id === 0) { return false; }
+
+        const isOwner = details.members.some((m) => m.userId === userId && m.role === TeamMemberRole.OWNER);
+
+        if(!isOwner) { return false; }
+        return this.teamRepo.update(teamId, dto);
     }
 }

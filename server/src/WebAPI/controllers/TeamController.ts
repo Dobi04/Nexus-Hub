@@ -13,6 +13,8 @@ export class TeamController {
         this.router.get("/all", authenticate, authorize(UserRole.ADMIN), this.getAllTeams.bind(this));
         this.router.post("/", authenticate, this.createTeam.bind(this));
         this.router.get("/:id", authenticate, this.getTeamById.bind(this));
+        this.router.put("/:id", authenticate, this.updateTeamDetails.bind(this));
+        
     }
 
     private async getUserTeams(req: Request, res: Response): Promise<void> {
@@ -21,9 +23,7 @@ export class TeamController {
     }
 
     private async getAllTeams(req: Request, res: Response): Promise<void> {
-        const page  = parseInt(req.query.page  as string ?? "1",  10);
-        const limit = parseInt(req.query.limit as string ?? "20", 10);
-        const teams = await this.teamService.getAll(page, limit);
+        const teams = await this.teamService.getAll();
         res.status(200).json({ success: true, data: teams});
     }
 
@@ -47,4 +47,15 @@ export class TeamController {
         if(!result) { res.status(404).json({success: false, message: "Team not found"}); return;}
         res.status(200).json({success: true, data: result});
     }
+
+    private async updateTeamDetails(req: Request, res: Response): Promise<void> {
+        const id = parseInt(req.params.id as string);
+        if(isNaN(id)) { res.status(400).json({success: false, message: "Invalid ID"}); return; }
+        const dto: CreateTeamDto = req.body;
+        const ok = await this.teamService.update(id, dto, req.user!.id);
+        if(!ok) { res.status(404).json({ success: false, message: "Team not Found" }); return; }
+        res.status(200).json({ success: true, message: "Team updated"});
+    }
+
+    public getRouter(): Router { return this.router; }
 }

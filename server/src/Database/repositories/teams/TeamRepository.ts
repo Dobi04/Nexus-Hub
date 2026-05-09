@@ -7,6 +7,7 @@ import {User} from "../../../Domain/models/User";
 import {UserRole} from "../../../Domain/enums/UserRole";
 import {TeamMemberRole} from "../../../Domain/enums/TeamMemberRole";
 import { CreateTeamDto } from "../../../Domain/DTOs/teams/CreateTeamDto";
+import { TeamMember } from "../../../Domain/models/TeamMember";
 
 
 export class TeamRepository implements ITeamRepository
@@ -40,21 +41,27 @@ export class TeamRepository implements ITeamRepository
         finally { res.conn.release(); }
     }
 
-    async findById(id: number): Promise<{team: Team, members: User[]}> 
+    //BITNO: dodati repo za članove tima, ovde bi se u tom slučaju vraćali samo timovi
+    async findById(id: number): Promise<{team: Team, members: TeamMember[]}> 
     {
         const res = await this.db.getReadConnection();
 
-        if (!res) return { team: new Team(0, "", "", "", new Date(), new Date()), members: [] };
+        if (!res) return { team: new Team(), members: [] };
 
         try 
         {
             const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM teams WHERE id = ?`, [id]);
-            return { team: rows.length > 0 ? this.map(rows[0]) : new Team(0, "", "", "", new Date(), new Date()), members: [] };
+            const team = rows.length > 0 ? this.map(rows[0]) : new Team();
+
+            const [memberRows] = await res.conn.execute<RowDataPacket[]>('SELECT * FROM team_members WHERE team_id = ?', [id]);
+            const members: TeamMember[] = memberRows.map((r) => new TeamMember(r.TEAM_ID, r.USER_ID, r.ROLE, r.JOINED_AT));
+
+            return { team, members };
         } 
         catch (err) 
         {
             this.logger.error("TeamRepository", "findById failed", err);
-            return { team: new Team(0, "", "", "", new Date(), new Date()), members: [] };
+            return { team: new Team(), members: [] };
         } 
         finally { res.conn.release(); }
     }
@@ -82,7 +89,7 @@ export class TeamRepository implements ITeamRepository
     {
         const res = await this.db.getWriteConnection();
 
-        if (!res) return new Team(0, "", "", "", new Date(), new Date());
+        if (!res) return new Team();
 
         try 
         {
@@ -93,12 +100,12 @@ export class TeamRepository implements ITeamRepository
         catch (err) 
         {
           this.logger.error("TeamRepository", "create failed", err);
-          return new Team(0, "", "", "", new Date(), new Date());
+          return new Team();
         } 
         finally { res.conn.release(); }
     }
 
-    async update(newName: string, teamId: number): Promise<boolean>
+    async update(id: number, fields: Partial<Team>): Promise<boolean>
     {
         const res = await this.db.getWriteConnection();
 
@@ -106,7 +113,11 @@ export class TeamRepository implements ITeamRepository
 
         try 
         {
-          const [result] = await res.conn.execute<ResultSetHeader>(`UPDATE teams SET name = ? WHERE id = ?`, [newName, teamId]);
+          const entries = Object.entries(fields).filter(([, v]) => v !== undefined);
+          if(entries.length === 0) return false;
+          const setClause = entries.map(([k]) => `${k} = ?`).join(", ");
+          const values = entries.map(([, v]) => v);
+          const [result] = await res.conn.execute<ResultSetHeader>(`UPDATE teams SET ${setClause} WHERE id = ?`, [...values, id]);
           return result.affectedRows > 0;
         } 
         catch (err) 

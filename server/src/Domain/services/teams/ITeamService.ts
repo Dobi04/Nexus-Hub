@@ -1,13 +1,13 @@
 import { Team } from '../../models/Team';
-import { User } from '../../models/User';
+import { TeamMember } from '../../models/TeamMember';
 import { TeamDto } from '../../DTOs/teams/TeamDto';
 import { CreateTeamDto } from '../../DTOs/teams/CreateTeamDto';
 
 export interface ITeamService {
-    getAll(page?: number, limit?: number): Promise<TeamDto[]>;
-    getById(id: number): Promise<[Team, User[]] | null>;
+    getAll(): Promise<TeamDto[]>;
+    getById(id: number): Promise<[Team, TeamMember[]] | null>;
     getByUserId(userId: number): Promise<TeamDto[]>;
     create(dto: CreateTeamDto, userId: number): Promise<TeamDto | null>;
-    //update(id: number, fields: Partial<TeamDto>): Promise<boolean>;
+    update(teamId: number, dto: CreateTeamDto, userId: number): Promise<boolean>;
     //delete(id: number): Promise<boolean>;
 }
