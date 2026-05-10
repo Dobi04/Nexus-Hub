@@ -41,9 +41,10 @@ export class TeamService implements ITeamService {
     }
 
     async update(teamId: number, dto: CreateTeamDto, userId: number): Promise<boolean> {
-        const user = await this.teamMemberRepo.findByTeamId(teamId);
-        /*TO-DO*/
-        return this.teamRepo.update(teamId, dto);
+        const members = await this.teamMemberRepo.findByTeamId(teamId);
+        const isOwner = members.some((m) => m.userId === userId && m.role === TeamMemberRole.OWNER);
+        if(!isOwner) return false;
+        return await this.teamRepo.update(teamId, dto);
     }
 
     async delete(id: number): Promise<boolean> {

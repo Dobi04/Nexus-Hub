@@ -17,19 +17,6 @@ export class TeamMemberRepository implements ITeamMemberRepository {
         return new TeamMemberDto(r.USER_ID, r.TEAM_ID, r.ROLE as TeamMemberRole, new Date(r.JOINED_AT));
     }
 
-    async findByUserId(userId: number): Promise<TeamMemberDto> {
-        const res = await this.db.getReadConnection();
-        if(!res) return new TeamMemberDto();
-
-        try {
-            const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM users WHERE ID = ?`, [userId]);
-            return this.map(rows[0]);
-        } catch (err) {
-            this.logger.error("TeamMemberRepository", "findById failed", err);
-            return [];
-        } finally { res.conn.release(); }
-    }
-
     async findByTeamId(teamId: number): Promise<TeamMemberDto[]>{
         const res = await this.db.getReadConnection();
         if(!res) return [];
