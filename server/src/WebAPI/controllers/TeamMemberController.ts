@@ -8,6 +8,8 @@ export class TeamMemberController {
 
     public constructor(private readonly teamMemberService: ITeamMemberService) {
         this.router.post("/:id/members", authenticate, this.addTeamMember.bind(this));
+        this.router.patch("/:id/members/:userId/role", authenticate, this.updateMemberRole.bind(this))
+        /*PATCH/:id/members/:userId/role (user role, ostalo je u ruti)	user - Promena uloge člana u timu	samo ApiResponse */
     }
 
     private async addTeamMember(req: Request, res: Response): Promise<void> {
@@ -18,5 +20,14 @@ export class TeamMemberController {
         const result = await this.teamMemberService.addTeamMember(dto, req.user!.id);
         if(!result) { res.status(500).json({ success: false, message: "Failed to add member to the team" }); return;}
         res.status(201).json({ success: true });
+    }
+
+    private async updateMemberRole(req: Request, res: Response): Promise<void> {
+        const id = parseInt(req.params.id as string);
+        const userId = parseInt(req.params.userId as string);
+        if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return;}
+        const { role } = req.body;
+        const ok = await this.teamMemberService.updateMemberRole(role, id, userId);
+        res.status(ok ? 200 : 500).json({success: ok}); 
     }
 }
