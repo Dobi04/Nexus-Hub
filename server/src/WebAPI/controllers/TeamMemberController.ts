@@ -9,7 +9,6 @@ export class TeamMemberController {
     public constructor(private readonly teamMemberService: ITeamMemberService) {
         this.router.post("/:id/members", authenticate, this.addTeamMember.bind(this));
         this.router.patch("/:id/members/:userId/role", authenticate, this.updateMemberRole.bind(this))
-        /*PATCH/:id/members/:userId/role (user role, ostalo je u ruti)	user - Promena uloge člana u timu	samo ApiResponse */
     }
 
     private async addTeamMember(req: Request, res: Response): Promise<void> {
