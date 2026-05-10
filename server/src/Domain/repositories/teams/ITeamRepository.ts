@@ -12,7 +12,5 @@ export interface ITeamRepository
     create(dto: CreateTeamDto, userId: number): Promise<Team>;
     update(id: number, fields: Partial<Team>): Promise<boolean>;
     delete(teamId: number): Promise<boolean>;
-    addMember(teamId: number, userId: number): Promise<boolean>;
-    updateMemberRole(userRole: UserRole, userId: number, teamId: number): Promise<boolean>;
-    deleteMember(userId: number, teamId: number): Promise<boolean>;
+    
 }
