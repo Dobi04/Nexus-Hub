@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { teamApi } from "../../api_services/teams/TeamApiService";
 
 type CreateTeamProps ={
     onClose: () => void;
@@ -14,7 +15,8 @@ export function CreateTeamModal({ onClose }: CreateTeamProps) {
       return;
     }
     setError("");
-    //TODO: Implement team creation logic here, e.g., call an API to create the team
+    const res = await teamApi.createTeam(teamName);
+    if (!res.success || !res.data) { setError(res.message ?? "Invalid credentials"); return; }
   }
 
   return (

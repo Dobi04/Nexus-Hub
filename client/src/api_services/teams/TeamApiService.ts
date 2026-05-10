@@ -18,7 +18,7 @@ const err = <T>(e: unknown, fallback: string): ApiResponse<T> => ({
 
 export const teamApi: ITeamApiService = {
   async getAll() {
-    /*
+    
     const teams: TeamDto[] = [
         { id: 1, name: "Reddish Team" },
         { id: 2, name: "Blue Team" },
@@ -33,10 +33,10 @@ export const teamApi: ITeamApiService = {
         data: teams
     };
         return response;
-*/
+/*
       return axios.get<ApiResponse<TeamDto[]>>(BASE, { headers: authHeader() })
       .then(r => r.data).catch(e => err(e, "Failed to load teams"));
-      
+  */    
   },
   async getUserTeams() {
     return axios.get<ApiResponse<TeamDto[]>>(`${BASE}`, { headers: authHeader()})
