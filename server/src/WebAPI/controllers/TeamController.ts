@@ -33,7 +33,8 @@ export class TeamController {
         if (!dto.name || dto.name.length < 2 || dto.name.length > 80) {
             res.status(400).json({ success: false, message:"Naziv tima je obavezan (2-80 karaktera)"});
         } else {
-            await this.teamService.create(dto, req.user!.id);
+            const result = await this.teamService.create(dto, req.user!.id);
+            if(result === null) { res.status(400).json( {success: false} ); return; }
             res.status(201).json({success: true});
         }
     }
@@ -63,6 +64,6 @@ export class TeamController {
         const ok = await this.teamService.delete(id);
         res.status(ok ? 200 : 500).json({success: ok});
     }
-
+    
     public getRouter(): Router { return this.router; }
 }

@@ -1,0 +1,23 @@
+import { ITeamMemberService } from "../../Domain/services/teammembers/ITeamMemberService";
+import { ITeamMemberRepository } from "../../Domain/repositories/teammembers/ITeamMemberRepository";
+import { CreateTeamMemberDto } from "../../Domain/DTOs/teamMembers/CreateTeamMemberDto";
+import { TeamMemberDto } from "../../Domain/DTOs/teamMembers/TeamMemberDto";
+import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
+
+export class TeamMemberService implements ITeamMemberService {
+    public constructor(
+        private readonly teamMemberRepo: ITeamMemberRepository
+       //private readonly audits : IAuditService TO-DO
+    ){}
+
+    async addTeamMember(dto: CreateTeamMemberDto, userId: number): Promise<boolean> {
+        const members = await this.teamMemberRepo.findByTeamId(dto.teamId);
+
+        const isOwner = members.some((m) => m.userId === userId && m.role === TeamMemberRole.OWNER);
+        if(!isOwner) return false;
+
+        const alreadyMember = members.some((m) => m.userId === dto.userId);
+        if(alreadyMember) return false;
+        return this.teamMemberRepo.addMember(dto);
+    }
+}
