@@ -1,16 +1,13 @@
 import {Team} from "../../models/Team";
-import { User } from "../../models/User";
-import { TeamMember } from "../../models/TeamMember";
-import {UserRole} from "../../enums/UserRole";
+import { TeamDto } from "../../DTOs/teams/TeamDto";
 import { CreateTeamDto } from "../../DTOs/teams/CreateTeamDto";
 
 export interface ITeamRepository
 {
-    findAll(): Promise<Team[]>;
-    findById(teamId: number): Promise<{team: Team, members: TeamMember[]}>;
-    findByUserId(userId: number): Promise<Team[]>;
-    create(dto: CreateTeamDto, userId: number): Promise<Team>;
+    findAll(): Promise<TeamDto[]>;
+    findById(id: number): Promise<TeamDto> ;
+    findByUserId(userId: number): Promise<TeamDto[]>;
+    create(dto: CreateTeamDto): Promise<Team>;
     update(id: number, fields: Partial<Team>): Promise<boolean>;
     delete(teamId: number): Promise<boolean>;
-    
 }

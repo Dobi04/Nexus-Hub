@@ -5,6 +5,7 @@ import { RowDataPacket } from "mysql2";
 import { TeamMemberDto } from "../../../Domain/DTOs/teamMembers/TeamMemberDto";
 import { TeamMemberRole } from "../../../Domain/enums/TeamMemberRole";
 import { ResultSetHeader } from "mysql2";
+import { CreateTeamMemberDto } from "../../../Domain/DTOs/teamMembers/CreateTeamMemberDto";
 
 export class TeamMemberRepository implements ITeamMemberRepository {
     public constructor(
@@ -16,12 +17,25 @@ export class TeamMemberRepository implements ITeamMemberRepository {
         return new TeamMemberDto(r.USER_ID, r.TEAM_ID, r.ROLE as TeamMemberRole, new Date(r.JOINED_AT));
     }
 
-    async findById(teamId: number): Promise<TeamMemberDto[] | null>{
+    async findByUserId(userId: number): Promise<TeamMemberDto> {
         const res = await this.db.getReadConnection();
-        if(!res) return null;
+        if(!res) return new TeamMemberDto();
 
         try {
-            const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM teams WHERE ID = ?`, [teamId]);
+            const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM users WHERE ID = ?`, [userId]);
+            return this.map(rows[0]);
+        } catch (err) {
+            this.logger.error("TeamMemberRepository", "findById failed", err);
+            return [];
+        } finally { res.conn.release(); }
+    }
+
+    async findByTeamId(teamId: number): Promise<TeamMemberDto[]>{
+        const res = await this.db.getReadConnection();
+        if(!res) return [];
+
+        try {
+            const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM team_members WHERE ID = ?`, [teamId]);
             const members: TeamMemberDto[] = rows.map((r) => this.map(r));
             return members;
         } catch (err) {
@@ -30,12 +44,12 @@ export class TeamMemberRepository implements ITeamMemberRepository {
         } finally { res.conn.release(); }
     }
 
-    async addMember(teamId: number, userId: number): Promise<boolean> {
+    async addMember(memberDto: CreateTeamMemberDto): Promise<boolean> {
         const res = await this.db.getWriteConnection();
         if (!res) return false;
 
         try {
-          const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO team_members (team_id, user_id) VALUES (?, ?)`, [teamId, userId]);
+          const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO team_members (TEAM_ID, USER_ID, ROLE) VALUES (?, ?, ?)`, [memberDto.teamId, memberDto.userId, memberDto.role]);
           return result.affectedRows > 0;
         } catch (err) {
           this.logger.error("TeamRepository", "addMember failed", err);

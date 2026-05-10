@@ -8,6 +8,7 @@ import {UserRole} from "../../../Domain/enums/UserRole";
 import {TeamMemberRole} from "../../../Domain/enums/TeamMemberRole";
 import { CreateTeamDto } from "../../../Domain/DTOs/teams/CreateTeamDto";
 import { TeamMember } from "../../../Domain/models/TeamMember";
+import { TeamDto } from "../../../Domain/DTOs/teams/TeamDto";
 
 
 export class TeamRepository implements ITeamRepository
@@ -17,12 +18,12 @@ export class TeamRepository implements ITeamRepository
         private readonly logger: ILoggerService,
     ) {}
 
-    private map(r: RowDataPacket): Team 
+    private map(r: RowDataPacket): TeamDto 
     {
-        return new Team(r.ID, r.NAME, r.DESCRIPTION, r.IMAGE, r.CREATED_AT, r.UPDATED_AT);
+        return new TeamDto(r.ID, r.NAME, r.DESCRIPTION, r.IMAGE);
     }
 
-    async findAll(): Promise<Team[]> 
+    async findAll(): Promise<TeamDto[]> 
     {
         const res = await this.db.getReadConnection();
 
@@ -41,32 +42,26 @@ export class TeamRepository implements ITeamRepository
         finally { res.conn.release(); }
     }
 
-    //BITNO: dodati repo za članove tima, ovde bi se u tom slučaju vraćali samo timovi
-    async findById(id: number): Promise<{team: Team, members: TeamMember[]}> 
+    async findById(id: number): Promise<TeamDto> 
     {
         const res = await this.db.getReadConnection();
 
-        if (!res) return { team: new Team(), members: [] };
+        if (!res) return new TeamDto();
 
         try 
         {
             const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM teams WHERE id = ?`, [id]);
-            const team = rows.length > 0 ? this.map(rows[0]) : new Team();
-
-            const [memberRows] = await res.conn.execute<RowDataPacket[]>('SELECT * FROM team_members WHERE team_id = ?', [id]);
-            const members: TeamMember[] = memberRows.map((r) => new TeamMember(r.TEAM_ID, r.USER_ID, r.ROLE, r.JOINED_AT));
-
-            return { team, members };
+            return rows.length > 0 ? this.map(rows[0]) : new TeamDto();
         } 
         catch (err) 
         {
             this.logger.error("TeamRepository", "findById failed", err);
-            return { team: new Team(), members: [] };
+            return new TeamDto();
         } 
         finally { res.conn.release(); }
     }
 
-    async findByUserId(userId: number): Promise<Team[]>
+    async findByUserId(userId: number): Promise<TeamDto[]>
     {
         const res = await this.db.getReadConnection();
 
@@ -85,7 +80,7 @@ export class TeamRepository implements ITeamRepository
         finally { res.conn.release(); }
     }
 
-    async create(dto: CreateTeamDto, userId: number): Promise<Team>
+    async create(dto: CreateTeamDto): Promise<Team>
     {
         const res = await this.db.getWriteConnection();
 
@@ -94,7 +89,6 @@ export class TeamRepository implements ITeamRepository
         try 
         {
           const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO teams (name, description, image) VALUES (?, ?, ?)`, [dto.name, dto.description, dto.image]);
-          await res.conn.execute<ResultSetHeader>(`INSERT INTO team_members (team_id, user_id, role) VALUES (?, ?, ?)`, [result.insertId, userId, TeamMemberRole.OWNER]);
           return new Team(result.insertId, dto.name, dto.description, dto.image, new Date(),  new Date());
         } 
         catch (err) 
