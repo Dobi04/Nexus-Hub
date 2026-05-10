@@ -24,4 +24,8 @@ export class TeamMemberService implements ITeamMemberService {
     async updateMemberRole(memberRole: TeamMemberRole, teamId: number, userId: number): Promise<boolean> {
         return this.teamMemberRepo.updateMemberRole(memberRole, teamId, userId);
     }
+
+    async deleteMember(teamId: number, userId: number): Promise<boolean> {
+        return this.teamMemberRepo.deleteMember(userId, teamId);
+    }
 }

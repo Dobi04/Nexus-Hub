@@ -8,7 +8,8 @@ export class TeamMemberController {
 
     public constructor(private readonly teamMemberService: ITeamMemberService) {
         this.router.post("/:id/members", authenticate, this.addTeamMember.bind(this));
-        this.router.patch("/:id/members/:userId/role", authenticate, this.updateMemberRole.bind(this))
+        this.router.patch("/:id/members/:userId/role", authenticate, this.updateMemberRole.bind(this));
+        this.router.delete("/:id/members/:userId", authenticate, this.deleteMember.bind(this));
     }
 
     private async addTeamMember(req: Request, res: Response): Promise<void> {
@@ -24,9 +25,17 @@ export class TeamMemberController {
     private async updateMemberRole(req: Request, res: Response): Promise<void> {
         const id = parseInt(req.params.id as string);
         const userId = parseInt(req.params.userId as string);
-        if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return;}
+        if(isNaN(id) || isNaN(userId)) { res.status(400).json({ success: false, message: "Invalid ID" }); return;}
         const { role } = req.body;
         const ok = await this.teamMemberService.updateMemberRole(role, id, userId);
         res.status(ok ? 200 : 500).json({success: ok}); 
+    }
+
+    private async deleteMember(req: Request, res: Response): Promise<void> {
+        const id = parseInt(req.params.id as string);
+        const userId = parseInt(req.params.userId as string);
+        if(isNaN(id) || isNaN(userId)) { res.status(400).json({ success: false, message: "Invalid ID" }); return;}
+        const ok = await this.teamMemberService.deleteMember(id, userId);
+        res.status(ok ? 200 : 500).json({success: ok});
     }
 }
