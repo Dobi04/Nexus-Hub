@@ -5,6 +5,7 @@ import type { UserDto } from "../../models/user/UserTypes";
 import { readItem } from "../../helpers/local_storage";
 
 const BASE = import.meta.env.VITE_API_URL + "teams";
+const BASEMEMBER = import.meta.env.VITE_API_URL + "team_members";
 
 const authHeader = () => {
   const token = readItem("authToken");
@@ -39,19 +40,19 @@ export const teamApi: ITeamApiService = {
       
   },
   async getUserTeams() {
-    return axios.get<ApiResponse<TeamDto[]>>(`${BASE}`, { headers: authHeader()})
+    return axios.get<ApiResponse<TeamDto[]>>(`${BASE}`, { headers: authHeader() })
       .then(r => r.data).catch(e => err(e, "Failed to get teams"));
   },
-  async createTeam(name) {
-    return axios.post<ApiResponse<void>>(`${BASE}`, { name }, { headers: authHeader() } )
+  async createTeam(name, desc, img) {
+    return axios.post<ApiResponse<void>>(`${BASE}`, { name, description:desc, image:img }, { headers: authHeader() } )
       .then(r => r.data).catch(e => err(e, "Failed to create team"));
   },
   async getTeamDetails(id) {
     return axios.get<ApiResponse<[TeamDto,UserDto[]]>>(`${BASE}/${id}`, { headers: authHeader() } )
       .then(r => r.data).catch(e => err(e, "Failed to get team details"));
   },
-  async updateTeam(idTeam, name) {
-    return axios.put<ApiResponse<void>>(`${BASE}/${idTeam}`,{name},{ headers: authHeader() } )
+  async updateTeam(idTeam, name, description, image) {
+    return axios.put<ApiResponse<void>>(`${BASE}/${idTeam}`,{name, description, image},{ headers: authHeader() } )
       .then(r => r.data).catch(e => err(e, "Failed to update team"));
   },
   async deleteTeam(idTeam) {
@@ -59,15 +60,15 @@ export const teamApi: ITeamApiService = {
       .then(r => r.data).catch(e => err(e, "Failed to delete team"));
   },
   async addTeamMember(idUser, idTeam) {
-    return axios.post<ApiResponse<void>>(`${BASE}/${idTeam}/members`, {idUser},{ headers: authHeader()} )
+    return axios.post<ApiResponse<void>>(`${BASEMEMBER}/${idTeam}/members`, {idUser},{ headers: authHeader()} )
       .then(r => r.data).catch(e => err(e, "Failed to add team member"));
   },
   async changeMemberRole(idUser, idTeam, role) {
-    return axios.patch<ApiResponse<void>>(`${BASE}/${idTeam}/members/${idUser}`, {role},{ headers: authHeader()} )
+    return axios.patch<ApiResponse<void>>(`${BASEMEMBER}/${idTeam}/members/${idUser}`, {role},{ headers: authHeader()} )
       .then(r => r.data).catch(e => err(e, "Failed to change role of team member"));
   },
   async deleteMember(idUser, idTeam) {
-    return axios.delete<ApiResponse<void>>(`${BASE}/${idTeam}/members/${idUser}`, { headers: authHeader()} )
+    return axios.delete<ApiResponse<void>>(`${BASEMEMBER}/${idTeam}/members/${idUser}`, { headers: authHeader()} )
       .then(r => r.data).catch(e => err(e, "Failed to remove team member"));
   },
 };

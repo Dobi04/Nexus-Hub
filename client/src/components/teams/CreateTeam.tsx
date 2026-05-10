@@ -7,7 +7,8 @@ type CreateTeamProps ={
 
 export function CreateTeamModal({ onClose }: CreateTeamProps) {
   const [ teamName, setTeamName ] = useState("");
-  const [endError, setError] = useState("");
+  const [ teamDescription, setTeamDescription ] = useState("");
+  const [ endError, setError ] = useState("");
 
   const handleCreateTeam = async () => {
     if (!teamName.trim()) {
@@ -15,8 +16,9 @@ export function CreateTeamModal({ onClose }: CreateTeamProps) {
       return;
     }
     setError("");
-    const res = await teamApi.createTeam(teamName);
-    if (!res.success || !res.data) { setError(res.message ?? "Invalid credentials"); return; }
+    const res = await teamApi.createTeam(teamName, teamDescription, "/");
+    if (!res.success) { setError(res.message ?? "Invalid credentials"); return; }
+    onClose();
   }
 
   return (
@@ -37,6 +39,17 @@ export function CreateTeamModal({ onClose }: CreateTeamProps) {
             <input
               value={teamName}
               onChange={e => setTeamName(e.target.value)}
+              type="text"
+              className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-white/20 focus:outline-none focus:border-white/30 transition-colors"
+              placeholder="My awesome team"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs text-white/40 mb-2 font-medium">Team Description</label>
+            <input
+              value={teamDescription}
+              onChange={e => setTeamDescription(e.target.value)}
               type="text"
               className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-white/20 focus:outline-none focus:border-white/30 transition-colors"
               placeholder="My awesome team"

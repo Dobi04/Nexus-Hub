@@ -15,12 +15,13 @@ export function TeamCard({ team, onClick, taskNum }: { team: [TeamDto,UserDto[]]
 
       {/* Team members */}
       <div className="flex items-center">
-        {team[1].slice(0, 4).map((m, i) => (
+        {
+        team[1].slice(0, 4).map((m, i) => (
           <div key={m.id}
             style={{ marginLeft: i === 0 ? 0 : "5px", zIndex: 4 - i }}
             className="relative w-7 h-7 rounded-full bg-white/8 border border-white/10 flex items-center justify-center"
           >
-            <span className="text-[10px] text-white/50">{m.username[0].toUpperCase()}</span>
+            <span className="text-[10px] text-white/50">{m.id/*username[0].toUpperCase()*/}</span>
           </div>
         ))}
       </div>

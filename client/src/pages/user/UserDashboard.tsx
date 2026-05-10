@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { PageHeader } from "../../components/ui/UI";
 import { CreateTeamModal } from "../../components/teams/CreateTeam";
 import type { TeamDto } from '../../models/team/TeamType';
@@ -14,32 +14,32 @@ export default function UserDashboard() {
     const [teamsDetails, setTeamsDetails] = useState<[TeamDto,UserDto[]][]>([]);
     const [error, setError] = useState("");
   
-    useEffect(() => {
-        teamApi.getUserTeams()
-          .then(async res => {
-            if (!res.success || !res.data) {
-              setError(res.message);
-              return;
+  const pullData = useCallback(() => {
+      teamApi.getUserTeams()
+      .then(async res => {
+        if (!res.success || !res.data) {
+          setError(res.message);
+          return;
+        }
+
+        const details: [TeamDto, UserDto[]][] = await Promise.all(
+          res.data.map(async team => {
+            const detailRes = await teamApi.getTeamDetails(team.id);
+
+            if (detailRes.success && detailRes.data) {
+              return detailRes.data;
             }
 
-            const details: [TeamDto, UserDto[]][] = await Promise.all(
-              res.data.map(async team => {
-                const detailRes = await teamApi.getTeamDetails(team.id);
-
-                if (detailRes.success && detailRes.data) {
-                  return detailRes.data;
-                }
-
-                return [team, []] as [TeamDto, UserDto[]];
-              })
-            );
-
-            setTeamsDetails(details);
+            return [team, []] as [TeamDto, UserDto[]];
           })
-          .catch(() => setError("Failed to load users"));
+        );
 
-     }, []);
+        setTeamsDetails(details);
+      })
+      .catch(() => setError("Failed to load users"));
+  }, []);
 
+  useEffect(() => { pullData(); }, [pullData]);
 
 
   return (
@@ -60,8 +60,10 @@ export default function UserDashboard() {
             <EmptyTeamCard key={id} onClick={() => setShowForm(true)} />
           )
         ))}
-      </div>
-      {showForm && <CreateTeamModal onClose={() => setShowForm(false)} />}
+      </div>      
+          {showForm && <CreateTeamModal onClose={async () => {
+                                                await pullData();
+                                                setShowForm(false);}} />}
     </div>
   );
 }

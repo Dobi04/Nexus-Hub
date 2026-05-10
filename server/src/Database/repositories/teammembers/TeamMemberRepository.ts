@@ -22,7 +22,7 @@ export class TeamMemberRepository implements ITeamMemberRepository {
         if(!res) return [];
 
         try {
-            const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM team_members WHERE ID = ?`, [teamId]);
+            const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM team_members WHERE TEAM_ID = ?`, [teamId]);
             const members: TeamMemberDto[] = rows.map((r) => this.map(r));
             return members;
         } catch (err) {

@@ -6,9 +6,9 @@ export type ApiResponse<T> = { success: boolean; message: string; data?: T };
 export interface ITeamApiService {
   getAll(): Promise<ApiResponse<TeamDto[]>>;
   getUserTeams(): Promise<ApiResponse<TeamDto[]>>;
-  createTeam(name: string): Promise<ApiResponse<void>>;
+  createTeam(name: string,desc: string, img: string): Promise<ApiResponse<void>>;
   getTeamDetails(id: number): Promise<ApiResponse<[TeamDto,UserDto[]]>>;
-  updateTeam(idTeam: number, name: string): Promise<ApiResponse<void>>;
+  updateTeam(idTeam: number, name: string, description: string, image: string): Promise<ApiResponse<void>>;
   deleteTeam(idTeam: number): Promise<ApiResponse<void>>;
   addTeamMember(idUser: number, idTeam: number): Promise<ApiResponse<void>>;
   changeMemberRole(idUser: number, idTeam: number, role: string): Promise<ApiResponse<void>>;

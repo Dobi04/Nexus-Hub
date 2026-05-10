@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { PageHeader  } from "../../components/ui/UI";
 import { CreateTeamModal } from "../../components/teams/CreateTeam";
 import { teamApi } from "../../api_services/teams/TeamApiService";
@@ -14,8 +14,8 @@ export default function TeamsPage() {
   const [teams, setTeams] = useState<TeamDto[]>([]);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    teamApi.getUserTeams()
+  const pullData = useCallback(() => {
+      teamApi.getUserTeams()
       .then(async res => {
         if (!res.success || !res.data) {
           setError(res.message);
@@ -39,8 +39,9 @@ export default function TeamsPage() {
         setTeamsDetails(details);
       })
       .catch(() => setError("Failed to load users"));
+  }, []);
 
-   }, []);
+  useEffect(() => { pullData(); }, [pullData]);
 
   return (
     <div>
@@ -83,7 +84,9 @@ export default function TeamsPage() {
           ))}
         </div>)}
     
-      {showForm && <CreateTeamModal onClose={() => setShowForm(false)} />}
+      {showForm && <CreateTeamModal onClose={async () => {
+                                                await pullData();
+                                                setShowForm(false);}} />}
     </div>
   );
 }
