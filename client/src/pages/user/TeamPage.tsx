@@ -15,7 +15,7 @@ export default function TeamsPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    teamApi.getAll()
+    teamApi.getUserTeams()
       .then(async res => {
         if (!res.success || !res.data) {
           setError(res.message);
@@ -57,6 +57,11 @@ export default function TeamsPage() {
       />
 
       {/* Empty state */}
+      {error && (
+        <div className="mb-5 bg-red-500/10 border border-red-500/20 text-red-300 text-sm px-4 py-3 rounded-xl">
+          {error}
+        </div>
+      )}
       {teams.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-32 gap-3">
           <p className="text-white/25 text-sm">You don't have any teams yet.</p>

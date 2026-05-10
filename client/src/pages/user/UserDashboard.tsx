@@ -15,7 +15,7 @@ export default function UserDashboard() {
     const [error, setError] = useState("");
   
     useEffect(() => {
-        teamApi.getAll()
+        teamApi.getUserTeams()
           .then(async res => {
             if (!res.success || !res.data) {
               setError(res.message);
@@ -37,6 +37,7 @@ export default function UserDashboard() {
             setTeamsDetails(details);
           })
           .catch(() => setError("Failed to load users"));
+
      }, []);
 
 
@@ -44,6 +45,12 @@ export default function UserDashboard() {
   return (
     <div>
       <PageHeader eyebrow="Overview" title="My teams" />
+
+      {error && (
+        <div className="mb-5 bg-red-500/10 border border-red-500/20 text-red-300 text-sm px-4 py-3 rounded-xl">
+          {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-3 gap-4" style={{ height: "58vh" }}>
         {[1,2,3].map((id) => (
