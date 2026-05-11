@@ -16,8 +16,6 @@ export class ProjectController {
     //this.router.get("/:id", authenticate, this.getProjectDetails.bind(this));         <= fale tagovi i taskovi
     //this.router.post("/:id/tags", authenticate, this.addTag.bind(this));              <= fale tagovi
     //this.router.delete("/:id/tags/:tagId", authenticate, this.removeTag.bind(this));  <= fale tagovi
-    //this.router.post("/:id/watch", authenticate, this.startWatching.bind(this))       <= fale posmatraci projekta
-    //this.router.delete("/:id/watch", authenticate, this.stopWatching.bind(this))      <= fale posmatraci projekta
   }
 
   private async getByTeamId(req: Request, res: Response): Promise<void> {
@@ -49,7 +47,7 @@ export class ProjectController {
   private async updateProject(req: Request, res: Response): Promise<void> {
     const id = parseInt(req.params.id as string, 10);
     if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
-    const ok = await this.projectService.update(id, req.body);
+    const ok = await this.projectService.update(id, req.body, req.user!.id);
     res.status(ok ? 200 : 500).json({ success: ok });
   }
 

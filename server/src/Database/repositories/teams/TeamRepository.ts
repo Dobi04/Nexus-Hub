@@ -3,13 +3,6 @@ import {ILoggerService} from "../../../Domain/services/logger/ILoggerService";
 import {ITeamRepository} from "../../../Domain/repositories/teams/ITeamRepository";
 import {RowDataPacket, ResultSetHeader} from "mysql2";
 import {Team} from "../../../Domain/models/Team";
-import {User} from "../../../Domain/models/User";
-import {UserRole} from "../../../Domain/enums/UserRole";
-import {TeamMemberRole} from "../../../Domain/enums/TeamMemberRole";
-import { CreateTeamDto } from "../../../Domain/DTOs/teams/CreateTeamDto";
-import { TeamMember } from "../../../Domain/models/TeamMember";
-import { TeamDto } from "../../../Domain/DTOs/teams/TeamDto";
-
 
 export class TeamRepository implements ITeamRepository
 {

@@ -6,8 +6,6 @@ import { ProjectStatus } from '../../../Domain/enums/ProjectStatus';
 import { ProjectPriority } from '../../../Domain/enums/ProjectPriority';
 import { Project } from '../../../Domain/models/Project';
 
-const safeInt = (n: number): number => Math.max(0, Math.floor(n));
-
 export class ProjectRepository implements IProjectRepository {
   public constructor(
     private readonly db: DbManager,
