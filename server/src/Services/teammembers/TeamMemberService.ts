@@ -3,6 +3,7 @@ import { ITeamMemberRepository } from "../../Domain/repositories/teammembers/ITe
 import { CreateTeamMemberDto } from "../../Domain/DTOs/teamMembers/CreateTeamMemberDto";
 import { TeamMemberDto } from "../../Domain/DTOs/teamMembers/TeamMemberDto";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
+import { TeamMember } from "../../Domain/models/TeamMember";
 
 export class TeamMemberService implements ITeamMemberService {
     public constructor(
@@ -18,7 +19,8 @@ export class TeamMemberService implements ITeamMemberService {
 
         const alreadyMember = members.some((m) => m.userId === dto.userId);
         if(alreadyMember) return false;
-        return this.teamMemberRepo.addMember(dto);
+        const member = new TeamMember(dto.teamId, userId, dto.role);
+        return this.teamMemberRepo.addMember(member);
     }
 
     async updateMemberRole(memberRole: TeamMemberRole, teamId: number, userId: number): Promise<boolean> {

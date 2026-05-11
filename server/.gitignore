@@ -74,3 +74,5 @@ typings/
 .serverless
 
 dist
+
+package-lock.json
