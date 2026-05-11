@@ -3,6 +3,7 @@ import {ILoggerService} from "../../../Domain/services/logger/ILoggerService";
 import {ITeamRepository} from "../../../Domain/repositories/teams/ITeamRepository";
 import {RowDataPacket, ResultSetHeader} from "mysql2";
 import {Team} from "../../../Domain/models/Team";
+import { CreateTeamDto } from "../../../Domain/DTOs/teams/CreateTeamDto";
 
 export class TeamRepository implements ITeamRepository
 {
@@ -78,7 +79,7 @@ export class TeamRepository implements ITeamRepository
         finally { res.conn.release(); }
     }
 
-    async create(team: Team): Promise<Team>
+    async create(dto: CreateTeamDto): Promise<Team>
     {
         const res = await this.db.getWriteConnection();
 
