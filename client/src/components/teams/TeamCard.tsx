@@ -1,19 +1,13 @@
 import type { TeamDto } from '../../models/team/TeamType';
 import type { UserDto } from '../../models/user/UserTypes';
-import { useMemo} from "react";
+import { useEffect } from "react";
 
 export function TeamCard({ team, onClick, taskNum }: { team: [TeamDto,UserDto[]]; taskNum: number;onClick: () => void }) {
 
-  const imageUrl = useMemo(() => {
-    if (!team[0].image) return null;
+  const imageUrl = team[0].image;
 
-    console.log(team[0].image);
-    console.log(team[0].image.type);
-    console.log(team[0].image.size);
 
-    const blob = new Blob([team[0].image], { type: "image/jpeg" });
-    return URL.createObjectURL(blob);
-  }, [team]);
+  useEffect(() => { console.log(team[0].image!.substring(0, 50)); }, [team]);
 
   return (
     <div onClick={onClick} className="flex flex-col rounded-2xl border border-white/8 bg-white/2 hover:border-white/14 transition-all duration-300 p-6 gap-4 cursor-pointer">

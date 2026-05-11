@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { teamApi } from "../../api_services/teams/TeamApiService";
 
+const MAX_SIZE_MB = 5;
+const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
+
 type CreateTeamProps ={
     onClose: (success: boolean) => void;
 }
@@ -20,6 +23,10 @@ export function CreateTeamModal({ onClose }: CreateTeamProps) {
   const handleCreateTeam = async () => {
     if (!teamName.trim()) {
       setError("Team name cannot be empty.");
+      return;
+    }
+    if (image!.size >= MAX_SIZE_BYTES) {
+      setError("Image too large!");
       return;
     }
     setError("");

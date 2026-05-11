@@ -2,5 +2,5 @@ export type TeamDto = {
   id: number;
   name: string;
   description: string;
-  image: Blob | null;
+  image: string | null;
 };

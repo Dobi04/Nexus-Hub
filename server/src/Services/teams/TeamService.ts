@@ -30,7 +30,16 @@ export class TeamService implements ITeamService {
         const team = await this.teamRepo.create(dto);
         const ok = await this.teamMemberRepo.addMember(new CreateTeamMemberDto(team.id, userId, TeamMemberRole.OWNER));
         if(team.id === 0 || !ok) return new TeamDto();
-        return new TeamDto(team.id, dto.name, dto.description, dto.description, new Date());
+
+        let imageBuffer: Buffer | null = null;
+
+        if (dto.image) {
+            const base64 = dto.image.split(",")[1];
+
+            imageBuffer = Buffer.from(base64, "base64");
+        }
+
+        return new TeamDto(team.id, dto.name, dto.description, imageBuffer, new Date());
     }
 
     async getById(id: number): Promise<[TeamDto, TeamMemberDto[]] | null> {
@@ -44,7 +53,16 @@ export class TeamService implements ITeamService {
         const members = await this.teamMemberRepo.findByTeamId(teamId);
         const isOwner = members.some((m) => m.userId === userId && m.role === TeamMemberRole.OWNER);
         if(!isOwner) return false;
-        return await this.teamRepo.update(teamId, dto);
+
+        let imageBuffer: Buffer | null = null;
+
+        if (dto.image) {
+            const base64 = dto.image.split(",")[1];
+
+            imageBuffer = Buffer.from(base64, "base64");
+        }
+
+        return await this.teamRepo.update(teamId, {name: dto.name, description: dto.description, image: imageBuffer});
     }
 
     async delete(id: number): Promise<boolean> {
