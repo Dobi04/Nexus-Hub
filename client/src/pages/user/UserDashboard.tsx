@@ -41,6 +41,15 @@ export default function UserDashboard() {
 
   useEffect(() => { pullData(); }, [pullData]);
 
+  const handleClose = async (createdSuccessfully: boolean = false) => {
+    //privremeno dok se ne upise u bazu treba menjati sta fukcija za create radi da ne moramo da dodatno pozivamo fetch iz baze
+    await new Promise(resolve => setTimeout(resolve, 200));
+    setShowForm(false);
+
+    if (createdSuccessfully) {
+      await pullData();
+    }
+  };
 
   return (
     <div>
@@ -61,9 +70,7 @@ export default function UserDashboard() {
           )
         ))}
       </div>      
-          {showForm && <CreateTeamModal onClose={async () => {
-                                                await pullData();
-                                                setShowForm(false);}} />}
+          {showForm && <CreateTeamModal onClose={handleClose}  />}
     </div>
   );
 }

@@ -17,6 +17,17 @@ const err = <T>(e: unknown, fallback: string): ApiResponse<T> => ({
   message: axios.isAxiosError(e) ? (e.response?.data as { message?: string })?.message ?? fallback : fallback,
 });
 
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+
+    reader.readAsDataURL(file);
+  });
+}
+
 export const teamApi: ITeamApiService = {
   async getAll() {
     /*
@@ -44,8 +55,14 @@ export const teamApi: ITeamApiService = {
       .then(r => r.data).catch(e => err(e, "Failed to get teams"));
   },
   async createTeam(name, desc, img) {
-    return axios.post<ApiResponse<void>>(`${BASE}`, { name, description:desc, image:img }, { headers: authHeader() } )
-      .then(r => r.data).catch(e => err(e, "Failed to create team"));
+    let imageBase64: string | null = null;
+
+    if (img) {
+      imageBase64 = await fileToBase64(img);
+    }
+
+    return axios.post<ApiResponse<void>>(`${BASE}`,{name, description: desc, image: imageBase64 },{headers: authHeader()})
+    .then(r => r.data).catch(e => err(e, "Failed to create team"));
   },
   async getTeamDetails(id) {
     return axios.get<ApiResponse<[TeamDto,UserDto[]]>>(`${BASE}/${id}`, { headers: authHeader() } )

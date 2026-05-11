@@ -1,7 +1,20 @@
 import type { TeamDto } from '../../models/team/TeamType';
 import type { UserDto } from '../../models/user/UserTypes';
+import { useMemo} from "react";
 
 export function TeamCard({ team, onClick, taskNum }: { team: [TeamDto,UserDto[]]; taskNum: number;onClick: () => void }) {
+
+  const imageUrl = useMemo(() => {
+    if (!team[0].image) return null;
+
+    console.log(team[0].image);
+    console.log(team[0].image.type);
+    console.log(team[0].image.size);
+
+    const blob = new Blob([team[0].image], { type: "image/jpeg" });
+    return URL.createObjectURL(blob);
+  }, [team]);
+
   return (
     <div onClick={onClick} className="flex flex-col rounded-2xl border border-white/8 bg-white/2 hover:border-white/14 transition-all duration-300 p-6 gap-4 cursor-pointer">
       
@@ -10,9 +23,24 @@ export function TeamCard({ team, onClick, taskNum }: { team: [TeamDto,UserDto[]]
         <div className="w-9 h-9 rounded-xl bg-white/6 border border-white/10 flex items-center justify-center">
           <span className="text-white/60 text-xl font-bold" style={ {color: "#8B8FE8"} }>{team[0].name[0].toUpperCase()}</span>
         </div>
-        <h2 className="text-white font-semibold text-md" style={ {color: "#8B8FE8"} }>{team[0].name}</h2>
+        <h2 className="text-white font-semibold text-md" style={ {color: "#8B8FE8"} }>{team[0].description}</h2>
       </div>
 
+      {/* IMAGE PREVIEW */}
+      <div className="flex items-center">
+        {imageUrl ? (
+          <img
+            src={imageUrl}
+            alt="team"
+            className="w-12 h-12 rounded-lg object-cover border border-white/10"
+          />
+        ) : (
+          <div className="w-12 h-12 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center">
+            <span className="text-white/20 text-xs">No image</span>
+          </div>
+        )}
+      </div>
+      
       {/* Team members */}
       <div className="flex items-center">
         {
