@@ -25,7 +25,7 @@ export class TeamController {
             id: team.id,
             name: team.name,
             description: team.description,
-            image: team.image!.toString(),
+            image: team.image? team.image!.toString("base64"): null,
             createdAt: team.createdAt
         }));
 
@@ -39,7 +39,7 @@ export class TeamController {
             id: team.id,
             name: team.name,
             description: team.description,
-            image: team.image!.toString(),
+            image: team.image? team.image!.toString("base64"): null,
             createdAt: team.createdAt
         }));
 
@@ -67,9 +67,9 @@ export class TeamController {
 
         const [team, users] = result!;
         
-        var img: string;
+        var img: string | null;
 
-        if(team.image == null) img = " ";
+        if(team.image == null) img = null;
         else img  = team.image.toString("base64");
 
         const safeTeam:TeamBaseDto = {

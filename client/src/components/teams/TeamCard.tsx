@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 export function TeamCard({ team, onClick, taskNum, imgStretch }: { team: [TeamDto,UserDto[]]; taskNum: number;onClick: () => void, imgStretch: boolean }) {
 
-  const imageUrl = `data:image/png;base64,${team[0].image}`;
+  const imageUrl = team[0].image? `data:image/png;base64,${team[0].image}`: null;
 
 
   useEffect(() => { console.log("team image: "+team[0].image?.substring(0,50)); }, [team]);
