@@ -35,7 +35,7 @@ export class TeamMemberRepository implements ITeamMemberRepository {
         if (!res) return false;
 
         try {
-          const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO team_members (TEAM_ID, USER_ID, ROLE) VALUES (?, ?, ?, ?)`, [member.teamId, member.userId, member.role, new Date()]);
+          const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO team_members (TEAM_ID, USER_ID, ROLE) VALUES (?, ?, ?)`, [member.teamId, member.userId, member.role]);
           return result.affectedRows > 0;
         } catch (err) {
           this.logger.error("TeamRepository", "addMember failed", err);

@@ -69,7 +69,12 @@ export class TeamRepository implements ITeamRepository
         
         try 
         {
-          const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT t.* FROM teams t JOIN team_members tm ON t.id = tm.team_id WHERE tm.user_id = ?`, [userId]);
+          const [memberRows] = await res.conn.execute<RowDataPacket[]>(`SELECT TEAM_ID FROM team_members WHERE USER_ID = ?`, [userId]);
+          if(memberRows.length === 0) return [];
+
+          const teamIds = memberRows.map((r) => r.TEAM_ID);
+          const placeholders = teamIds.map(() => "?").join(",");
+          const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM teams WHERE ID IN (${placeholders})`, teamIds);
           return rows.map((r) => this.map(r));
         } 
         catch (err) 
