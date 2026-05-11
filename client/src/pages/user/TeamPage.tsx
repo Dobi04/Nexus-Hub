@@ -90,6 +90,7 @@ export default function TeamsPage() {
               team={team}
               taskNum={10}
               onClick={() => navigate(`/teams/${team[0].id}`)}
+              imgStretch = {false}
             />
           ))}
         </div>)}

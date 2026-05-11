@@ -70,13 +70,13 @@ export class TeamController {
         var img: string;
 
         if(team.image == null) img = " ";
-        else img  = team.image.toString();
+        else img  = team.image.toString("base64");
 
         const safeTeam:TeamBaseDto = {
             id: team.id,
             name: team.name,
             description: team.description,
-            image: "",
+            image: img,
             createdAt: team.createdAt
         };
 
