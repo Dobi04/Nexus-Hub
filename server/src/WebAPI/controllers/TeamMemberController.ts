@@ -38,4 +38,6 @@ export class TeamMemberController {
         const ok = await this.teamMemberService.deleteMember(id, userId);
         res.status(ok ? 200 : 500).json({success: ok});
     }
+
+    public getRouter(): Router { return this.router; }
 }

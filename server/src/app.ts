@@ -6,27 +6,37 @@ import { ConsoleLoggerService } from "./Services/logger/ConsoleLoggerService";
 import { DbManager } from "./Database/connection/DbConnectionPool";
 
 import { UserRepository }   from "./Database/repositories/users/UserRepository";
-import { NexusRepository } from "./Database/repositories/nexus/NexusRepository";
+import { TeamRepository } from "./Database/repositories/teams/TeamRepository";
+import { TeamMemberRepository } from "./Database/repositories/teammembers/TeamMemberRepository";
+import { ProjectRepository } from "./Database/repositories/project/ProjectRepository";
 
 import { AuthService }   from "./Services/auth/AuthService";
 import { UserService }   from "./Services/users/UserService";
-import { NexusService } from "./Services/nexus/NexusService";
+import { TeamService } from "./Services/teams/TeamService";
+import { TeamMemberService } from "./Services/teammembers/TeamMemberService";
+import { ProjectService } from './Services/projects/ProjectService';
 
 import { AuthController }   from "./WebAPI/controllers/AuthController";
 import { UserController }   from "./WebAPI/controllers/UserController";
-import { NexusController } from "./WebAPI/controllers/NexusController";
+import { TeamController } from "./WebAPI/controllers/TeamController";
+import { TeamMemberController } from "./WebAPI/controllers/TeamMemberController";
+import { ProjectController } from "./WebAPI/controllers/ProjectController";
 
 export const logger = new ConsoleLoggerService();
 export const db     = new DbManager(logger);
 
 // Repositories
-const userRepo   = new UserRepository(db, logger);
-const entityRepo = new NexusRepository(db, logger);
+const userRepo       = new UserRepository(db, logger);
+const teamRepo       = new TeamRepository(db, logger);
+const teamMemberRepo = new TeamMemberRepository(db, logger);
+const projectRepo    = new ProjectRepository(db, logger);
 
 // Services
-const authService   = new AuthService(userRepo);
-const userService   = new UserService(userRepo);
-const entityService = new NexusService(entityRepo);
+const authService       = new AuthService(userRepo);
+const userService       = new UserService(userRepo);
+const teamService       = new TeamService(teamRepo, teamMemberRepo);
+const teamMemberService = new TeamMemberService(teamMemberRepo);
+const projectService    = new ProjectService(projectRepo);
 
 // Express
 const app = express();
@@ -35,6 +45,8 @@ app.use(express.json());
 
 app.use("/api/v1", new AuthController(authService).getRouter());
 app.use("/api/v1", new UserController(userService).getRouter());
-app.use("/api/v1", new NexusController(entityService).getRouter());
+app.use("/api/v1", new TeamController(teamService).getRouter());
+app.use("/api/v1", new TeamMemberController(teamMemberService).getRouter());
+app.use("/api/v1", new ProjectController(projectService).getRouter());
 
 export default app;
