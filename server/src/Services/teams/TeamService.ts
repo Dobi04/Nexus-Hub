@@ -6,6 +6,7 @@ import { Team } from "../../Domain/models/Team";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
 import { ITeamMemberRepository } from "../../Domain/repositories/teammembers/ITeamMemberRepository";
 import { TeamMemberDto } from '../../Domain/DTOs/teamMembers/TeamMemberDto';
+import { TeamMember } from "../../Domain/models/TeamMember";
 
 export class TeamService implements ITeamService {
     public constructor(
@@ -31,8 +32,8 @@ export class TeamService implements ITeamService {
     async create(dto: CreateTeamDto, userId: number): Promise<TeamDto>{
         const team = new Team(0, dto.name, dto.image, dto.description);
         const result = await this.teamRepo.create(team);
-        //const ok = await this.teamMemberRepo.addMember(new CreateTeamMemberDto(team.id, userId, TeamMemberRole.OWNER));
-        if(result.id === 0) return new TeamDto();
+        const ok = await this.teamMemberRepo.addMember(new TeamMember(team.id, userId, TeamMemberRole.OWNER));
+        if(result.id === 0 || !ok) return new TeamDto();
         return this.toDto(result);
     }
 
