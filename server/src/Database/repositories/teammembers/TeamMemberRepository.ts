@@ -25,7 +25,7 @@ export class TeamMemberRepository implements ITeamMemberRepository {
             const members: TeamMember[] = rows.map((r) => this.map(r));
             return members;
         } catch (err) {
-            this.logger.error("TeamMemberRepository", "findById failed", err);
+            this.logger.error("TeamMemberRepository", "findByTeamId failed", err);
             return [];
         } finally { res.conn.release(); }
     }

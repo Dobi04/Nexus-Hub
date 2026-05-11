@@ -40,8 +40,8 @@ const authService       = new AuthService(userRepo);
 const userService       = new UserService(userRepo);
 const teamService       = new TeamService(teamRepo, teamMemberRepo);
 const teamMemberService = new TeamMemberService(teamMemberRepo);
-const projectService    = new ProjectService(projectRepo);
-const projectWatcherService = new ProjectWatcherService(projectWatcherRepo)
+const projectService    = new ProjectService(projectRepo, teamMemberRepo);
+const projectWatcherService = new ProjectWatcherService(projectWatcherRepo);
 
 // Express
 const app = express();

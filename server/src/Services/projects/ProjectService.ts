@@ -3,9 +3,14 @@ import { ProjectDto } from "../../Domain/DTOs/projects/ProjectDto";
 import { CreateProjectDto } from "../../Domain/DTOs/projects/CreateProjectDto";
 import { Project } from "../../Domain/models/Project";
 import { IProjectRepository } from "../../Domain/repositories/projects/IProjectRepository";
+import { ITeamMemberRepository } from "../../Domain/repositories/teammembers/ITeamMemberRepository";
+import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
 
 export class ProjectService implements IProjectService {
-  public constructor(private readonly projectRepo: IProjectRepository) {}
+  public constructor(
+    private readonly projectRepo: IProjectRepository,
+    private readonly teamMemberRepo: ITeamMemberRepository
+  ) {}
 
   private toDto(p: Project): ProjectDto {
     return new ProjectDto(p.id, p.teamId, p.name, p.description, p.deadline, p.status, p.priority);
@@ -28,8 +33,11 @@ export class ProjectService implements IProjectService {
     return this.toDto(created);
   }
 
-  async update(id: number, fields: Partial<ProjectDto>): Promise<boolean> {
-    return this.projectRepo.update(id, fields);
+  async update(id: number, fields: Partial<ProjectDto>, userId: number): Promise<boolean> {
+     const members = await this.teamMemberRepo.findByTeamId(fields.teamId!);
+     const isOwner = members.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
+     if(!isOwner) return false;
+     return this.projectRepo.update(id, fields);
   }
 
   async delete(id: number): Promise<boolean> {

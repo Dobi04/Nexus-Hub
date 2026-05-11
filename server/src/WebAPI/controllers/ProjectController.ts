@@ -47,7 +47,7 @@ export class ProjectController {
   private async updateProject(req: Request, res: Response): Promise<void> {
     const id = parseInt(req.params.id as string, 10);
     if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
-    const ok = await this.projectService.update(id, req.body);
+    const ok = await this.projectService.update(id, req.body, req.user!.id);
     res.status(ok ? 200 : 500).json({ success: ok });
   }
 
