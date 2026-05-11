@@ -6,6 +6,7 @@ import { Team } from "../../Domain/models/Team";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
 import { ITeamMemberRepository } from "../../Domain/repositories/teammembers/ITeamMemberRepository";
 import { TeamMemberDto } from '../../Domain/DTOs/teamMembers/TeamMemberDto';
+import { CreateTeamMemberDto } from "../../Domain/DTOs/teamMembers/CreateTeamMemberDto";
 import { TeamMember } from "../../Domain/models/TeamMember";
 
 export class TeamService implements ITeamService {
