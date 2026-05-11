@@ -4,10 +4,9 @@ import { TeamDto } from "../../Domain/DTOs/teams/TeamDto";
 import { CreateTeamDto } from "../../Domain/DTOs/teams/CreateTeamDto";
 import { Team } from "../../Domain/models/Team";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
-import { TeamMember } from "../../Domain/models/TeamMember";
 import { ITeamMemberRepository } from "../../Domain/repositories/teammembers/ITeamMemberRepository";
-import { CreateTeamMemberDto } from "../../Domain/DTOs/teamMembers/CreateTeamMemberDto";
 import { TeamMemberDto } from '../../Domain/DTOs/teamMembers/TeamMemberDto';
+import { TeamMember } from "../../Domain/models/TeamMember";
 
 export class TeamService implements ITeamService {
     public constructor(
@@ -16,14 +15,18 @@ export class TeamService implements ITeamService {
         //private readonly audits : IAuditService TO-DO
     ){}
 
+    private toDto(t: Team): TeamDto {
+        return new TeamDto(t.id, t.name, t.description, t.image, t.createdAt);
+      }
+
     async getAll(): Promise<TeamDto[]> {
         const teams = await this.teamRepo.findAll();
-        return teams.map((t) => new TeamDto(t.id, t.name, t.description, t.image, t.createdAt));
+        return teams.map((t) => this.toDto(t));
     }
 
     async getByUserId(userId: number): Promise<TeamDto[]>{
         const teams = await this.teamRepo.findByUserId(userId);
-        return teams.map((t) => new TeamDto(t.id, t.name, t.description, t.image, t.createdAt));
+        return teams.map((t) => this.toDto(t));
     }
 
     async create(dto: CreateTeamDto, userId: number): Promise<TeamDto | null>{
@@ -46,7 +49,7 @@ export class TeamService implements ITeamService {
         const team = await this.teamRepo.findById(id);
         if(team.id === 0) return null;
         const members = await this.teamMemberRepo.findByTeamId(id);
-        return [team, members];
+        return [this.toDto(team), members];
     }
 
     async update(teamId: number, dto: CreateTeamDto, userId: number): Promise<boolean> {
