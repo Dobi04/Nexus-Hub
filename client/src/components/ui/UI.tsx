@@ -125,7 +125,7 @@ export function PageHeader({ eyebrow, title, action }: { eyebrow: string; title:
     <div className="flex items-start justify-between mb-8">
       <div>
         <p className="text-xs text-white/25 font-mono uppercase tracking-widest mb-1">{eyebrow}</p>
-        <h1 className="text-xl font-semibold text-white tracking-tight">{title}</h1>
+        <h1 className="text-xl font-semibold tracking-tight" style={{ color: "#8B8FE8" }}>{title}</h1>
       </div>
       {action && <div>{action}</div>}
     </div>

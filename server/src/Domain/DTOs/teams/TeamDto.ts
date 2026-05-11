@@ -4,7 +4,7 @@ export class TeamDto
         public id: number = 0,
         public name: string = "",
         public description: string = "",
-        public image: string = "",
+        public image: Buffer | null = null,
         public createdAt: Date = new Date()
     ) {}
 }

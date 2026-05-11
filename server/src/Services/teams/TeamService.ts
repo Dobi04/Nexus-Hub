@@ -29,12 +29,20 @@ export class TeamService implements ITeamService {
         return teams.map((t) => this.toDto(t));
     }
 
-    async create(dto: CreateTeamDto, userId: number): Promise<TeamDto>{
-        const team = new Team(0, dto.name, dto.image, dto.description);
-        const result = await this.teamRepo.create(team);
-        const ok = await this.teamMemberRepo.addMember(new TeamMember(team.id, userId, TeamMemberRole.OWNER));
-        if(result.id === 0 || !ok) return new TeamDto();
-        return this.toDto(result);
+    async create(dto: CreateTeamDto, userId: number): Promise<TeamDto | null>{
+        const team = await this.teamRepo.create(dto);
+        const ok = await this.teamMemberRepo.addMember(new CreateTeamMemberDto(team.id, userId, TeamMemberRole.OWNER));
+        if(team.id === 0 || !ok) return new TeamDto();
+
+        let imageBuffer: Buffer | null = null;
+
+        if (dto.image) {
+            const base64 = dto.image.split(",")[1];
+
+            imageBuffer = Buffer.from(base64, "base64");
+        }
+
+        return new TeamDto(team.id, dto.name, dto.description, imageBuffer, new Date());
     }
 
     async getById(id: number): Promise<[TeamDto, TeamMemberDto[]] | null> {
@@ -48,7 +56,16 @@ export class TeamService implements ITeamService {
         const members = await this.teamMemberRepo.findByTeamId(teamId);
         const isOwner = members.some((m) => m.userId === userId && m.role === TeamMemberRole.OWNER);
         if(!isOwner) return false;
-        return await this.teamRepo.update(teamId, dto);
+
+        let imageBuffer: Buffer | null = null;
+
+        if (dto.image) {
+            const base64 = dto.image.split(",")[1];
+
+            imageBuffer = Buffer.from(base64, "base64");
+        }
+
+        return await this.teamRepo.update(teamId, {name: dto.name, description: dto.description, image: imageBuffer});
     }
 
     async delete(id: number): Promise<boolean> {

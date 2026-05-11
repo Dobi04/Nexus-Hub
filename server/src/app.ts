@@ -46,12 +46,13 @@ const projectWatcherService = new ProjectWatcherService(projectWatcherRepo);
 // Express
 const app = express();
 app.use(cors({ origin: process.env.CLIENT_URL ?? "*" }));
-app.use(express.json());
+app.use(express.json({ limit: "10mb" }));
 
 app.use("/api/v1", new AuthController(authService).getRouter());
 app.use("/api/v1", new UserController(userService).getRouter());
-app.use("/api/v1", new TeamController(teamService).getRouter());
-app.use("/api/v1", new TeamMemberController(teamMemberService).getRouter());
+app.use("/api/v1", new NexusController(entityService).getRouter());
+app.use("/api/v1/teams", new TeamController(teamService).getRouter());
+app.use("/api/v1/team_members", new TeamMemberController(teamMemberService).getRouter());
 app.use("/api/v1", new ProjectController(projectService).getRouter());
 app.use("/api/v1", new ProjectWatcherController(projectWatcherService).getRouter());
 
