@@ -18,12 +18,12 @@ export class TeamRepository implements ITeamRepository
         private readonly logger: ILoggerService,
     ) {}
 
-    private map(r: RowDataPacket): TeamDto 
+    private map(r: RowDataPacket): Team
     {
-        return new TeamDto(r.ID, r.NAME, r.DESCRIPTION, r.IMAGE);
+        return new Team(r.ID, r.NAME, r.DESCRIPTION, r.IMAGE);
     }
 
-    async findAll(): Promise<TeamDto[]> 
+    async findAll(): Promise<Team[]> 
     {
         const res = await this.db.getReadConnection();
 
@@ -42,26 +42,26 @@ export class TeamRepository implements ITeamRepository
         finally { res.conn.release(); }
     }
 
-    async findById(id: number): Promise<TeamDto> 
+    async findById(id: number): Promise<Team> 
     {
         const res = await this.db.getReadConnection();
 
-        if (!res) return new TeamDto();
+        if (!res) return new Team();
 
         try 
         {
             const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM teams WHERE id = ?`, [id]);
-            return rows.length > 0 ? this.map(rows[0]) : new TeamDto();
+            return rows.length > 0 ? this.map(rows[0]) : new Team();
         } 
         catch (err) 
         {
             this.logger.error("TeamRepository", "findById failed", err);
-            return new TeamDto();
+            return new Team();
         } 
         finally { res.conn.release(); }
     }
 
-    async findByUserId(userId: number): Promise<TeamDto[]>
+    async findByUserId(userId: number): Promise<Team[]>
     {
         const res = await this.db.getReadConnection();
 
