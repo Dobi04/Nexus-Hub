@@ -1,12 +1,11 @@
-import { ProjectRepository } from "../../Database/repositories/project/ProjectRepository";
 import { IProjectService } from "../../Domain/services/project/IProjectService";
 import { ProjectDto } from "../../Domain/DTOs/projects/ProjectDto";
 import { CreateProjectDto } from "../../Domain/DTOs/projects/CreateProjectDto";
 import { Project } from "../../Domain/models/Project";
-import { PaginatedListDto } from "../../Domain/DTOs/nexus/PaginatedListDto";
+import { IProjectRepository } from "../../Domain/repositories/projects/IProjectRepository";
 
 export class ProjectService implements IProjectService {
-  public constructor(private readonly projectRepo: ProjectRepository) {}
+  public constructor(private readonly projectRepo: IProjectRepository) {}
 
   private toDto(p: Project): ProjectDto {
     return new ProjectDto(p.id, p.teamId, p.name, p.description, p.deadline, p.status, p.priority);

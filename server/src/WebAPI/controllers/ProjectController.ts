@@ -16,8 +16,6 @@ export class ProjectController {
     //this.router.get("/:id", authenticate, this.getProjectDetails.bind(this));         <= fale tagovi i taskovi
     //this.router.post("/:id/tags", authenticate, this.addTag.bind(this));              <= fale tagovi
     //this.router.delete("/:id/tags/:tagId", authenticate, this.removeTag.bind(this));  <= fale tagovi
-    //this.router.post("/:id/watch", authenticate, this.startWatching.bind(this))       <= fale posmatraci projekta
-    //this.router.delete("/:id/watch", authenticate, this.stopWatching.bind(this))      <= fale posmatraci projekta
   }
 
   private async getByTeamId(req: Request, res: Response): Promise<void> {

@@ -38,7 +38,7 @@ export class TeamMemberRepository implements ITeamMemberRepository {
           const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO team_members (TEAM_ID, USER_ID, ROLE) VALUES (?, ?, ?)`, [member.teamId, member.userId, member.role]);
           return result.affectedRows > 0;
         } catch (err) {
-          this.logger.error("TeamRepository", "addMember failed", err);
+          this.logger.error("TeamMemberRepository", "addMember failed", err);
           return false;
         } finally { res.conn.release(); }
     }
@@ -48,10 +48,10 @@ export class TeamMemberRepository implements ITeamMemberRepository {
         if (!res) return false;
     
         try {
-            const [result] = await res.conn.execute<ResultSetHeader>(`UPDATE team_members SET role = ? WHERE user_id = ? AND team_id = ?`, [memberRole, userId, teamId]);
+            const [result] = await res.conn.execute<ResultSetHeader>(`UPDATE team_members SET role = ? WHERE USER_ID = ? AND TEAM_ID = ?`, [memberRole, userId, teamId]);
             return result.affectedRows > 0;
         } catch (err) {
-            this.logger.error("TeamRepository", "updateMemberRole failed", err);
+            this.logger.error("TeamMemberRepository", "updateMemberRole failed", err);
             return false;
         } finally { res.conn.release(); }
     }
@@ -61,10 +61,10 @@ export class TeamMemberRepository implements ITeamMemberRepository {
         if (!res) return false;     
 
         try {
-          const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM team_members WHERE user_id = ? AND team_id = ?`, [userId, teamId]);
+          const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM team_members WHERE USER_ID = ? AND TEAM_ID = ?`, [userId, teamId]);
           return result.affectedRows > 0;
         } catch (err) {
-          this.logger.error("TeamRepository", "deleteMember failed", err);
+          this.logger.error("TeamMemberRepository", "deleteMember failed", err);
           return false;
         } finally { res.conn.release(); }
     }
