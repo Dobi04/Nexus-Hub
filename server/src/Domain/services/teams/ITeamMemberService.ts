@@ -1,4 +1,4 @@
-import { CreateTeamMemberDto } from "../../DTOs/teamMembers/CreateTeamMemberDto";
+import { CreateTeamMemberDto } from "../../DTOs/teams/CreateTeamMemberDto";
 import { TeamMemberRole } from "../../enums/TeamMemberRole";
 
 export interface ITeamMemberService {

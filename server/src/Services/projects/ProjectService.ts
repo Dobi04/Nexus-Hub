@@ -3,7 +3,7 @@ import { ProjectDto } from "../../Domain/DTOs/projects/ProjectDto";
 import { CreateProjectDto } from "../../Domain/DTOs/projects/CreateProjectDto";
 import { Project } from "../../Domain/models/Project";
 import { IProjectRepository } from "../../Domain/repositories/projects/IProjectRepository";
-import { ITeamMemberRepository } from "../../Domain/repositories/teammembers/ITeamMemberRepository";
+import { ITeamMemberRepository } from "../../Domain/repositories/teams/ITeamMemberRepository";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
 
 export class ProjectService implements IProjectService {

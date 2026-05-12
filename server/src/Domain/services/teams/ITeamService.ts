@@ -2,7 +2,7 @@ import { Team } from '../../models/Team';
 import { TeamMember } from '../../models/TeamMember';
 import { TeamDto } from '../../DTOs/teams/TeamDto';
 import { CreateTeamDto } from '../../DTOs/teams/CreateTeamDto';
-import { TeamMemberDto } from '../../DTOs/teamMembers/TeamMemberDto';
+import { TeamMemberDto } from '../../DTOs/teams/TeamMemberDto';
 
 export interface ITeamService {
     getAll(): Promise<TeamDto[]>;
