@@ -2,8 +2,7 @@ import {DbManager} from "../../connection/DbConnectionPool";
 import {ILoggerService} from "../../../Domain/services/logger/ILoggerService";
 import {ITeamRepository} from "../../../Domain/repositories/teams/ITeamRepository";
 import {RowDataPacket, ResultSetHeader} from "mysql2";
-import {Team} from "../../../Domain/models/Team";
-import { CreateTeamDto } from "../../../Domain/DTOs/teams/CreateTeamDto";
+import { Team } from "../../../Domain/models/Team";
 
 export class TeamRepository implements ITeamRepository
 {
@@ -79,26 +78,16 @@ export class TeamRepository implements ITeamRepository
         finally { res.conn.release(); }
     }
 
-    async create(dto: CreateTeamDto): Promise<Team>
+    async create(team: Team): Promise<Team>
     {
         const res = await this.db.getWriteConnection();
-
-        let imageBuffer: Buffer | null = null;
-
-        if (dto.image) {
-            const base64 = dto.image.split(",")[1];
-            //da vidim da li se dobro upisuje
-            console.log(dto.image.substring(0, 30));
-            console.log(base64.substring(0, 20));
-            imageBuffer = Buffer.from(base64, "base64");
-        }
 
         if (!res) return new Team();
 
         try 
         {
-          const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO teams (name, description, image) VALUES (?, ?, ?)`, [dto.name, dto.description, imageBuffer]);
-          return new Team(result.insertId, dto.name, dto.description, imageBuffer, new Date(),  new Date());
+          const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO teams (name, description, image) VALUES (?, ?, ?)`, [team.name, team.description, team.image]);
+          return new Team(result.insertId, team.name, team.description, team.image, new Date(),  new Date());
         } 
         catch (err) 
         {

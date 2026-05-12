@@ -3,15 +3,25 @@ import { IProjectService } from "../../Domain/services/project/IProjectService";
 import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
 import { CreateProjectDto } from "../../Domain/DTOs/projects/CreateProjectDto";
 import { ProjectStatus } from "../../Domain/enums/ProjectStatus";
+import { ProjectWatcherDto } from "../../Domain/DTOs/projects/ProjectWatchersDto";
+import { IProjectWatcherService } from "../../Domain/services/project/IProjectWatcherService";
 
 export class ProjectController {
   private readonly router = Router();
 
-  public constructor(private readonly projectService: IProjectService) {
-    this.router.get("/team/:teamId", authenticate, this.getByTeamId.bind(this));
-    this.router.post("/", authenticate, this.createProject.bind(this));
-    this.router.put("/:id", authenticate, this.updateProject.bind(this));
-    this.router.delete("/:id", authenticate, this.deleteProject.bind(this))
+  public constructor(
+    private readonly projectService: IProjectService,
+    private readonly projectWatcherService: IProjectWatcherService
+  ) {
+    this.router.get("/projects/team/:teamId", authenticate, this.getByTeamId.bind(this));
+    this.router.post("/projects/", authenticate, this.createProject.bind(this));
+    this.router.put("/projects/:id", authenticate, this.updateProject.bind(this));
+    this.router.delete("/projects/:id", authenticate, this.deleteProject.bind(this))
+
+    //Project Watchers
+    this.router.post("/:id/watch", authenticate, this.startWatching.bind(this));
+    this.router.delete("/:id/watch", authenticate, this.stopWatching.bind(this));
+
     //NEDOVRSENO:
     //this.router.get("/:id", authenticate, this.getProjectDetails.bind(this));         <= fale tagovi i taskovi
     //this.router.post("/:id/tags", authenticate, this.addTag.bind(this));              <= fale tagovi
@@ -56,6 +66,22 @@ export class ProjectController {
     if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
     const ok = await this.projectService.delete(id);
     res.status(ok ? 200 : 500).json({ success: ok });
+  }
+
+  private async startWatching(req: Request, res: Response): Promise<void> {
+    const id = parseInt(req.params.id as string);
+    if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
+    const dto: ProjectWatcherDto = req.body;
+    const result = await this.projectWatcherService.addWatcher(dto);
+    res.status(result ? 201 : 400).json({success: result});
+  }
+
+  private async stopWatching(req: Request, res: Response): Promise<void> {
+    const id = parseInt(req.params.id as string);
+    if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
+    const dto: ProjectWatcherDto = req.body;
+    const result = await this.projectWatcherService.removeMember(dto);
+    res.status(result ? 200 : 500).json({success: result});
   }
 
   public getRouter(): Router { return this.router; }

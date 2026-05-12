@@ -14,16 +14,14 @@ import { ProjectWatcherRepository } from "./Database/repositories/projects/Proje
 import { AuthService }   from "./Services/auth/AuthService";
 import { UserService }   from "./Services/users/UserService";
 import { TeamService } from "./Services/teams/TeamService";
-import { TeamMemberService } from "./Services/teammembers/TeamMemberService";
+import { TeamMemberService } from "./Services/teams/TeamMemberService";
 import { ProjectService } from './Services/projects/ProjectService';
-import { ProjectWatcherService } from "./Services/projectwatchers/ProjectWatcherService";
+import { ProjectWatcherService } from "./Services/projects/ProjectWatcherService";
 
 import { AuthController }   from "./WebAPI/controllers/AuthController";
 import { UserController }   from "./WebAPI/controllers/UserController";
 import { TeamController } from "./WebAPI/controllers/TeamController";
-import { TeamMemberController } from "./WebAPI/controllers/TeamMemberController";
 import { ProjectController } from "./WebAPI/controllers/ProjectController";
-import { ProjectWatcherController } from "./WebAPI/controllers/ProjectWatcherController";
 
 export const logger = new ConsoleLoggerService();
 export const db     = new DbManager(logger);
@@ -50,9 +48,7 @@ app.use(express.json({ limit: "10mb" }));
 
 app.use("/api/v1", new AuthController(authService).getRouter());
 app.use("/api/v1", new UserController(userService).getRouter());
-app.use("/api/v1/teams", new TeamController(teamService).getRouter());
-app.use("/api/v1/team_members", new TeamMemberController(teamMemberService).getRouter());
-app.use("/api/v1", new ProjectController(projectService).getRouter());
-app.use("/api/v1", new ProjectWatcherController(projectWatcherService).getRouter());
+app.use("/api/v1/teams", new TeamController(teamService, teamMemberService).getRouter());
+app.use("/api/v1", new ProjectController(projectService, projectWatcherService).getRouter());
 
 export default app;
