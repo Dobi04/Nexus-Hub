@@ -4,9 +4,9 @@ import { TeamDto } from "../../Domain/DTOs/teams/TeamDto";
 import { CreateTeamDto } from "../../Domain/DTOs/teams/CreateTeamDto";
 import { Team } from "../../Domain/models/Team";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
-import { ITeamMemberRepository } from "../../Domain/repositories/teammembers/ITeamMemberRepository";
-import { TeamMemberDto } from '../../Domain/DTOs/teamMembers/TeamMemberDto';
-import { CreateTeamMemberDto } from "../../Domain/DTOs/teamMembers/CreateTeamMemberDto";
+import { ITeamMemberRepository } from "../../Domain/repositories/teams/ITeamMemberRepository";
+import { TeamMemberDto } from '../../Domain/DTOs/teams/TeamMemberDto';
+import { CreateTeamMemberDto } from "../../Domain/DTOs/teams/CreateTeamMemberDto";
 import { TeamMember } from "../../Domain/models/TeamMember";
 
 export class TeamService implements ITeamService {

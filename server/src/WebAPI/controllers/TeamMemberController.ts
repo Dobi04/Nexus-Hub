@@ -1,7 +1,7 @@
 import { Router, Request, Response } from "express";
-import { ITeamMemberService } from "../../Domain/services/teammembers/ITeamMemberService";
+import { ITeamMemberService } from "../../Domain/services/teams/ITeamMemberService";
 import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
-import { CreateTeamMemberDto } from "../../Domain/DTOs/teamMembers/CreateTeamMemberDto";
+import { CreateTeamMemberDto } from "../../Domain/DTOs/teams/CreateTeamMemberDto";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
 
 export class TeamMemberController {

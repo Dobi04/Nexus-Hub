@@ -7,9 +7,9 @@ import { DbManager } from "./Database/connection/DbConnectionPool";
 
 import { UserRepository }   from "./Database/repositories/users/UserRepository";
 import { TeamRepository } from "./Database/repositories/teams/TeamRepository";
-import { TeamMemberRepository } from "./Database/repositories/teammembers/TeamMemberRepository";
+import { TeamMemberRepository } from "./Database/repositories/teams/TeamMemberRepository";
 import { ProjectRepository } from "./Database/repositories/projects/ProjectRepository";
-import { ProjectWatcherRepository } from "./Database/repositories/projectwatchers/ProjectWatcherRepository";
+import { ProjectWatcherRepository } from "./Database/repositories/projects/ProjectWatcherRepository";
 
 import { AuthService }   from "./Services/auth/AuthService";
 import { UserService }   from "./Services/users/UserService";

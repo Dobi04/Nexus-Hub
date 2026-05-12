@@ -1,7 +1,7 @@
 import { Request, Response, Router } from "express";
-import { IProjectWatcherService } from "../../Domain/services/projectwatchers/IProjectWatcherService";
+import { IProjectWatcherService } from "../../Domain/services/project/IProjectWatcherService";
 import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
-import { ProjectWatcherDto } from "../../Domain/DTOs/projectwatchers/ProjectWatchersDto";
+import { ProjectWatcherDto } from "../../Domain/DTOs/projects/ProjectWatchersDto";
 
 export class ProjectWatcherController {
     private readonly router = Router();

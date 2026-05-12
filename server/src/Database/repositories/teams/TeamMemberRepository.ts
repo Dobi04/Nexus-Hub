@@ -1,4 +1,4 @@
-import { ITeamMemberRepository } from "../../../Domain/repositories/teammembers/ITeamMemberRepository";
+import { ITeamMemberRepository } from "../../../Domain/repositories/teams/ITeamMemberRepository";
 import { DbManager } from "../../connection/DbConnectionPool";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { RowDataPacket } from "mysql2";

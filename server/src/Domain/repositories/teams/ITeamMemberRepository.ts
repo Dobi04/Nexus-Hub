@@ -1,6 +1,6 @@
 import { TeamMember } from "../../models/TeamMember";
 import { TeamMemberRole } from "../../enums/TeamMemberRole";
-import { CreateTeamMemberDto } from "../../DTOs/teamMembers/CreateTeamMemberDto";
+import { CreateTeamMemberDto } from "../../DTOs/teams/CreateTeamMemberDto";
 
 export interface ITeamMemberRepository {
     findByTeamId(teamId: number): Promise<TeamMember[]>;
