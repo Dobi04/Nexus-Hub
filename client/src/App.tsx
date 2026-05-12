@@ -9,6 +9,7 @@ import UserDashboard  from "./pages/user/UserDashboard";
 import UserTeams      from "./pages/user/TeamPage";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import UsersPage      from "./pages/admin/UsersPage";
+import TeamDetailPage from "./pages/user/TeamDetailPage";
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
       {/* User routes */}
       <Route path="/dashboard" element={<ProtectedRoute requiredRole="USER"><UserDashboard /></ProtectedRoute>} />
       <Route path="/teams"     element={<ProtectedRoute requiredRole="USER"><UserTeams /></ProtectedRoute>} />
+      <Route path="/teams/:id" element={<ProtectedRoute requiredRole="USER"><TeamDetailPage /></ProtectedRoute>} />
 
       {/* Admin routes */}
       <Route path="/admin"       element={<ProtectedRoute requiredRole="ADMIN"><AdminDashboard /></ProtectedRoute>} />
