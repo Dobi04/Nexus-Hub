@@ -22,6 +22,11 @@ import { AuthController }   from "./WebAPI/controllers/AuthController";
 import { UserController }   from "./WebAPI/controllers/UserController";
 import { TeamController } from "./WebAPI/controllers/TeamController";
 import { ProjectController } from "./WebAPI/controllers/ProjectController";
+import { ProjectTagRepository } from "./Database/repositories/projects/ProjectTagRepository";
+import { ProjectTagService } from "./Services/projects/ProjectTagService";
+import { TagRepository } from './Database/repositories/tags/TagRepository';
+import { TagService } from "./Services/tags/TagService";
+import { TagController } from "./WebAPI/controllers/TagController";
 
 export const logger = new ConsoleLoggerService();
 export const db     = new DbManager(logger);
@@ -32,6 +37,8 @@ const teamRepo       = new TeamRepository(db, logger);
 const teamMemberRepo = new TeamMemberRepository(db, logger);
 const projectRepo    = new ProjectRepository(db, logger);
 const projectWatcherRepo = new ProjectWatcherRepository(db, logger);
+const projectTagRepo = new ProjectTagRepository(db, logger);
+const tagRepo        = new TagRepository(db, logger);
 
 // Services
 const authService       = new AuthService(userRepo);
@@ -40,6 +47,8 @@ const teamService       = new TeamService(teamRepo, teamMemberRepo);
 const teamMemberService = new TeamMemberService(teamMemberRepo);
 const projectService    = new ProjectService(projectRepo, teamMemberRepo);
 const projectWatcherService = new ProjectWatcherService(projectWatcherRepo);
+const projectTagService = new ProjectTagService(tagRepo, projectTagRepo)
+const tagService        = new TagService(tagRepo);
 
 // Express
 const app = express();
@@ -49,6 +58,7 @@ app.use(express.json({ limit: "10mb" }));
 app.use("/api/v1", new AuthController(authService).getRouter());
 app.use("/api/v1", new UserController(userService).getRouter());
 app.use("/api/v1/teams", new TeamController(teamService, teamMemberService).getRouter());
-app.use("/api/v1", new ProjectController(projectService, projectWatcherService).getRouter());
+app.use("/api/v1", new ProjectController(projectService, projectWatcherService, projectTagService).getRouter());
+app.use("/api/v1", new TagController(tagService).getRouter());
 
 export default app;

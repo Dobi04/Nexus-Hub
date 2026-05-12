@@ -5,13 +5,16 @@ import { CreateProjectDto } from "../../Domain/DTOs/projects/CreateProjectDto";
 import { ProjectStatus } from "../../Domain/enums/ProjectStatus";
 import { ProjectWatcherDto } from "../../Domain/DTOs/projects/ProjectWatchersDto";
 import { IProjectWatcherService } from "../../Domain/services/project/IProjectWatcherService";
+import { ProjectTagDto } from "../../Domain/DTOs/projects/ProjectTagDto";
+import { IProjectTagService } from "../../Domain/services/project/IProjectTagService";
 
 export class ProjectController {
   private readonly router = Router();
 
   public constructor(
     private readonly projectService: IProjectService,
-    private readonly projectWatcherService: IProjectWatcherService
+    private readonly projectWatcherService: IProjectWatcherService,
+    private readonly projectTagService: IProjectTagService
   ) {
     this.router.get("/projects/team/:teamId", authenticate, this.getByTeamId.bind(this));
     this.router.post("/projects/", authenticate, this.createProject.bind(this));
@@ -24,8 +27,10 @@ export class ProjectController {
 
     //NEDOVRSENO:
     //this.router.get("/:id", authenticate, this.getProjectDetails.bind(this));         <= fale tagovi i taskovi
-    //this.router.post("/:id/tags", authenticate, this.addTag.bind(this));              <= fale tagovi
-    //this.router.delete("/:id/tags/:tagId", authenticate, this.removeTag.bind(this));  <= fale tagovi
+    
+    //Project Tags
+    this.router.post("/:id/tags", authenticate, this.addTag.bind(this));
+    this.router.delete("/:id/tags/:tagId", authenticate, this.removeTag.bind(this));
   }
 
   private async getByTeamId(req: Request, res: Response): Promise<void> {
@@ -82,6 +87,23 @@ export class ProjectController {
     const dto: ProjectWatcherDto = req.body;
     const result = await this.projectWatcherService.removeMember(dto);
     res.status(result ? 200 : 500).json({success: result});
+  }
+
+  private async addTag(req: Request, res: Response): Promise<void> {
+    const id = parseInt(req.params.id as string);
+    if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
+    const dto: ProjectTagDto = req.body;
+    const result = await this.projectTagService.addTag(dto);
+    if(result.projectId === 0 || result.tagId === 0) { res.status(500).json({ success: false, message: "Failed to add tag to project" }); return; }
+    res.status(201).json({ success: true });
+  }
+
+  private async removeTag(req: Request, res: Response): Promise<void> {
+    const id = parseInt(req.params.id as string);
+    const tagId = parseInt(req.params.tagId as string);
+    if(isNaN(id) || isNaN(tagId)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
+    const ok = await this.projectTagService.removeTag(id, tagId);
+    res.status(ok ? 200 : 500).json({success: ok});
   }
 
   public getRouter(): Router { return this.router; }
