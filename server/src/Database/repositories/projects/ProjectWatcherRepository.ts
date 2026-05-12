@@ -1,4 +1,4 @@
-import { IProjectWatcherRepository } from "../../../Domain/repositories/projectwatchers/IProjectWatcherRepository";
+import { IProjectWatcherRepository } from "../../../Domain/repositories/projects/IProjectWatcherRepository";
 import { DbManager } from '../../connection/DbConnectionPool';
 import { ILoggerService } from '../../../Domain/services/logger/ILoggerService';
 import { ProjectWatcher } from "../../../Domain/models/ProjectWatcher";

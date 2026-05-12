@@ -1,7 +1,7 @@
-import { ProjectWatcherDto } from "../../Domain/DTOs/projectwatchers/ProjectWatchersDto";
+import { ProjectWatcherDto } from "../../Domain/DTOs/projects/ProjectWatchersDto";
 import { ProjectWatcher } from "../../Domain/models/ProjectWatcher";
-import { IProjectWatcherRepository } from "../../Domain/repositories/projectwatchers/IProjectWatcherRepository";
-import { IProjectWatcherService } from "../../Domain/services/projectwatchers/IProjectWatcherService";
+import { IProjectWatcherRepository } from "../../Domain/repositories/projects/IProjectWatcherRepository";
+import { IProjectWatcherService } from "../../Domain/services/project/IProjectWatcherService";
 
 export class ProjectWatcherService implements IProjectWatcherService {
     public constructor(private readonly projectWatcherRepo: IProjectWatcherRepository) {}

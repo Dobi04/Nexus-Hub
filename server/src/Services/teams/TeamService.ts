@@ -4,9 +4,8 @@ import { TeamDto } from "../../Domain/DTOs/teams/TeamDto";
 import { CreateTeamDto } from "../../Domain/DTOs/teams/CreateTeamDto";
 import { Team } from "../../Domain/models/Team";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
-import { ITeamMemberRepository } from "../../Domain/repositories/teammembers/ITeamMemberRepository";
-import { TeamMemberDto } from '../../Domain/DTOs/teamMembers/TeamMemberDto';
-import { CreateTeamMemberDto } from "../../Domain/DTOs/teamMembers/CreateTeamMemberDto";
+import { ITeamMemberRepository } from "../../Domain/repositories/teams/ITeamMemberRepository";
+import { TeamMemberDto } from '../../Domain/DTOs/teams/TeamMemberDto';
 import { TeamMember } from "../../Domain/models/TeamMember";
 
 export class TeamService implements ITeamService {
@@ -17,8 +16,18 @@ export class TeamService implements ITeamService {
     ){}
 
     private toDto(t: Team): TeamDto {
-        return new TeamDto(t.id, t.name, t.description, t.image, t.createdAt);
-      }
+        let image: string = "";
+
+        if (t.image) {
+            image = t.image.toString("base64");
+        }
+
+        return new TeamDto(t.id, t.name, t.description, image, t.createdAt);
+    }
+
+    private toMemberDto(m: TeamMember): TeamMemberDto {
+        return new TeamMemberDto(m.teamId, m.userId, m.role, m.joinedAt);
+    }
 
     async getAll(): Promise<TeamDto[]> {
         const teams = await this.teamRepo.findAll();
@@ -31,26 +40,26 @@ export class TeamService implements ITeamService {
     }
 
     async create(dto: CreateTeamDto, userId: number): Promise<TeamDto | null>{
-        const team = await this.teamRepo.create(dto);
-        const ok = await this.teamMemberRepo.addMember(new CreateTeamMemberDto(team.id, userId, TeamMemberRole.OWNER));
-        if(team.id === 0 || !ok) return new TeamDto();
-
         let imageBuffer: Buffer | null = null;
 
-        if (dto.image) {
+        if(dto.image) {
             const base64 = dto.image.split(",")[1];
-
             imageBuffer = Buffer.from(base64, "base64");
         }
 
-        return new TeamDto(team.id, dto.name, dto.description, imageBuffer, new Date());
+        const newTeam = new Team(0, dto.name, dto.description, imageBuffer);
+        const team = await this.teamRepo.create(newTeam);
+        const ok = await this.teamMemberRepo.addMember(new TeamMember(team.id, userId, TeamMemberRole.OWNER));
+        if(team.id === 0 || !ok) return new TeamDto();
+
+        return new TeamDto(team.id, dto.name, dto.description, dto.image, new Date());
     }
 
     async getById(id: number): Promise<[TeamDto, TeamMemberDto[]] | null> {
         const team = await this.teamRepo.findById(id);
         if(team.id === 0) return null;
         const members = await this.teamMemberRepo.findByTeamId(id);
-        return [this.toDto(team), members];
+        return [this.toDto(team), members.map((m) => this.toMemberDto(m))];
     }
 
     async update(teamId: number, dto: CreateTeamDto, userId: number): Promise<boolean> {
@@ -62,7 +71,6 @@ export class TeamService implements ITeamService {
 
         if (dto.image) {
             const base64 = dto.image.split(",")[1];
-
             imageBuffer = Buffer.from(base64, "base64");
         }
 
