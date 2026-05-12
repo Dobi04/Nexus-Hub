@@ -3,13 +3,7 @@ import {ILoggerService} from "../../../Domain/services/logger/ILoggerService";
 import {ITeamRepository} from "../../../Domain/repositories/teams/ITeamRepository";
 import {RowDataPacket, ResultSetHeader} from "mysql2";
 import {Team} from "../../../Domain/models/Team";
-import {User} from "../../../Domain/models/User";
-import {UserRole} from "../../../Domain/enums/UserRole";
-import {TeamMemberRole} from "../../../Domain/enums/TeamMemberRole";
 import { CreateTeamDto } from "../../../Domain/DTOs/teams/CreateTeamDto";
-import { TeamMember } from "../../../Domain/models/TeamMember";
-import { TeamDto } from "../../../Domain/DTOs/teams/TeamDto";
-
 
 export class TeamRepository implements ITeamRepository
 {
@@ -69,7 +63,12 @@ export class TeamRepository implements ITeamRepository
         
         try 
         {
-          const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT t.* FROM teams t JOIN team_members tm ON t.id = tm.team_id WHERE tm.user_id = ?`, [userId]);
+          const [memberRows] = await res.conn.execute<RowDataPacket[]>(`SELECT TEAM_ID FROM team_members WHERE USER_ID = ?`, [userId]);
+          if(memberRows.length === 0) return [];
+
+          const teamIds = memberRows.map((r) => r.TEAM_ID);
+          const placeholders = teamIds.map(() => "?").join(",");
+          const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM teams WHERE ID IN (${placeholders})`, teamIds);
           return rows.map((r) => this.map(r));
         } 
         catch (err) 
@@ -84,12 +83,22 @@ export class TeamRepository implements ITeamRepository
     {
         const res = await this.db.getWriteConnection();
 
+        let imageBuffer: Buffer | null = null;
+
+        if (dto.image) {
+            const base64 = dto.image.split(",")[1];
+            //da vidim da li se dobro upisuje
+            console.log(dto.image.substring(0, 30));
+            console.log(base64.substring(0, 20));
+            imageBuffer = Buffer.from(base64, "base64");
+        }
+
         if (!res) return new Team();
 
         try 
         {
-          const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO teams (name, description, image) VALUES (?, ?, ?)`, [dto.name, dto.description, dto.image]);
-          return new Team(result.insertId, dto.name, dto.description, dto.image, new Date(),  new Date());
+          const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO teams (name, description, image) VALUES (?, ?, ?)`, [dto.name, dto.description, imageBuffer]);
+          return new Team(result.insertId, dto.name, dto.description, imageBuffer, new Date(),  new Date());
         } 
         catch (err) 
         {

@@ -17,6 +17,7 @@ const err = <T>(e: unknown, fallback: string): ApiResponse<T> => ({
 
 export const usersApi: IUsersAPIService = {
   async getAll() {
+    console.log(authHeader().Authorization);
     return axios.get<ApiResponse<UserDto[]>>(BASE, { headers: authHeader() })
       .then(r => r.data).catch(e => err(e, "Failed to load users"));
   },

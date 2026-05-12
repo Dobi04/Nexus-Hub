@@ -2,6 +2,7 @@ import { Router, Request, Response } from "express";
 import { ITeamMemberService } from "../../Domain/services/teammembers/ITeamMemberService";
 import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
 import { CreateTeamMemberDto } from "../../Domain/DTOs/teamMembers/CreateTeamMemberDto";
+import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
 
 export class TeamMemberController {
     private readonly router = Router();
@@ -26,7 +27,8 @@ export class TeamMemberController {
         const id = parseInt(req.params.id as string);
         const userId = parseInt(req.params.userId as string);
         if(isNaN(id) || isNaN(userId)) { res.status(400).json({ success: false, message: "Invalid ID" }); return;}
-        const { role } = req.body;
+        const role : TeamMemberRole = req.body;
+        if(!Object.values(TeamMemberRole).includes(role)) { res.status(400).json({ success: false, message:"Invalid role"}); }
         const ok = await this.teamMemberService.updateMemberRole(role, id, userId);
         res.status(ok ? 200 : 500).json({success: ok}); 
     }
@@ -38,4 +40,6 @@ export class TeamMemberController {
         const ok = await this.teamMemberService.deleteMember(id, userId);
         res.status(ok ? 200 : 500).json({success: ok});
     }
+    
+    public getRouter(): Router { return this.router; }
 }

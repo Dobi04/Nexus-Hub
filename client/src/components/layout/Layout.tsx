@@ -5,10 +5,12 @@ import { useAuth } from "../../hooks/auth/useAuthHook";
 // TODO: Update nav items to match your routes and roles
 const userNav = [
   { to: "/dashboard", label: "Dashboard", icon: "⬡" },
+  { to: "/teams",     label: "Teams", icon: "Ⓣ" },
   // add more user routes here
 ];
 const adminNav = [
   { to: "/admin",       label: "Dashboard", icon: "⬡" },
+  //{ to: "/admin/teams", label: "Teams",     icon: "Ⓣ" },
   { to: "/admin/users", label: "Users",     icon: "◎" },
   // add more admin routes here
 ];
@@ -24,11 +26,11 @@ export function Layout({ children }: { children: ReactNode }) {
         {/* Logo */}
         <div className="px-5 h-16 flex items-center border-b border-white/5 gap-3">
           <div className="w-7 h-7 rounded-lg bg-white/8 border border-white/12 flex items-center justify-center">
-            <span className="text-white/50 text-xs">◈</span>
+            <span className="text-xs" style={{ color: "#8B8FE8" }}>◈</span>
           </div>
           <div>
             {/* TODO: Replace with your app name */}
-            <p className="text-sm font-semibold text-white tracking-tight">NexusHub</p>
+            <p className="text-sm font-semibold text-white tracking-tight" style={{ color: "#8B8FE8" }}>NexusHub</p>
             <p className="text-[10px] text-white/25 uppercase tracking-widest">{user?.role}</p>
           </div>
         </div>

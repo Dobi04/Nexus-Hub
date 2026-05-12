@@ -5,9 +5,10 @@ import LoginPage    from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import NotFoundPage from "./pages/not_found/NotFoundPage";
 
-import UserDashboard from "./pages/user/UserDashboard";
+import UserDashboard  from "./pages/user/UserDashboard";
+import UserTeams      from "./pages/user/TeamPage";
 import AdminDashboard from "./pages/admin/AdminDashboard";
-import UsersPage from "./pages/admin/UsersPage";
+import UsersPage      from "./pages/admin/UsersPage";
 
 export default function App() {
   return (
@@ -17,10 +18,13 @@ export default function App() {
 
       {/* User routes */}
       <Route path="/dashboard" element={<ProtectedRoute requiredRole="USER"><UserDashboard /></ProtectedRoute>} />
+      <Route path="/teams"     element={<ProtectedRoute requiredRole="USER"><UserTeams /></ProtectedRoute>} />
 
       {/* Admin routes */}
       <Route path="/admin"       element={<ProtectedRoute requiredRole="ADMIN"><AdminDashboard /></ProtectedRoute>} />
       <Route path="/admin/users" element={<ProtectedRoute requiredRole="ADMIN"><UsersPage /></ProtectedRoute>} />
+      {/*<Route path="/admin/teams" element={<ProtectedRoute requiredRole="ADMIN"><UsersPage /></ProtectedRoute>} /> */}
+      
 
       <Route path="/"    element={<Navigate to="/login" replace />} />
       <Route path="/404" element={<NotFoundPage />} />

@@ -4,6 +4,7 @@ import { UserRole } from "../../Domain/enums/UserRole";
 import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
 import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 import { CreateTeamDto } from "../../Domain/DTOs/teams/CreateTeamDto";
+import { TeamBaseDto } from '../../Domain/DTOs/teams/TeamBaseDto';
 
 export class TeamController {
     private readonly router = Router();
@@ -19,24 +20,43 @@ export class TeamController {
 
     private async getUserTeams(req: Request, res: Response): Promise<void> {
         const teams = await this.teamService.getByUserId(req.user!.id);
-        res.status(200).json({ success: true, data: teams });
+
+        const safeTeams: TeamBaseDto[] = teams.map(team => ({
+            id: team.id,
+            name: team.name,
+            description: team.description,
+            image: team.image? team.image!.toString("base64"): null,
+            createdAt: team.createdAt
+        }));
+
+        res.status(200).json({ success: true, data: safeTeams });
     }
 
     private async getAllTeams(req: Request, res: Response): Promise<void> {
         const teams = await this.teamService.getAll();
-        res.status(200).json({ success: true, data: teams});
+
+        const safeTeams:TeamBaseDto[] = teams.map(team => ({
+            id: team.id,
+            name: team.name,
+            description: team.description,
+            image: team.image? team.image!.toString("base64"): null,
+            createdAt: team.createdAt
+        }));
+
+        res.status(200).json({ success: true, data: safeTeams});
     }
 
     private async createTeam(req: Request, res: Response): Promise<void> {
         const dto: CreateTeamDto = req.body;
 
         if (!dto.name || dto.name.length < 2 || dto.name.length > 80) {
-            res.status(400).json({ success: false, message:"Naziv tima je obavezan (2-80 karaktera)"});
-        } else {
-            const result = await this.teamService.create(dto, req.user!.id);
-            if(result === null) { res.status(400).json( {success: false} ); return; }
-            res.status(201).json({success: true});
+            res.status(400).json({success: false,message: "Invalid name"});
+            return;
         }
+
+        const result = await this.teamService.create(dto, req.user!.id);
+
+        res.status(201).json({ success: true });
     }
 
     private async getTeamById(req: Request, res: Response): Promise<void> {
@@ -45,8 +65,23 @@ export class TeamController {
 
         const result = await this.teamService.getById(id);
 
+        const [team, users] = result!;
+        
+        var img: string | null;
+
+        if(team.image == null) img = null;
+        else img  = team.image.toString("base64");
+
+        const safeTeam:TeamBaseDto = {
+            id: team.id,
+            name: team.name,
+            description: team.description,
+            image: img,
+            createdAt: team.createdAt
+        };
+
         if(!result) { res.status(404).json({success: false, message: "Team not found"}); return;}
-        res.status(200).json({success: true, data: result});
+        res.status(200).json({success: true, data: [safeTeam, users]});
     }
 
     private async updateTeamDetails(req: Request, res: Response): Promise<void> {
