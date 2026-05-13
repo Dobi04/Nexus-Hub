@@ -1,4 +1,3 @@
-import { PaginatedListDto } from "../../DTOs/nexus/PaginatedListDto";
 import { CreateProjectDto } from "../../DTOs/projects/CreateProjectDto";
 import { ProjectDto } from "../../DTOs/projects/ProjectDto";
 

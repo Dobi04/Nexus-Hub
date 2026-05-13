@@ -1,6 +1,6 @@
 import {DbManager} from "../../connection/DbConnectionPool";
 import {ILoggerService} from "../../../Domain/services/logger/ILoggerService";
-import {ITaskCommentRepository} from "../../../Domain/repositories/taskcomments/ICommentRepository";
+import {ITaskCommentRepository} from "../../../Domain/repositories/tasks/ICommentRepository";
 import {RowDataPacket, ResultSetHeader} from "mysql2";
 import {TaskComment} from "../../../Domain/models/TaskComment";
 
@@ -19,7 +19,6 @@ export class CommentRepository implements ITaskCommentRepository
     async create(comment: TaskComment): Promise<TaskComment>
     {
         const res = await this.db.getWriteConnection();
-                
         if (!res) return new TaskComment();
 
         try 
@@ -38,12 +37,11 @@ export class CommentRepository implements ITaskCommentRepository
     async delete(comment: TaskComment): Promise<boolean>
     {
         const res = await this.db.getWriteConnection();
-
         if (!res) return false;
 
         try 
         {
-          const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM task_comments WHERE id = ?`, [comment.id]);
+          const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM task_comments WHERE id = ? AND user_id = ?`, [comment.id, comment.userId]);
           return result.affectedRows > 0;
         }
         catch (err) 
