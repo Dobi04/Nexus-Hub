@@ -1,5 +1,4 @@
 import {Team} from "../../models/Team";
-import { TeamDto } from "../../DTOs/teams/TeamDto";
 import { CreateTeamDto } from "../../DTOs/teams/CreateTeamDto";
 
 export interface ITeamRepository
