@@ -15,5 +15,12 @@ export class AuditService implements IAuditService {
         const logsList = await this.auditRepo.findAll(page, limit);
         const logs: AuditLogDto[] =  logsList.items.map((i) => this.toDto(i))
         return new PaginatedListDto(logs, logsList.total, logsList.pageSize, logsList.pageSize);
-    } 
+    }
+    
+    async log(params: Omit<AuditLogDto, 'id' | 'createdAt'>): Promise<AuditLogDto> {
+        const entry = new AuditLog(0, params.userId, params.action, params.entity, params.entityId, params.ipAddress);
+        const newLog = await this.auditRepo.create(entry);
+        if(newLog.id === 0) return new AuditLogDto();
+        return new AuditLogDto(newLog.id, newLog.userId, newLog.action, newLog.entity, newLog.entityId, newLog.meta, newLog.ipAddress, newLog.createdAt);
+    }
 }

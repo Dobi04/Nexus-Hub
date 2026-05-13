@@ -1,4 +1,4 @@
-import { RowDataPacket } from "mysql2";
+import { ResultSetHeader, RowDataPacket } from "mysql2";
 import { PaginatedListDto } from "../../../Domain/DTOs/audits/PaginatedListDto";
 import { AuditLog } from "../../../Domain/models/AuditLog";
 import { IAuditRepository } from "../../../Domain/repositories/audits/IAuditRepository";
@@ -16,7 +16,6 @@ export class AuditRepository implements IAuditRepository {
         );
     }
 
-
     async findAll(page: number, limit: number): Promise<PaginatedListDto<AuditLog>> {
         const res = await this.db.getReadConnection();
         if(!res) return new PaginatedListDto([], 0, page, limit);
@@ -32,5 +31,19 @@ export class AuditRepository implements IAuditRepository {
             this.logger.error("AuditRepository", "findAll failed", err);
             return new PaginatedListDto([], 0, page, limit);
         } finally { res.conn.release(); }
+    }
+
+    async create(log: AuditLog): Promise<AuditLog> {
+        const res = await this.db.getWriteConnection();
+        if (!res) return new AuditLog();
+
+        try {
+            const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO audits (USER_ID, ACTION, ENTITY, ENTITY_ID, META, IP_ADDRESS) VALUES (?, ?, ?, ?, ?, ?)`, [log.userId ?? null, log.action, log.entity ?? null, log.entityId ?? null, log.meta ?? null, log.ipAddress ?? null]);
+            if (result.insertId === 0) return new AuditLog();
+            return new AuditLog(result.insertId, log.userId, log.action, log.entity, log.entityId, log.meta, log.ipAddress);
+        } catch(err) {
+            this.logger.error("AuditRepository", "create failed", err);
+            return new AuditLog();
+        }
     }
 }
