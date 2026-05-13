@@ -17,7 +17,7 @@ const err = <T>(e: unknown, fallback: string): ApiResponse<T> => ({
   message: axios.isAxiosError(e) ? (e.response?.data as { message?: string })?.message ?? fallback : fallback,
 });
 
-function fileToBase64(file: File): Promise<string> {
+export function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
 
@@ -88,4 +88,34 @@ export const teamApi: ITeamApiService = {
     return axios.delete<ApiResponse<void>>(`${BASEMEMBER}/${idTeam}/members/${idUser}`, { headers: authHeader()} )
       .then(r => r.data).catch(e => err(e, "Failed to remove team member"));
   },
+  
+  async getFullTeamDetails(): Promise<ApiResponse<[TeamDto, UserDto[]][]>> {
+    try {
+      const res = await teamApi.getUserTeams();
+
+      if (!res.success || !res.data) {
+        return err(false, "Failed to load teams");
+      }
+
+      const details: [TeamDto, UserDto[]][] = await Promise.all(
+        res.data.map(async (team) => {
+          const detailRes = await teamApi.getTeamDetails(team.id);
+
+          if (detailRes.success && detailRes.data) {
+            return detailRes.data;
+          }
+
+          return [team, []] as [TeamDto, UserDto[]];
+        })
+      );
+
+      return {
+        success: true,
+        message: "Teams loaded successfully",
+        data: details,
+      };
+    } catch (e) {
+      return err(e,"Failed to load users ");
+    }
+  }
 };

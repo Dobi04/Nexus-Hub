@@ -1,18 +1,15 @@
 import { useState } from "react";
-import { teamApi } from "../../api_services/teams/TeamApiService";
-
-const MAX_SIZE_MB = 5;
-const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
-
-type CreateTeamProps ={
-    onClose: (success: boolean) => void;
-}
+import { teamApi, fileToBase64 } from "../../api_services/teams/TeamApiService";
+import { useAuth } from "../../hooks/auth/useAuthHook";
+import { MAX_SIZE_BYTES, MAX_SIZE_MB } from "../../models/constants/FileSize";
+import type { CreateTeamProps } from "../../models/team/CreateTeamProps";
 
 export function CreateTeamModal({ onClose }: CreateTeamProps) {
   const [ teamName, setTeamName ] = useState("");
   const [ teamDescription, setTeamDescription ] = useState("");
   const [ endError, setError ] = useState("");
   const [image, setImage] = useState<File | null>(null);
+  const { user } = useAuth();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -26,17 +23,18 @@ export function CreateTeamModal({ onClose }: CreateTeamProps) {
       return;
     }
     if (image != null && image!.size >= MAX_SIZE_BYTES) {
-      setError("Image too large!");
+      setError("Image too large! Max allowed size is: "+MAX_SIZE_MB+"MB");
       return;
     }
     setError("");
     const res = await teamApi.createTeam(teamName, teamDescription, image);
     if (!res.success) { setError(res.message ?? "Invalid credentials"); return; }
-    onClose(true);
+
+    onClose(true, [{ id: 0, name: teamName, description: teamDescription, image: (await fileToBase64(image!)).substring(23)}, [{id: user!.id, username: user!.username, email: "", isActive: 1, role: user!.role, userId: user!.id, teamId: 0, joinedAt: new Date(0)}],]);
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => onClose(false)}>
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => onClose(false,[ { id: 0, name: "", description: "", image: null}, [],])}>
       <div className="bg-[#0d0d0d] border border-white/10 rounded-2xl p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
         
         <h2 className="text-white font-semibold text-base mb-6">Create a team</h2>
@@ -83,7 +81,7 @@ export function CreateTeamModal({ onClose }: CreateTeamProps) {
         </div>
 
         <div className="flex gap-3 mt-6">
-          <button onClick={() => onClose(false)} className="flex-1 py-3 rounded-xl border border-white/10 text-white/40 text-sm hover:border-white/20 hover:text-white/60 transition-colors">
+          <button onClick={() => onClose(false, [ { id: 0, name: "", description: "", image: null}, [],])} className="flex-1 py-3 rounded-xl border border-white/10 text-white/40 text-sm hover:border-white/20 hover:text-white/60 transition-colors">
             Cancel
           </button>
           <button onClick={ handleCreateTeam } className="flex-1 py-3 bg-[#8B8FE8] hover:bg-[#7a7bd6] rounded-xl text-black text-sm font-semibold transition-colors">
