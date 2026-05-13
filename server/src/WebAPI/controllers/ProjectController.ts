@@ -20,13 +20,11 @@ export class ProjectController {
     this.router.post("/projects/", authenticate, this.createProject.bind(this));
     this.router.put("/projects/:id", authenticate, this.updateProject.bind(this));
     this.router.delete("/projects/:id", authenticate, this.deleteProject.bind(this))
+    this.router.get("/:id", authenticate, this.getProjectDetails.bind(this));
 
     //Project Watchers
     this.router.post("/:id/watch", authenticate, this.startWatching.bind(this));
     this.router.delete("/:id/watch", authenticate, this.stopWatching.bind(this));
-
-    //NEDOVRSENO:
-    //this.router.get("/:id", authenticate, this.getProjectDetails.bind(this));         <= fale tagovi i taskovi
     
     //Project Tags
     this.router.post("/:id/tags", authenticate, this.addTag.bind(this));
@@ -71,6 +69,14 @@ export class ProjectController {
     if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
     const ok = await this.projectService.delete(id);
     res.status(ok ? 200 : 500).json({ success: ok });
+  }
+
+  private async getProjectDetails(req: Request, res: Response): Promise<void> {
+    const id = parseInt(req.params.id as string, 10);
+    if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
+    const result = await this.projectService.getById(id);
+    if(result[0].id === 0) { res.status(404).json({success: false, message: "Project not found"}); return; }
+    res.status(200).json({success: true, data: result});
   }
 
   private async startWatching(req: Request, res: Response): Promise<void> {
