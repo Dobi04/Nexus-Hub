@@ -39,7 +39,7 @@ export class TeamService implements ITeamService {
         return teams.map((t) => this.toDto(t));
     }
 
-    async create(dto: CreateTeamDto, userId: number): Promise<TeamDto | null>{
+    async create(dto: CreateTeamDto, userId: number): Promise<TeamDto>{
         let imageBuffer: Buffer | null = null;
 
         if(dto.image) {

@@ -7,6 +7,7 @@ import { CreateTeamDto } from "../../Domain/DTOs/teams/CreateTeamDto";
 import { CreateTeamMemberDto } from "../../Domain/DTOs/teams/CreateTeamMemberDto";
 import { ITeamMemberService } from "../../Domain/services/teams/ITeamMemberService";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
+import { TeamDto } from "../../Domain/DTOs/teams/TeamDto";
 
 export class TeamController {
     private readonly router = Router();
@@ -44,7 +45,8 @@ export class TeamController {
             res.status(400).json({success: false,message: "Invalid name"});
             return;
         }
-        const result = await this.teamService.create(dto, req.user!.id);
+        const result: TeamDto = await this.teamService.create(dto, req.user!.id);
+        if(result.id === 0) { res.status(400).json({ success: false, message: "Team creation failed" }); }
         res.status(201).json({ success: true });
     }
 
