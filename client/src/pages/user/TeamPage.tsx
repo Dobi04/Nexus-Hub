@@ -45,7 +45,7 @@ export default function TeamsPage() {
   
   const handleClose = async (createdSuccessfully: boolean = false) => {
     //privremeno dok se ne upise u bazu treba menjati sta fukcija za create radi da ne moramo da dodatno pozivamo fetch iz baze
-    await new Promise(resolve => setTimeout(resolve, 200));
+    await new Promise(resolve => setTimeout(resolve, 500));
     setShowForm(false);
 
     if (createdSuccessfully) {

@@ -1,6 +1,6 @@
-import { ITeamMemberService } from "../../Domain/services/teammembers/ITeamMemberService";
-import { ITeamMemberRepository } from "../../Domain/repositories/teammembers/ITeamMemberRepository";
-import { CreateTeamMemberDto } from "../../Domain/DTOs/teamMembers/CreateTeamMemberDto";
+import { ITeamMemberService } from "../../Domain/services/teams/ITeamMemberService";
+import { ITeamMemberRepository } from "../../Domain/repositories/teams/ITeamMemberRepository";
+import { CreateTeamMemberDto } from "../../Domain/DTOs/teams/CreateTeamMemberDto";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
 import { TeamMember } from "../../Domain/models/TeamMember";
 

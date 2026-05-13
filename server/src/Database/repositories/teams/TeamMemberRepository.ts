@@ -1,4 +1,4 @@
-import { ITeamMemberRepository } from "../../../Domain/repositories/teammembers/ITeamMemberRepository";
+import { ITeamMemberRepository } from "../../../Domain/repositories/teams/ITeamMemberRepository";
 import { DbManager } from "../../connection/DbConnectionPool";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { RowDataPacket } from "mysql2";
@@ -22,7 +22,7 @@ export class TeamMemberRepository implements ITeamMemberRepository {
 
         try {
             const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM team_members WHERE TEAM_ID = ?`, [teamId]);
-            const members: TeamMemberDto[] = rows.map((r) => this.map(r));
+            const members: TeamMember[] = rows.map((r) => this.map(r));
             return members;
         } catch (err) {
             this.logger.error("TeamMemberRepository", "findByTeamId failed", err);
