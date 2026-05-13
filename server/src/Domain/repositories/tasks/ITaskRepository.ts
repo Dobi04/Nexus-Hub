@@ -4,7 +4,7 @@ import {TaskPriority} from "../../enums/TaskPriority";
 
 export interface ITaskRepository
 {
-    getAll(): Promise<Task[]>; // grupisano po statusu
+    getAll(projectId: number): Promise<Task[]>; // grupisano po statusu
     getById(id: number): Promise<Task>; // + asignees + komentari
     create(task: Task): Promise<Task>;
     update(id: number, title: string, description: string, priority: TaskPriority, deadline: Date): Promise<boolean>;

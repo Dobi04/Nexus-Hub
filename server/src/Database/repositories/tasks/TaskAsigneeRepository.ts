@@ -1,6 +1,6 @@
 import {DbManager} from "../../connection/DbConnectionPool";
 import {ILoggerService} from "../../../Domain/services/logger/ILoggerService";
-import {ITaskAsigneeRepository} from "../../../Domain/repositories/taskasignees/ITaskAsigneeRepository";
+import {ITaskAsigneeRepository} from "../../../Domain/repositories/tasks/ITaskAsigneeRepository";
 import {RowDataPacket, ResultSetHeader} from "mysql2";
 import {TaskAsignee} from "../../../Domain/models/TaskAsignee";
 
@@ -18,8 +18,7 @@ export class TaskAsigneeRepository implements ITaskAsigneeRepository
 
     async create(taskAsignee: TaskAsignee): Promise<TaskAsignee>
     {
-        const res = await this.db.getWriteConnection();
-                
+        const res = await this.db.getWriteConnection();    
         if (!res) return new TaskAsignee();
 
         try 
@@ -38,7 +37,6 @@ export class TaskAsigneeRepository implements ITaskAsigneeRepository
     async delete(taskAsignee: TaskAsignee): Promise<boolean>
     {
         const res = await this.db.getWriteConnection();
-
         if (!res) return false;
 
         try 

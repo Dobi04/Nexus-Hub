@@ -18,15 +18,14 @@ export class TaskRepository implements ITaskRepository
         return new Task(r.ID, r.CREATOR_ID, r.PROJECT_ID, r.TITLE, r.DESCRIPTION, r.PRIORITY, r.DEADLINE, r.STATUS, r.ESTIMATED_HOURS);
     }
 
-    async getAll(): Promise<Task[]>
+    async getAll(projectId: number): Promise<Task[]>
     {
         const res = await this.db.getReadConnection();
-
         if (!res) return [];
 
         try 
         {
-          const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM tasks ORDER BY id ASC`);
+          const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM tasks WHERE project_id = ? ORDER BY status ASC`, [projectId]);
           return rows.map((r) => this.map(r));
         } 
         catch (err) 
@@ -40,7 +39,6 @@ export class TaskRepository implements ITaskRepository
     async getById(id: number): Promise<Task>
     {
         const res = await this.db.getReadConnection();
-        
         if (!res) return new Task();
 
         try 
@@ -59,7 +57,6 @@ export class TaskRepository implements ITaskRepository
     async create(task: Task): Promise<Task>
     {
         const res = await this.db.getWriteConnection();
-        
         if (!res) return new Task();
 
         try 
@@ -78,7 +75,6 @@ export class TaskRepository implements ITaskRepository
     async update(id: number, title: string, description: string, priority: TaskPriority, deadline: Date): Promise<boolean>
     {
         const res = await this.db.getWriteConnection();
-        
         if (!res) return false;
 
         try 
@@ -97,7 +93,6 @@ export class TaskRepository implements ITaskRepository
     async updateStatus(id: number, status: TaskStatus): Promise<boolean>
     {
         const res = await this.db.getWriteConnection();
-        
         if (!res) return false;
 
         try 
@@ -116,7 +111,6 @@ export class TaskRepository implements ITaskRepository
     async delete(task: Task): Promise<boolean>
     {
         const res = await this.db.getWriteConnection();
-
         if (!res) return false;
 
         try 

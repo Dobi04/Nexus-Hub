@@ -26,7 +26,7 @@ export class TeamService implements ITeamService {
     }
 
     private toMemberDto(m: TeamMember): TeamMemberDto {
-        return new TeamMemberDto(m.teamId, m.userId, m.role, m.joinedAt);
+        return new TeamMemberDto(m.teamId, m.userId, m.role, m.username, m.email, m.joinedAt);
     }
 
     async getAll(): Promise<TeamDto[]> {
@@ -39,7 +39,7 @@ export class TeamService implements ITeamService {
         return teams.map((t) => this.toDto(t));
     }
 
-    async create(dto: CreateTeamDto, userId: number): Promise<TeamDto | null>{
+    async create(dto: CreateTeamDto, userId: number): Promise<TeamDto>{
         let imageBuffer: Buffer | null = null;
 
         if(dto.image) {
@@ -55,9 +55,9 @@ export class TeamService implements ITeamService {
         return new TeamDto(team.id, dto.name, dto.description, dto.image, new Date());
     }
 
-    async getById(id: number): Promise<[TeamDto, TeamMemberDto[]] | null> {
+    async getById(id: number): Promise<[TeamDto, TeamMemberDto[]]> {
         const team = await this.teamRepo.findById(id);
-        if(team.id === 0) return null;
+        if(team.id === 0) return [new TeamDto(), []];
         const members = await this.teamMemberRepo.findByTeamId(id);
         return [this.toDto(team), members.map((m) => this.toMemberDto(m))];
     }
