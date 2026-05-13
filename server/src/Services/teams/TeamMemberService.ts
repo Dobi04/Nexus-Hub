@@ -3,10 +3,12 @@ import { ITeamMemberRepository } from "../../Domain/repositories/teams/ITeamMemb
 import { CreateTeamMemberDto } from "../../Domain/DTOs/teams/CreateTeamMemberDto";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
 import { TeamMember } from "../../Domain/models/TeamMember";
+import { IUserRepository } from "../../Domain/repositories/users/IUserRepository";
 
 export class TeamMemberService implements ITeamMemberService {
     public constructor(
-        private readonly teamMemberRepo: ITeamMemberRepository
+        private readonly teamMemberRepo: ITeamMemberRepository,
+        private readonly userRepo: IUserRepository
        //private readonly audits : IAuditService TO-DO
     ){}
 
@@ -18,7 +20,9 @@ export class TeamMemberService implements ITeamMemberService {
 
         const alreadyMember = members.some((m) => m.userId === dto.userId);
         if(alreadyMember) return false;
-        const member = new TeamMember(dto.teamId, userId, dto.role);
+
+        const user = await this.userRepo.findById(dto.userId);
+        const member = new TeamMember(dto.teamId, userId, dto.role, user.username, user.email);
         return this.teamMemberRepo.addMember(member);
     }
 

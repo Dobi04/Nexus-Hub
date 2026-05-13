@@ -22,7 +22,7 @@ export class ProjectService implements IProjectService {
   }
 
   //NEDOVRSENO!!!! <- fale tagovi i taskovi
-  /*async getById(id: number): Promise<ProjectDto | null> {
+  /*async getById(id: number): Promise<ProjectDto> {
     return this.projectRepo.findById(id);
   }*/
 

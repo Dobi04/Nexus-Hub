@@ -16,10 +16,10 @@ export class TagService implements ITagService{
         return tags.map((t) => this.toDto(t));
     }
 
-    async addTag(dto: CreateTagDto): Promise<TagDto | null> {
+    async addTag(dto: CreateTagDto): Promise<TagDto> {
         const tag = new Tag(0, dto.name);
         const result = await this.tagRepo.addTag(tag);
-        return result.id === 0 ? null : result;
+        return result.id === 0 ? new TagDto(0, "") : this.toDto(result);
     }
 
     async deleteTag(id: number): Promise<boolean> {
