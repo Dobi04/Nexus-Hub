@@ -84,7 +84,8 @@ export class ProjectController {
     if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
     const dto: ProjectWatcherDto = req.body;
     const result = await this.projectWatcherService.addWatcher(dto);
-    res.status(result ? 201 : 400).json({success: result});
+    if(result.projectId === 0 || result.userId === 0) { res.status(500).json({success: false, message:"Failed to start watching project"}); return; }
+    res.status(200).json({ success: true });
   }
 
   private async stopWatching(req: Request, res: Response): Promise<void> {
@@ -101,7 +102,7 @@ export class ProjectController {
     const dto: ProjectTagDto = req.body;
     const result = await this.projectTagService.addTag(dto);
     if(result.projectId === 0 || result.tagId === 0) { res.status(500).json({ success: false, message: "Failed to add tag to project" }); return; }
-    res.status(201).json({ success: true });
+    res.status(201).json({ success: true, data: result });
   }
 
   private async removeTag(req: Request, res: Response): Promise<void> {
