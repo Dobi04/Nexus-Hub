@@ -32,85 +32,134 @@ export class ProjectController {
   }
 
   private async getByTeamId(req: Request, res: Response): Promise<void> {
-    const teamId = parseInt(req.params.teamId as string);
-    if (isNaN(teamId)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
-    const result = await this.projectService.getByTeamId(teamId);
-    res.status(200).json({ success: true, data: result });
+    try {
+      const teamId = parseInt(req.params.teamId as string);
+      if (isNaN(teamId)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
+      const result = await this.projectService.getByTeamId(teamId);
+      res.status(200).json({ success: true, data: result });
+    } catch (err) {
+      console.error("Get by team id error: ", err);
+      res.status(500).json({ success: false, message: "Internal server error" });
+    }
   }
 
   private async createProject(req: Request, res: Response): Promise<void> {
-    const newProject: CreateProjectDto = req.body;
-    if(newProject.name.trim() === "" || newProject.name.length < 2 || newProject.name.length > 120 ) {
-      res.status(400).json({ success: false, message:"Naziv projekta je obavezan"} );
-      return;
+    try {
+      const newProject: CreateProjectDto = req.body;
+      if(newProject.name.trim() === "" || newProject.name.length < 2 || newProject.name.length > 120 ) {
+        res.status(400).json({ success: false, message:"Naziv projekta je obavezan"} );
+        return;
+      }
+      if(newProject.deadline < new Date()) {
+        res.status(400).json({ success: false, message:"Rok mora biti u budućnosti"});
+        return;
+      }
+      if(!Object.values(ProjectStatus).includes(newProject.status)) {
+        res.status(400).json({ success: false, message:"Izaberite validan status"});
+        return;
+      }
+      const result = await this.projectService.createProject(newProject);
+      if(result.id === 0) { res.status(400).json({ success: false , message: "Project creation failed", data: result }); return; }
+      res.status(201).json({ success: true, message: "Project created", data: result});
+    } catch (err) {
+      console.error("Create project error: ", err);
+      res.status(500).json({ success: false, message: "Internal server error" });
     }
-    if(newProject.deadline < new Date()) {
-      res.status(400).json({ success: false, message:"Rok mora biti u budućnosti"});
-      return;
-    }
-    if(!Object.values(ProjectStatus).includes(newProject.status)) {
-      res.status(400).json({ success: false, message:"Izaberite validan status"});
-      return;
-    }
-    const result = await this.projectService.createProject(newProject);
-    if(result.id === 0) { res.status(500).json({success: false}); return; }
-    res.status(200).json({ success: true });
   }
 
   private async updateProject(req: Request, res: Response): Promise<void> {
-    const id = parseInt(req.params.id as string, 10);
-    if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
-    const ok = await this.projectService.update(id, req.body, req.user!.id);
-    res.status(ok ? 200 : 500).json({ success: ok });
+    try {
+      const id = parseInt(req.params.id as string, 10);
+      if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
+      const ok = await this.projectService.update(id, req.body, req.user!.id);
+      if(!ok) { res.status(404).json({ success: false, message: "Update failed or project not found" }); return; }
+      res.status(200).json({ success: true, message: "Project updated" });
+    } catch (err) {
+      console.error("Update project error: ", err);
+      res.status(500).json({ success: false, message: "Internal server error" });
+    }
   }
 
   private async deleteProject(req: Request, res: Response): Promise<void> {
-    const id = parseInt(req.params.id as string, 10);
-    if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
-    const ok = await this.projectService.delete(id);
-    res.status(ok ? 200 : 500).json({ success: ok });
+    try{
+      const id = parseInt(req.params.id as string, 10);
+      if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
+      const ok = await this.projectService.delete(id);
+      if(!ok) { res.status(404).json({ success: false, message: "Delete failed or project not found"}); return; }
+      res.status(200).json({ success: true, message: "Project deleted" });
+    } catch (err) {
+      console.error("Delete project error: ", err);
+      res.status(500).json({ success: false, message: "Internal server error" });
+    }
   }
 
   private async getProjectDetails(req: Request, res: Response): Promise<void> {
-    const id = parseInt(req.params.id as string, 10);
-    if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
-    const result = await this.projectService.getById(id);
-    if(result[0].id === 0) { res.status(404).json({success: false, message: "Project not found"}); return; }
-    res.status(200).json({success: true, data: result});
+    try {
+      const id = parseInt(req.params.id as string, 10);
+      if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
+      const result = await this.projectService.getById(id);
+      if(result[0].id === 0) { res.status(404).json({success: false, message: "Project not found"}); return; }
+      res.status(200).json({success: true, data: result});
+    } catch (err) {
+      console.error("Get project details error: ", err);
+      res.status(500).json({ success: false, message: "Internal server error" });
+    }
   }
 
   private async startWatching(req: Request, res: Response): Promise<void> {
-    const id = parseInt(req.params.id as string);
-    if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
-    const dto: ProjectWatcherDto = req.body;
-    const result = await this.projectWatcherService.addWatcher(dto);
-    if(result.projectId === 0 || result.userId === 0) { res.status(500).json({success: false, message:"Failed to start watching project"}); return; }
-    res.status(200).json({ success: true });
+    try {
+      const id = parseInt(req.params.id as string);
+      if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
+      const dto: ProjectWatcherDto = req.body;
+      const result = await this.projectWatcherService.addWatcher(dto);
+      if(result.projectId === 0 || result.userId === 0) { res.status(400).json({ success: false , message: "Failed to start watching project"}); return; }
+      res.status(201).json({ success: true, message: "Project watcher added", data: result });
+    } catch (err) {
+      console.error("Start watching error: ", err);
+      res.status(500).json({ success: false, message: "Internal server error" });
+    }
   }
 
   private async stopWatching(req: Request, res: Response): Promise<void> {
-    const id = parseInt(req.params.id as string);
-    if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
-    const dto: ProjectWatcherDto = req.body;
-    const result = await this.projectWatcherService.removeMember(dto);
-    res.status(result ? 200 : 500).json({success: result});
+    try {
+      const id = parseInt(req.params.id as string);
+      if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
+      const dto: ProjectWatcherDto = req.body;
+      const result = await this.projectWatcherService.removeMember(dto);
+      if(!result) { res.status(404).json({ success: false , message: "Failed to stop watching project"}); return; }
+      res.status(200).json({ success: true, message: "Project watcher removed" });
+    } catch (err) {
+      console.error("Stop watching error: ", err);
+      res.status(500).json({ success: false, message: "Internal server error" });
+    }
   }
 
   private async addTag(req: Request, res: Response): Promise<void> {
-    const id = parseInt(req.params.id as string);
-    if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
-    const dto: ProjectTagDto = req.body;
-    const result = await this.projectTagService.addTag(dto);
-    if(result.projectId === 0 || result.tagId === 0) { res.status(500).json({ success: false, message: "Failed to add tag to project" }); return; }
-    res.status(201).json({ success: true, data: result });
+    try {
+      const id = parseInt(req.params.id as string);
+      if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
+      const dto: ProjectTagDto = req.body;
+      const result = await this.projectTagService.addTag(dto);
+      if(result.projectId === 0 || result.tagId === 0) { res.status(400).json({ success: false, message: "Failed to add tag" }); return; }
+      res.status(201).json({ success: true, message: "Tag added", data: result });
+    } catch (err) {
+      console.error("Add tag: ", err);
+      res.status(500).json({ success: false, message: "Internal server error" });
+    }
   }
 
   private async removeTag(req: Request, res: Response): Promise<void> {
-    const id = parseInt(req.params.id as string);
-    const tagId = parseInt(req.params.tagId as string);
-    if(isNaN(id) || isNaN(tagId)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
-    const ok = await this.projectTagService.removeTag(id, tagId);
-    res.status(ok ? 200 : 500).json({success: ok});
+    try {
+      const id = parseInt(req.params.id as string);
+      const tagId = parseInt(req.params.tagId as string);
+      if(isNaN(id) || isNaN(tagId)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
+      const ok = await this.projectTagService.removeTag(id, tagId);
+      if(!ok) { res.status(404).json({ success: false, message: "Failed to remove tag or tag not found" }); return; }
+      res.status(200).json({success: ok, message: "Tag removed"});
+    } catch (err) {
+      console.error("Remove tag: ", err);
+      res.status(500).json({ success: false, message: "Internal server error" });
+    }
   }
 
   public getRouter(): Router { return this.router; }
