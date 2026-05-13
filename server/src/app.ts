@@ -57,7 +57,7 @@ app.use(express.json({ limit: "10mb" }));
 
 app.use("/api/v1", new AuthController(authService).getRouter());
 app.use("/api/v1", new UserController(userService).getRouter());
-app.use("/api/v1/teams", new TeamController(teamService, teamMemberService).getRouter());
+app.use("/api/v1", new TeamController(teamService, teamMemberService).getRouter());
 app.use("/api/v1", new ProjectController(projectService, projectWatcherService, projectTagService).getRouter());
 app.use("/api/v1", new TagController(tagService).getRouter());
 
