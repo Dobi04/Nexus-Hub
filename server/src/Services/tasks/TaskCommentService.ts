@@ -17,9 +17,12 @@ export class TaskCommentService implements ITaskCommentService
         return new TaskCommentDto(created.id, created.taskId, created.userId, created.content);
     }
 
-    async delete(dto: TaskCommentDto): Promise<boolean>
+    async delete(taskId: number, commentId: number, userId: number): Promise<boolean>
     {
-        return this.commentRepo.delete(new TaskComment(dto.id, dto.taskId, dto.userId, dto.content));
+        const comment = await this.commentRepo.getById(taskId, commentId);
+        if (comment.id === 0) return false;
+        if (comment.userId !== userId) return false; // brisanje sopstvenog komentara
+        return this.commentRepo.delete(taskId, commentId);
     }
 
 

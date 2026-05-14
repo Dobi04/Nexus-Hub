@@ -108,14 +108,14 @@ export class TaskRepository implements ITaskRepository
         finally { res.conn.release(); }
     }
 
-    async delete(task: Task): Promise<boolean>
+    async delete(id: number): Promise<boolean>
     {
         const res = await this.db.getWriteConnection();
         if (!res) return false;
 
         try 
         {
-          const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM tasks WHERE id = ?`, [task.id]);
+          const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM tasks WHERE id = ?`, [id]);
           return result.affectedRows > 0;
         }
         catch (err) 

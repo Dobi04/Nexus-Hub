@@ -2,6 +2,7 @@ import {TaskAsignee} from "../../models/TaskAsignee";
 
 export interface ITaskAsigneeRepository
 {
+    getByTaskId(taskId: number): Promise<TaskAsignee[]>;
     create(taskAsignee: TaskAsignee): Promise<TaskAsignee>;
-    delete(taskAsignee: TaskAsignee): Promise<boolean>;
+    delete(taskId: number, userId: number): Promise<boolean>;
 }
