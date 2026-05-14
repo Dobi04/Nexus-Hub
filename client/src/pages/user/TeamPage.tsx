@@ -9,7 +9,7 @@ import { TeamCard } from "../../components/teams/TeamCard";
 
 export default function TeamsPage() {
   const [showForm, setShowForm] = useState(false);
-  const navigate = useNavigate();  
+  const navigate = useNavigate();
   const [teamsDetails, setTeamsDetails] = useState<[TeamDto,UserDto[]][]>([]);
   const [teams, setTeams] = useState<TeamDto[]>([]);
   const [error, setError] = useState("");
