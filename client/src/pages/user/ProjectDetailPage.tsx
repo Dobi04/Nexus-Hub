@@ -1,14 +1,24 @@
 import { AddTaskModal } from "../../components/teams/AddTask";
 import { PageHeader } from "../../components/ui/UI";
 import { useState } from "react";
+import { IconPicker } from "../../components/teams/IconPicker";
 
 function ProjectDetailCard() {
+    const [icon, setIcon] = useState("🕮");
+    const [showIconPicker, setShowIconPicker] = useState(false);
   return (
     <div className="rounded-2xl border border-white/8 bg-white/2 p-6">
         <div className="flex items-center gap-3">
-            <div className="w-13 h-13 rounded-xl bg-white/6 border border-white/10 flex items-center justify-center">
-                <span className="text-white/60 text-3xl font-bold" style={ {color: "#8B8FE8"} }>☕︎</span>
+            <div onClick={() => setShowIconPicker(true)} className="w-13 h-13 rounded-xl bg-white/6 border border-white/10 flex items-center justify-center">
+                <span className="text-white/60 text-3xl font-bold" style={ {color: "#8B8FE8"} }>{icon}</span>
             </div>
+            {showIconPicker && (
+            <IconPicker
+                current={icon}
+                onSelect={setIcon}
+                onClose={() => setShowIconPicker(false)}
+            />
+            )}
                 <PageHeader title="Project Name here" eyebrow="Project ID: 4" />
         </div>
 

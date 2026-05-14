@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AddMemberModal } from '../../components/teams/AddMember';
 import { AddProjectModal } from '../../components/teams/AddProject';
 import { useNavigate } from 'react-router-dom';
+import { IconPicker } from '../../components/teams/IconPicker';
 
 function ProjectCard({ onClick }: { onClick: () => void }) {
     return (
@@ -31,12 +32,21 @@ function ProjectCard({ onClick }: { onClick: () => void }) {
 }
 
 function DevTeam() {
+    const [showIconPicker, setShowIconPicker] = useState(false);
+    const [icon, setIcon] = useState("☕︎");
   return (
     <div className="rounded-2xl border border-white/8 bg-white/2 p-6">
         <div className="flex items-center gap-3">
-            <div className="w-13 h-13 rounded-xl bg-white/6 border border-white/10 flex items-center justify-center">
-                <span className="text-white/60 text-3xl font-bold" style={ {color: "#8B8FE8"} }>☕︎</span>
+            <div onClick={() => setShowIconPicker(true)} className="w-13 h-13 rounded-xl bg-white/6 border border-white/10 flex items-center justify-center">
+                <span className="text-white/60 text-3xl font-bold" style={ {color: "#8B8FE8"} }>{icon}</span>
             </div>
+            {showIconPicker && (
+            <IconPicker
+                current={icon}
+                onSelect={setIcon}
+                onClose={() => setShowIconPicker(false)}
+            />
+            )}
                 <PageHeader title="Dev Team" eyebrow="Team ID: 4" />
         </div>
 
