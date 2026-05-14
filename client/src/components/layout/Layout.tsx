@@ -25,8 +25,8 @@ export function Layout({ children }: { children: ReactNode }) {
       <aside className="w-56 shrink-0 border-r border-white/5 flex flex-col bg-[#0d0d0d]">
         {/* Logo */}
         <div className="px-5 h-16 flex items-center border-b border-white/5 gap-3">
-          <div className="w-7 h-7 rounded-lg bg-white/8 border border-white/12 flex items-center justify-center">
-            <span className="text-xs" style={{ color: "#8B8FE8" }}>◈</span>
+          <div className="w-10 h-10 rounded-lg bg-white/8 border border-white/12 flex items-center justify-center">
+            <img src="/logo.png" alt="logo" className="w-8 h-8 mx-auto block" />
           </div>
           <div>
             {/* TODO: Replace with your app name */}
