@@ -78,10 +78,15 @@ export class TeamService implements ITeamService {
             imageBuffer = Buffer.from(base64, "base64");
         }
 
+        const exists = await this.teamRepo.findById(teamId);
+        if(exists.id === 0) return false;
+
         return await this.teamRepo.update(teamId, {name: dto.name, description: dto.description, image: imageBuffer});
     }
 
     async delete(id: number): Promise<boolean> {
+        const exists = await this.teamRepo.findById(id);
+        if(exists.id === 0) return false;
         return this.teamRepo.delete(id);
     }
 }

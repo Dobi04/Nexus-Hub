@@ -41,7 +41,6 @@ export class ProjectService implements IProjectService {
     const tags = await this.projectTagRepo.findByProjectId(id);
     const tagDtos = tags.map((t) => new TagDto(t.tagId, t.name));
 
-
     const watchers = await this.projectWatcherRepo.findByProjectId(id);
     const watcherDtos = watchers.map((w) => new ProjectWatcherDto(w.projectId, w.userId, w.username));
 
@@ -56,13 +55,20 @@ export class ProjectService implements IProjectService {
   }
 
   async update(id: number, fields: Partial<ProjectDto>, userId: number): Promise<boolean> {
-     const members = await this.teamMemberRepo.findByTeamId(fields.teamId!);
-     const isOwner = members.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
-     if(!isOwner) return false;
-     return this.projectRepo.update(id, fields);
+    const members = await this.teamMemberRepo.findByTeamId(fields.teamId!);
+
+    const isOwner = members.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
+    if(!isOwner) return false;
+
+    const project = await this.projectRepo.findById(id);
+    if(project.id === 0) return false;
+
+    return this.projectRepo.update(id, fields);
   }
 
   async delete(id: number): Promise<boolean> {
+    const project = await this.projectRepo.findById(id);
+    if(project.id === 0) return false;
     return this.projectRepo.delete(id);
   }
 }

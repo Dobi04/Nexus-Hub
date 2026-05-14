@@ -19,10 +19,13 @@ export class TagService implements ITagService{
     async addTag(dto: CreateTagDto): Promise<TagDto> {
         const tag = new Tag(0, dto.name);
         const result = await this.tagRepo.addTag(tag);
-        return result.id === 0 ? new TagDto(0, "") : this.toDto(result);
+        return result.id === 0 ? new TagDto() : this.toDto(result);
     }
 
     async deleteTag(id: number): Promise<boolean> {
+        const tags = await this.tagRepo.getAll();
+        const exists = tags.some((t) => t.id === id);
+        if(!exists) return false;
         return this.tagRepo.deleteTag(id);
     }
 }

@@ -32,10 +32,16 @@ export class TeamMemberService implements ITeamMemberService {
     }
 
     async updateMemberRole(memberRole: TeamMemberRole, teamId: number, userId: number): Promise<boolean> {
+        const member = await this.teamMemberRepo.findByTeamId(teamId);
+        const isMember = member.some((m) => m.userId === userId);
+        if(!isMember) return false;
         return this.teamMemberRepo.updateMemberRole(memberRole, teamId, userId);
     }
 
     async deleteMember(teamId: number, userId: number): Promise<boolean> {
+        const member = await this.teamMemberRepo.findByTeamId(teamId);
+        const isMember = member.some((m) => m.userId === userId);
+        if(!isMember) return false; 
         return this.teamMemberRepo.deleteMember(userId, teamId);
     }
 }

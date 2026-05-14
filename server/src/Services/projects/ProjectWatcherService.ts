@@ -15,6 +15,11 @@ export class ProjectWatcherService implements IProjectWatcherService {
 
     async removeMember(dto: ProjectWatcherDto): Promise<boolean>{
         const projectW = new ProjectWatcher(dto.projectId, dto.userId);
+
+        const watchers = await this.projectWatcherRepo.findByProjectId(dto.projectId);
+        const exists = watchers.some((w) => w.projectId === dto.projectId && w.userId === dto.userId);
+        if(!exists) return false;
+        
         return this.projectWatcherRepo.removeWatcher(projectW);
     }
 }
