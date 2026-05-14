@@ -14,7 +14,7 @@ export class ProjectTagService implements IProjectTagService {
         const tags = await this.tagRepo.getAll();
 
         const exist = tags.some((t) => t.id === dto.tagId);
-        if(!exist) return new ProjectTagDto();
+        if(exist) return new ProjectTagDto();
 
         const newTag = new ProjectTag(dto.projectId, dto.tagId);
         const result = await this.projectTagRepo.addTag(newTag);
@@ -22,6 +22,9 @@ export class ProjectTagService implements IProjectTagService {
     }
 
     async removeTag(id: number, tagId: number): Promise<boolean> {
+        const tags = await this.projectTagRepo.findByProjectId(id);
+        const exists = tags.some((t) => t.tagId === tagId && t.projectId != 0);
+        if(!exists) return false;
         return this.projectTagRepo.removeTag(id, tagId);
     }
 }

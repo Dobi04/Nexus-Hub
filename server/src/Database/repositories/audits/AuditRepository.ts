@@ -38,7 +38,7 @@ export class AuditRepository implements IAuditRepository {
         if (!res) return new AuditLog();
 
         try {
-            const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO audits (USER_ID, ACTION, ENTITY, ENTITY_ID, META, IP_ADDRESS) VALUES (?, ?, ?, ?, ?, ?)`, [log.userId ?? null, log.action, log.entity ?? null, log.entityId ?? null, log.meta ?? null, log.ipAddress ?? null]);
+            const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO audits (USER_ID, ACTION, ENTITY, ENTITY_ID, META, IP_ADDRESS) VALUES (?, ?, ?, ?, ?, ?)`, [log.userId ?? null, log.action, log.entity, log.entityId, log.meta, log.ipAddress]);
             if (result.insertId === 0) return new AuditLog();
             return new AuditLog(result.insertId, log.userId, log.action, log.entity, log.entityId, log.meta, log.ipAddress);
         } catch(err) {

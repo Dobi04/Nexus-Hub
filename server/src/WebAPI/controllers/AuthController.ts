@@ -14,31 +14,41 @@ export class AuthController {
   }
 
   private async login(req: Request, res: Response): Promise<void> {
-    const { username, password } = req.body as { username?: string; password?: string };
-    const v: ValidationResult = validateLogin(username ?? "", password ?? "");
-    if (!v.valid) { res.status(400).json({ success: false, message: v.message }); return; }
-    const result = await this.authService.login(username!, password!);
-    if (result.id === 0) { res.status(401).json({ success: false, message: "Invalid username or password" }); return; }
-    const token = jwt.sign(
-      { id: result.id, username: result.username, role: result.role },
-      process.env.JWT_SECRET ?? "",
-      { expiresIn: "24h" }
-    );
-    res.status(200).json({ success: true, message: "Login successful", data: token });
+    try {
+      const { username, password } = req.body as { username?: string; password?: string };
+      const v: ValidationResult = validateLogin(username ?? "", password ?? "");
+      if (!v.valid) { res.status(400).json({ success: false, message: v.message }); return; }
+      const result = await this.authService.login(username!, password!);
+      if (result.id === 0) { res.status(401).json({ success: false, message: "Invalid username or password" }); return; }
+      const token = jwt.sign(
+        { id: result.id, username: result.username, role: result.role },
+        process.env.JWT_SECRET ?? "",
+        { expiresIn: "24h" }
+      );
+      res.status(200).json({ success: true, message: "Login successful", data: token });
+    } catch (err) {
+      console.error("Login error: ", err);
+      res.status(500).json({success: false, message: "Internal server error"});
+    }
   }
 
   private async register(req: Request, res: Response): Promise<void> {
-    const { username, email, password, role } = req.body as { username?: string; email?: string; password?: string; role?: string };
-    const v: ValidationResult = validateRegister(username ?? "", email ?? "", password ?? "");
-    if (!v.valid) { res.status(400).json({ success: false, message: v.message }); return; }
-    const result = await this.authService.register(username!, email!, role ?? "USER", password!);
-    if (result.id === 0) { res.status(409).json({ success: false, message: "Username or email already taken" }); return; }
-    const token = jwt.sign(
-      { id: result.id, username: result.username, role: result.role },
-      process.env.JWT_SECRET ?? "",
-      { expiresIn: "24h" }
-    );
-    res.status(201).json({ success: true, message: "Registration successful", data: token });
+    try {
+      const { username, email, password, role } = req.body as { username?: string; email?: string; password?: string; role?: string };
+      const v: ValidationResult = validateRegister(username ?? "", email ?? "", password ?? "");
+      if (!v.valid) { res.status(400).json({ success: false, message: v.message }); return; }
+      const result = await this.authService.register(username!, email!, role ?? "USER", password!);
+      if (result.id === 0) { res.status(409).json({ success: false, message: "Username or email already taken" }); return; }
+      const token = jwt.sign(
+        { id: result.id, username: result.username, role: result.role },
+        process.env.JWT_SECRET ?? "",
+        { expiresIn: "24h" }
+      );
+      res.status(201).json({ success: true, message: "Registration successful", data: token });
+    } catch (err) {
+      console.error("Register error: ", err);
+      res.status(500).json({success: false, message: "Internal server error"});
+    }
   }
 
   public getRouter(): Router { return this.router; }

@@ -7,11 +7,13 @@ import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
 import { ITeamMemberRepository } from "../../Domain/repositories/teams/ITeamMemberRepository";
 import { TeamMemberDto } from '../../Domain/DTOs/teams/TeamMemberDto';
 import { TeamMember } from "../../Domain/models/TeamMember";
+import { IUserRepository } from "../../Domain/repositories/users/IUserRepository";
 
 export class TeamService implements ITeamService {
     public constructor(
         private readonly teamRepo : ITeamRepository,
-        private readonly teamMemberRepo: ITeamMemberRepository
+        private readonly teamMemberRepo: ITeamMemberRepository,
+        private readonly userRepo: IUserRepository
         //private readonly audits : IAuditService TO-DO
     ){}
 
@@ -49,7 +51,9 @@ export class TeamService implements ITeamService {
 
         const newTeam = new Team(0, dto.name, dto.description, imageBuffer);
         const team = await this.teamRepo.create(newTeam);
-        const ok = await this.teamMemberRepo.addMember(new TeamMember(team.id, userId, TeamMemberRole.OWNER));
+
+        const user = await this.userRepo.findById(userId);
+        const ok = await this.teamMemberRepo.addMember(new TeamMember(team.id, userId, TeamMemberRole.OWNER, user.username, user.email, new Date()));
         if(team.id === 0 || !ok) return new TeamDto();
 
         return new TeamDto(team.id, dto.name, dto.description, dto.image, new Date());
@@ -74,10 +78,15 @@ export class TeamService implements ITeamService {
             imageBuffer = Buffer.from(base64, "base64");
         }
 
+        const exists = await this.teamRepo.findById(teamId);
+        if(exists.id === 0) return false;
+
         return await this.teamRepo.update(teamId, {name: dto.name, description: dto.description, image: imageBuffer});
     }
 
     async delete(id: number): Promise<boolean> {
+        const exists = await this.teamRepo.findById(id);
+        if(exists.id === 0) return false;
         return this.teamRepo.delete(id);
     }
 }

@@ -28,6 +28,19 @@ export class ProjectRepository implements IProjectRepository {
     } finally { res.conn.release(); }
   }
 
+  async findById(id: number): Promise<Project> {
+    const res = await this.db.getReadConnection();
+    if (!res) return new Project();
+    try {
+      const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM projects WHERE ID = ?`, [id]);
+      if(rows.length > 0) return new Project();
+      return this.map(rows[0]);
+    } catch (err) {
+      this.logger.error("ProjectRepository", "findById failed", err);
+      return new Project();
+    } finally { res.conn.release(); }
+  }
+
   async create(project: Project): Promise<Project> {
     const res = await this.db.getWriteConnection();
     if (!res) return new Project();
