@@ -13,12 +13,12 @@ export class TaskAsigneeService implements ITaskAsigneeService
     {
         const asignee = new TaskAsignee(0, dto.userId, dto.assignedAt, dto.assignedBy);
         const created = await this.asigneeRepo.create(asignee);
-        if (created.taskId === 0) return new TaskAsigneeDto();
+        if (created.taskId === 0 && created.userId === 0) return new TaskAsigneeDto();
         return new TaskAsigneeDto(created.taskId, created.userId, created.assignedAt, created.assignedBy);
     }
 
-    async delete(dto: TaskAsigneeDto): Promise<boolean>
+    async delete(taskId: number, userId: number): Promise<boolean>
     {
-        return this.asigneeRepo.delete(new TaskAsignee(dto.taskId, dto.userId, dto.assignedAt, dto.assignedBy));
+        return this.asigneeRepo.delete(taskId, userId);
     }
 }

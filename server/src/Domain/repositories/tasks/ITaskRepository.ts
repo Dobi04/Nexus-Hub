@@ -9,5 +9,5 @@ export interface ITaskRepository
     create(task: Task): Promise<Task>;
     update(id: number, title: string, description: string, priority: TaskPriority, deadline: Date): Promise<boolean>;
     updateStatus(id: number, status: TaskStatus): Promise<boolean>;
-    delete(task: Task): Promise<boolean>;
+    delete(id: number): Promise<boolean>;
 }

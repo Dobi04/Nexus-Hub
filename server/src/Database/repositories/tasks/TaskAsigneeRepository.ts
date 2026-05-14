@@ -16,6 +16,24 @@ export class TaskAsigneeRepository implements ITaskAsigneeRepository
         return new TaskAsignee(r.TASK_ID, r.USER_ID, r.ASSIGNED_AT, r.ASSIGNED_BY);
     }
 
+    async getByTaskId(taskId: number): Promise<TaskAsignee[]>
+    {
+        const res = await this.db.getReadConnection();
+        if (!res) return [];
+
+        try
+        {
+            const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM task_asignees WHERE task_id = ?`, [taskId]);
+            return rows.map((r) => this.map(r));
+        }
+        catch (err)
+        {
+            this.logger.error("TaskAsigneeRepository", "getByTaskId failed", err);
+            return [];
+        }
+        finally { res.conn.release(); }
+    }
+
     async create(taskAsignee: TaskAsignee): Promise<TaskAsignee>
     {
         const res = await this.db.getWriteConnection();    
@@ -34,14 +52,14 @@ export class TaskAsigneeRepository implements ITaskAsigneeRepository
         finally { res.conn.release(); }
     }
 
-    async delete(taskAsignee: TaskAsignee): Promise<boolean>
+    async delete(taskId: number, userId: number): Promise<boolean>
     {
         const res = await this.db.getWriteConnection();
         if (!res) return false;
 
         try 
         {
-          const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM task_asignees WHERE task_id = ? AND user_id = ?`, [taskAsignee.taskId, taskAsignee.userId]);
+          const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM task_asignees WHERE task_id = ? AND user_id = ?`, [taskId, userId]);
           return result.affectedRows > 0;
         }
         catch (err) 
