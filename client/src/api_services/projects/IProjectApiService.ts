@@ -5,11 +5,11 @@ import type { WatcherDto } from "../../models/watchers/WatcherType";
 
 export type ApiResponse<T> = { success: boolean; message: string; data?: T };
 
-export interface ITeamApiService {
+export interface IProjectApiService {
   getAll(id: number): Promise<ApiResponse<ProjectDto[]>>;
   add(idTeam: number, project: ProjectDto): Promise<ApiResponse<void>>;
   getProjectDetails(idTeam: number): Promise<ApiResponse<[ProjectDto, TaskDto[], TagDto[], WatcherDto[]]>>;
-  updateProject(priject: ProjectDto): Promise<ApiResponse<void>>;
+  updateProject(project: ProjectDto): Promise<ApiResponse<void>>;
   deleteProject(id: number): Promise<ApiResponse<void>>;
   addProjectTag(id: number, name: string): Promise<ApiResponse<TagDto>>;
   deleteTag(idProj: number, idTag: number): Promise<ApiResponse<void>>;

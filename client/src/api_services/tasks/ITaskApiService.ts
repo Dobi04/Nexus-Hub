@@ -5,7 +5,7 @@ import { TaskStatus } from '../../models/tasks/TaskStatus';
 
 export type ApiResponse<T> = { success: boolean; message: string; data?: T };
 
-export interface ITeamApiService {
+export interface ITaskApiService {
     getProjectTasks(id: number): Promise<ApiResponse<TaskDto[]>>;
     addTask(newTask: TaskDto): Promise<ApiResponse<TaskDto[]>>;
     getTaskDetails(id: number): Promise<ApiResponse<[TaskDto, Task_Assigness[], Task_Comments[]]>>;
