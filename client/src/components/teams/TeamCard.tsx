@@ -7,7 +7,10 @@ export function TeamCard({ team, onClick, taskNum, imgStretch }: { team: [TeamDt
   const imageUrl = team[0].image? `data:image/png;base64,${team[0].image}`: null;
 
 
-  useEffect(() => { console.log("team image: "+team[0].image?.substring(0,50)); }, [team]);
+  useEffect(() => { 
+    console.log("team image: "+team[0].image?.substring(0,50));
+    console.log("aaa - "+ team[1][0].userId);
+  }, [team]);
 
   return (
     <div onClick={onClick} className="flex flex-col rounded-2xl border border-white/8 bg-white/2 hover:border-white/14 transition-all duration-300 p-6 gap-4 cursor-pointer">

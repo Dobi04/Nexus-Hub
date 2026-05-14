@@ -23,7 +23,7 @@ export function fileToBase64(file: File): Promise<string> {
 
     reader.onload = () => resolve(reader.result as string);
     reader.onerror = reject;
-
+    
     reader.readAsDataURL(file);
   });
 }
@@ -76,8 +76,8 @@ export const teamApi: ITeamApiService = {
     return axios.delete<ApiResponse<void>>(`${BASE}/${idTeam}`,{ headers: authHeader()} )
       .then(r => r.data).catch(e => err(e, "Failed to delete team"));
   },
-  async addTeamMember(idUser, idTeam) {
-    return axios.post<ApiResponse<void>>(`${BASEMEMBER}/${idTeam}/members`, {idUser},{ headers: authHeader()} )
+  async addTeamMember(username, idTeam) {
+    return axios.post<ApiResponse<void>>(`${BASEMEMBER}/${idTeam}/members`, {username},{ headers: authHeader()} )
       .then(r => r.data).catch(e => err(e, "Failed to add team member"));
   },
   async changeMemberRole(idUser, idTeam, role) {
