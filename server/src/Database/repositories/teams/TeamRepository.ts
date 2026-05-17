@@ -3,6 +3,7 @@ import {ILoggerService} from "../../../Domain/services/logger/ILoggerService";
 import {ITeamRepository} from "../../../Domain/repositories/teams/ITeamRepository";
 import {RowDataPacket, ResultSetHeader} from "mysql2";
 import { Team } from "../../../Domain/models/Team";
+import { Result } from "../../../Domain/types/Result";
 
 export class TeamRepository implements ITeamRepository
 {
@@ -75,60 +76,90 @@ export class TeamRepository implements ITeamRepository
       finally { res.conn.release(); }
     }
 
-    async create(team: Team): Promise<Team>
+    async create(team: Team): Promise<Result<Team, "FAILOVER" | "DB_ERROR">>
     {
       const res = await this.db.getWriteConnection();
-      if (!res) return new Team();
+      if (!res) {
+        if(this.db.isSystemPromoting()) {
+          return { success: false, error: "FAILOVER" }
+        }
+        return { success: false, error: "DB_ERROR" }
+      }
 
       try 
       {
         const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO teams (name, description, image) VALUES (?, ?, ?)`, [team.name, team.description, team.image]);
-        return new Team(result.insertId, team.name, team.description, team.image, new Date(),  new Date());
+        if(result.insertId) {
+          team.id = result.insertId;
+          return {success: true, value: team}
+        }
+        return { success: false, error: "DB_ERROR" }
       } 
       catch (err) 
       {
         this.logger.error("TeamRepository", "create failed", err);
-        return new Team();
+        return { success: false, error: "DB_ERROR" }
       } 
       finally { res.conn.release(); }
     }
 
-    async update(id: number, fields: Partial<Team>): Promise<boolean>
+    async update(id: number, fields: Partial<Team>): Promise<Result<boolean, "FAILOVER" | "NOTHING_CHANGED" | "DB_ERROR">>
     {
       const res = await this.db.getWriteConnection();
-      if (!res) return false;
+      if (!res) {
+        if(this.db.isSystemPromoting()) {
+          return { success: false, error: "FAILOVER" }
+        }
+        return { success: false, error: "DB_ERROR" }
+      }
 
       try 
       {
         const entries = Object.entries(fields).filter(([, v]) => v !== undefined);
-        if(entries.length === 0) return false;
+        if(entries.length === 0) {
+          return { success: false, error: "NOTHING_CHANGED" }
+        }
         const setClause = entries.map(([k]) => `${k} = ?`).join(", ");
         const values = entries.map(([, v]) => v);
         const [result] = await res.conn.execute<ResultSetHeader>(`UPDATE teams SET ${setClause} WHERE id = ?`, [...values, id]);
-        return result.affectedRows > 0;
+        
+        if(result.affectedRows === 0) {
+          return { success: false, error: "NOTHING_CHANGED" }
+        }
+
+        return { success:true, value: true }
       } 
       catch (err) 
       {
         this.logger.error("TeamRepository", "update failed", err);
-        return false;
+        return { success: false, error: "DB_ERROR" };
       } 
       finally { res.conn.release(); }
     }
 
-    async delete(teamId: number): Promise<boolean>
+    async delete(teamId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">>
     {
       const res = await this.db.getWriteConnection();
-      if (!res) return false;
+      if (!res) {
+        if(this.db.isSystemPromoting()) {
+          return { success: false, error: "FAILOVER" }
+        }
+        return { success: false, error: "DB_ERROR" }
+      }
 
       try 
       {
         const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM teams WHERE id = ?`, [teamId]);
-        return result.affectedRows > 0;
+        if(result.affectedRows === 0) {
+          return { success: false, error: "DB_ERROR" }
+        }
+
+        return { success:true, value: true }
       }
       catch (err) 
       {
         this.logger.error("TeamRepository", "delete failed", err);
-        return false;
+        return { success: false, error: "DB_ERROR" }
       } 
       finally { res.conn.release(); }
     }

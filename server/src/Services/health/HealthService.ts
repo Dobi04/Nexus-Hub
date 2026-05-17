@@ -1,7 +1,6 @@
 import { DbManager } from "../../Database/connection/DbConnectionPool";
 import { HealthStatusDto } from "../../Domain/DTOs/health/HealthStatusDto";
 import { NodeStatusDto } from "../../Domain/DTOs/health/NodeStatusDto";
-import { StatisticsDto } from "../../Domain/DTOs/statistics/StatisticsDto";
 import { IHealthService } from "../../Domain/services/health/IHealthService";
 
 export class HealthService implements IHealthService {
@@ -14,9 +13,11 @@ export class HealthService implements IHealthService {
         return new HealthStatusDto(nodes, this.db.getSlaveRrIndex());
     }
 
-    //DbManager interno vrsi SELECT 1 na svakom cvoru, zato f-ja izgleda ovako "jednostavno"
     async runHealthCheck(): Promise<void> {
         await this.db.runHealthCheck();
     }
 
+    async failover(slaveIndex: number): Promise<void> {
+        await this.db.promoteSlaveToMaster(slaveIndex);
+    }
 }

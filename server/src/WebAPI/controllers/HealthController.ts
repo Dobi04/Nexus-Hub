@@ -27,7 +27,15 @@ export class HealthController {
 
     private async failover(req: Request, res: Response): Promise<void> {
         try {
+            const { slaveIndex } = req.body;
+
+            if (slaveIndex === undefined || typeof slaveIndex !== "number") {
+                res.status(400).json({ success: false, message: "slaveIndex is required" });
+                return;
+            }
             
+            await this.healthService.failover(slaveIndex);
+            res.status(200).json({ success: true, message: `Slave ${slaveIndex} promoted to master` });
         } catch (err) {
             console.error("Failover error: ", err);
             res.status(500).json({ success: false, message: "Internal server error" });

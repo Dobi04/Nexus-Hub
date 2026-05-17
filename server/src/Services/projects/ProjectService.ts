@@ -11,6 +11,7 @@ import { ProjectWatcherDto } from "../../Domain/DTOs/projects/ProjectWatchersDto
 import { ITaskRepository } from "../../Domain/repositories/tasks/ITaskRepository";
 import { IProjectTagRepository } from "../../Domain/repositories/projects/IProjectTagRepository";
 import { IProjectWatcherRepository } from "../../Domain/repositories/projects/IProjectWatcherRepository";
+import { Result } from "../../Domain/types/Result";
 
 export class ProjectService implements IProjectService {
   public constructor(
@@ -47,28 +48,35 @@ export class ProjectService implements IProjectService {
     return [projectDto, taskDtos, tagDtos, watcherDtos];
   }
 
-  async createProject(dto: CreateProjectDto): Promise<ProjectDto> {
+  async createProject(dto: CreateProjectDto): Promise<Result<ProjectDto, "FAILOVER" | "DB_ERROR">> {
     const project = new Project(0, dto.teamId, dto.name, dto.description, dto.deadline, dto.status, dto.priority);
+
     const created = await this.projectRepo.create(project);
-    if (created.id === 0) return new ProjectDto();
-    return this.toDto(created);
+    if (!created.success) return created;
+
+    return {success: true, value: this.toDto(created.value)};
   }
 
-  async update(id: number, fields: Partial<ProjectDto>, userId: number): Promise<boolean> {
+  async update(id: number, fields: Partial<ProjectDto>, userId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOTHING_CHANGED" | "FORBIDDEN" | "NOT_FOUND">> {
     const members = await this.teamMemberRepo.findByTeamId(fields.teamId!);
 
     const isOwner = members.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
-    if(!isOwner) return false;
+    if(!isOwner) return {success: false, error: "FORBIDDEN"};
 
     const project = await this.projectRepo.findById(id);
-    if(project.id === 0) return false;
+    if(project.id === 0) return {success: false, error: "NOT_FOUND"};
 
     return this.projectRepo.update(id, fields);
   }
 
-  async delete(id: number): Promise<boolean> {
+  async delete(id: number, userId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOTHING_CHANGED" | "FORBIDDEN" | "NOT_FOUND">> {
     const project = await this.projectRepo.findById(id);
-    if(project.id === 0) return false;
+    if(project.id === 0) return {success: false, error: "NOT_FOUND"};
+    
+    const members = await this.teamMemberRepo.findByTeamId(project.teamId!);
+    const isOwner = members.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
+    if(!isOwner) return {success: false, error: "FORBIDDEN"};
+
     return this.projectRepo.delete(id);
   }
 }

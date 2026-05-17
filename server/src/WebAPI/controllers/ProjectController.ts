@@ -31,6 +31,7 @@ export class ProjectController {
     this.router.delete("/:id/tags/:tagId", authenticate, this.removeTag.bind(this));
   }
 
+  // PROJECTS
   private async getByTeamId(req: Request, res: Response): Promise<void> {
     try {
       const teamId = parseInt(req.params.teamId as string);
@@ -46,6 +47,8 @@ export class ProjectController {
   private async createProject(req: Request, res: Response): Promise<void> {
     try {
       const newProject: CreateProjectDto = req.body;
+
+      //Validacija
       if(newProject.name.trim() === "" || newProject.name.length < 2 || newProject.name.length > 120 ) {
         res.status(400).json({ success: false, message:"Naziv projekta je obavezan"} );
         return;
@@ -58,8 +61,21 @@ export class ProjectController {
         res.status(400).json({ success: false, message:"Izaberite validan status"});
         return;
       }
+
       const result = await this.projectService.createProject(newProject);
-      if(result.id === 0) { res.status(400).json({ success: false , message: "Project creation failed", data: result }); return; }
+      if(!result.success) { 
+        switch (result.error) {
+          case "FAILOVER":
+            res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
+            return;
+          case "DB_ERROR":
+            res.status(400).json({ success: false, message: "Project creation failed" });
+            return;
+          default:
+            res.status(500).json({ success: false, message: "Internal server error" });
+            return;
+        } 
+      }
       res.status(201).json({ success: true, message: "Project created", data: result});
     } catch (err) {
       console.error("Create project error: ", err);
@@ -71,8 +87,30 @@ export class ProjectController {
     try {
       const id = parseInt(req.params.id as string, 10);
       if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
+
       const ok = await this.projectService.update(id, req.body, req.user!.id);
-      if(!ok) { res.status(404).json({ success: false, message: "Update failed or project not found" }); return; }
+      if(!ok.success) { 
+        switch(ok.error) {
+          case "FAILOVER":
+            res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
+            return;
+          case "DB_ERROR":
+            res.status(400).json({ success: false, message: "Failed to update project" });
+            return;
+          case "NOTHING_CHANGED":
+            res.status(200).json({ success: true, message: "No fields were changed" });
+            return;
+          case "FORBIDDEN":
+            res.status(403).json({ success: false, message: "You do not have permission to update this project" });
+            return;
+          case "NOT_FOUND":
+            res.status(404).json({ success: false, message: "Project not found" });
+            return;
+          default:
+            res.status(500).json({ success: false, message: "Internal server error" });
+            return;
+        }
+      }
       res.status(200).json({ success: true, message: "Project updated" });
     } catch (err) {
       console.error("Update project error: ", err);
@@ -84,8 +122,30 @@ export class ProjectController {
     try{
       const id = parseInt(req.params.id as string, 10);
       if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
-      const ok = await this.projectService.delete(id);
-      if(!ok) { res.status(404).json({ success: false, message: "Delete failed or project not found"}); return; }
+
+      const ok = await this.projectService.delete(id, req.user!.id);
+      if(!ok.success) { 
+        switch (ok.error) {
+          case "FAILOVER":
+            res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
+            return;
+          case "DB_ERROR":
+            res.status(400).json({ success: false, message: "Project deletion failed"})
+            return;
+          case "NOTHING_CHANGED":
+            res.status(200).json({ success: false, message: "No fields were changed"})
+            return;
+          case "FORBIDDEN":
+            res.status(403).json({ success: false, message: "You do not have permission to delete this project"})
+            return;
+          case "NOT_FOUND":
+            res.status(404).json({ success: false, message: "Project not found"})
+            return;
+          default:
+            res.status(500).json({ success: false, message: "Internal server error" });
+            return;
+        }
+      }
       res.status(200).json({ success: true, message: "Project deleted" });
     } catch (err) {
       console.error("Delete project error: ", err);
@@ -106,13 +166,30 @@ export class ProjectController {
     }
   }
 
+  // PROJECT WATCHERS
   private async startWatching(req: Request, res: Response): Promise<void> {
     try {
       const id = parseInt(req.params.id as string);
       if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
+
       const dto: ProjectWatcherDto = req.body;
-      const result = await this.projectWatcherService.addWatcher(dto);
-      if(result.projectId === 0 || result.userId === 0) { res.status(400).json({ success: false , message: "Failed to start watching project"}); return; }
+      const result = await this.projectWatcherService.addWatcher(dto, req.user!.username);
+      if(!result.success) { 
+        switch (result.error) {
+          case "FAILOVER":
+            res.status(503).json({ success: false, message: "Master failover in progress, please wait"});
+            return;
+          case "DUPLICATE":
+            res.status(409).json({ success: false, message: "User is already watching project" });
+            return;
+          case "DB_ERROR":
+            res.status(400).json({ success: false, message: "Failed to start watching project"});
+            return;
+          default:
+            res.status(500).json({ success: false, message: "Internal server error" });
+            return;
+        } 
+      }
       res.status(201).json({ success: true, message: "Project watcher added", data: result });
     } catch (err) {
       console.error("Start watching error: ", err);
@@ -124,9 +201,25 @@ export class ProjectController {
     try {
       const id = parseInt(req.params.id as string);
       if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
+
       const dto: ProjectWatcherDto = req.body;
       const result = await this.projectWatcherService.removeMember(dto);
-      if(!result) { res.status(404).json({ success: false , message: "Failed to stop watching project"}); return; }
+      if(!result.success) { 
+        switch(result.error) {
+          case "FAILOVER":
+            res.status(503).json({ success: false, message: "Master failover in progress, please wait"});
+            return;
+          case "DB_ERROR":
+            res.status(400).json({ success: false, message: "Failed to stop watching project"});
+            return;
+          case "NOT_FOUND":
+            res.status(404).json({ success: false, message: "Project watcher not found"})
+            return;
+          default:
+            res.status(500).json({ success: false, message: "Internal server error" });
+            return;
+        }
+      }
       res.status(200).json({ success: true, message: "Project watcher removed" });
     } catch (err) {
       console.error("Stop watching error: ", err);
@@ -134,13 +227,32 @@ export class ProjectController {
     }
   }
 
+  // PROJECT TAGS
   private async addTag(req: Request, res: Response): Promise<void> {
     try {
       const id = parseInt(req.params.id as string);
       if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
+
       const dto: ProjectTagDto = req.body;
       const result = await this.projectTagService.addTag(dto);
-      if(result.projectId === 0 || result.tagId === 0) { res.status(400).json({ success: false, message: "Failed to add tag" }); return; }
+
+      if(!result.success) { 
+        switch(result.error) {
+          case "FAILOVER":
+            res.status(503).json({ success: false, message: "Master failover in progress, please wait"});
+            return;
+          case "DB_ERROR":
+            res.status(400).json({ success: false, message: "Failed to add tag"});
+            return;
+          case "DUPLICATE":
+            res.status(409).json({ success: false, message: "Tag already added" });
+            return;
+          default:
+            res.status(500).json({ success: false, message: "Internal server error" });
+            return;
+        }
+      }
+
       res.status(201).json({ success: true, message: "Tag added", data: result });
     } catch (err) {
       console.error("Add tag: ", err);
@@ -153,8 +265,25 @@ export class ProjectController {
       const id = parseInt(req.params.id as string);
       const tagId = parseInt(req.params.tagId as string);
       if(isNaN(id) || isNaN(tagId)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
+
       const ok = await this.projectTagService.removeTag(id, tagId);
-      if(!ok) { res.status(404).json({ success: false, message: "Failed to remove tag or tag not found" }); return; }
+      if(!ok.success) { 
+        switch(ok.error) {
+          case "FAILOVER":
+            res.status(503).json({ success: false, message: "Master failover in progress, please wait"});
+            return;
+          case "DB_ERROR":
+            res.status(400).json({ success: false, message: "Failed to remove tag"});
+            return;
+          case "NOT_FOUND":
+            res.status(404).json({ success: false, message: "Project tag not found"});
+            return;
+          default:
+            res.status(500).json({ success: false, message: "Internal server error" });
+            return;
+        }
+      }
+
       res.status(200).json({success: ok, message: "Tag removed"});
     } catch (err) {
       console.error("Remove tag: ", err);

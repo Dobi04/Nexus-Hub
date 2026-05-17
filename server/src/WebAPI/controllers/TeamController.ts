@@ -29,6 +29,7 @@ export class TeamController {
         this.router.delete("/teams/:id/members/:userId", authenticate, this.deleteMember.bind(this));
     }
 
+    // TEAM
     private async getUserTeams(req: Request, res: Response): Promise<void> {
         try {
           const teams = await this.teamService.getByUserId(req.user!.id);
@@ -56,9 +57,26 @@ export class TeamController {
             res.status(400).json({success: false,message: "Naziv tima je obavezan (2-80 karaktera)"});
             return;
         }
-        const result: TeamDto = await this.teamService.create(dto, req.user!.id);
-        if(result.id === 0) { res.status(400).json({ success: false, message: "Team creation failed" }); }
-        res.status(201).json({ success: true, data: result });
+
+        const result = await this.teamService.create(dto, req.user!.id);
+        if(!result.success) {
+          switch (result.error) {
+            case "FAILOVER":
+              res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
+              return;
+            case "DB_ERROR":
+              res.status(400).json({ success: false, message: "Team creation failed" });
+              return;
+            case "MEMBER_ERROR":
+              res.status(400).json({ success: false, message: "Failed to add owner" });
+              return;
+            default:
+                res.status(500).json({ success: false, message: "Internal server error" });
+                return;
+          }
+        }
+
+        res.status(201).json({ success: true, data: result.value });
       } catch (err) {
         console.error("Create team error: ", err);
         res.status(500).json({ success: false, message: "Internal server error" });
@@ -82,9 +100,33 @@ export class TeamController {
       try {
         const id = parseInt(req.params.id as string);
         if(isNaN(id)) { res.status(400).json({success: false, message: "Invalid ID"}); return; }
+
         const dto: CreateTeamDto = req.body;
         const ok = await this.teamService.update(id, dto, req.user!.id);
-        if(!ok) { res.status(404).json({ success: false, message: "Team not Found" }); return; }
+        if(!ok.success) {
+          switch(ok.error) {
+            case "FAILOVER":
+              res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
+              return;
+            case "DB_ERROR":
+              res.status(400).json({ success: false, message: "Failed to update team" });
+              return;
+            case "FORBIDDEN":
+              res.status(403).json({ success: false, message: "You do not have permission to update this team" });
+              return;
+            case "NOTHING_CHANGED":
+              // 200 jer podaci jesu u bazi, samo nepromenjeni
+              res.status(200).json({ success: true, message: "No fields were changed" });
+              return;
+            case "NOT_FOUND":
+              res.status(404).json({ success: false, message: "Team not found" });
+              return;
+            default:
+              res.status(500).json({ success: false, message: "Internal server error" });
+              return;
+          }
+        }
+
         res.status(200).json({ success: true, message: "Team updated"});
       } catch (err) {
         console.error("Update team details error: ", err);
@@ -96,8 +138,25 @@ export class TeamController {
       try {
         const id = parseInt(req.params.id as string);
         if(isNaN(id)) { res.status(400).json({success: false, message: "Invalid ID"}); return; }
+
         const ok = await this.teamService.delete(id);
-        if(!ok) { res.status(404).json({ success: false, message: "Team not found or failed to delete team"}); return; }
+        if(!ok.success){
+          switch (ok.error) {
+            case "DB_ERROR":
+              res.status(400).json({ success: false, message: "Team deletion failed" });
+              return;
+            case "FAILOVER":
+              res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
+              return;
+            case "NOT_FOUND":
+              res.status(404).json({ success: false, message: "Team not found" });
+              return;
+            default:
+              res.status(500).json({ success: false, message: "Internal server error" });
+              return;
+          }
+        }
+
         res.status(200).json({success: true, message: "Team deleted"});
       } catch (err) {
         console.error("Delete team error: ", err);
@@ -105,14 +164,38 @@ export class TeamController {
       }
     }
 
+    // TEAM MEMBER
     private async addTeamMember(req: Request, res: Response): Promise<void> {
       try {
         const id = parseInt(req.params.id as string);
         if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return;}
+
         const dto: CreateTeamMemberDto = req.body;
         dto.teamId = id;
+        
         const result = await this.teamMemberService.addTeamMember(dto, req.user!.id);
-        if(!result) { res.status(400).json({ success: false, message: "Failed to add team member" }); return;}
+        if(!result.success) { 
+          switch (result.error){
+            case "FAILOVER":
+              res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
+              return;
+            case "DB_ERROR":
+              res.status(400).json({ success: false, message: "Failed to add member" });
+              return;
+            case "FORBIDDEN":
+              res.status(403).json({ success: false, message: "You do not have permission to add members to this team" });
+              return;
+            case "NOT_FOUND":
+              res.status(404).json({ success: false, message: "User not found" });
+              return;
+            case "ALREADY_MEMBER":
+              res.status(409).json({ success: false, message: "User is already a member of this team" });
+              return;
+            default:
+              res.status(500).json({ success: false, message: "Internal server error" });
+              return;
+          }
+        }
         res.status(201).json({ success: true, message:"Added team member", data: result });
       } catch (err) {
         console.error("Add team member error: ", err);
@@ -125,10 +208,31 @@ export class TeamController {
         const id = parseInt(req.params.id as string);
         const userId = parseInt(req.params.userId as string);
         if(isNaN(id) || isNaN(userId)) { res.status(400).json({ success: false, message: "Invalid ID" }); return;}
+
         const role : TeamMemberRole = req.body;
         if(!Object.values(TeamMemberRole).includes(role)) { res.status(400).json({ success: false, message:"Invalid role"}); }
-        const ok = await this.teamMemberService.updateMemberRole(role, id, userId);
-        if(!ok) { res.status(404).json({success: false, message: "Team member not found or failed to update team member role"}); }
+
+        const ok = await this.teamMemberService.updateMemberRole(role, id, userId, req.user!.id);
+        if(!ok.success) { 
+          switch(ok.error){
+            case "FAILOVER":
+              res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
+              return;
+            case "DB_ERROR":
+              res.status(400).json({ success: false, message: "Failed to update team member role" });
+              return;
+            case "NOT_A_MEMBER":
+              res.status(404).json({ success: false, message: "Team member not found" });
+              return;
+            case "FORBIDDEN":
+              res.status(403).json({ success: false, message: "You do not have permission to add members to this team" });
+              return;
+            default:
+              res.status(500).json({ success: false, message: "Internal server error" });
+              return;
+          }
+        }
+
         res.status(200).json({success: true, message: "Updated team member role"});
       } catch (err) {
         console.error("Update team member role error: ", err);
@@ -141,8 +245,28 @@ export class TeamController {
         const id = parseInt(req.params.id as string);
         const userId = parseInt(req.params.userId as string);
         if(isNaN(id) || isNaN(userId)) { res.status(400).json({ success: false, message: "Invalid ID" }); return;}
+
         const ok = await this.teamMemberService.deleteMember(id, userId);
-        if(!ok) { res.status(404).json({success: false, message: "Team member not found or failed to remove team member"}); }
+        if(!ok.success) { 
+          switch (ok.error) {
+            case "FAILOVER":
+              res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
+              return;
+            case "DB_ERROR":
+              res.status(400).json({ success: false, message: "Failed to remove team member from team" });
+              return;
+            case "NOT_A_MEMBER":
+              res.status(404).json({ success: false, message: "Team member not found" });
+              return;
+            case "FORBIDDEN":
+              res.status(403).json({ success: false, message: "You do not have permission to add members to this team" });
+              return;
+            default:
+              res.status(500).json({ success: false, message: "Internal server error" });
+              return;
+          }
+        }
+
         res.status(200).json({success: true, message: "Updated team member role"});
       } catch (err) {
         console.error("Delete team member error: ", err);

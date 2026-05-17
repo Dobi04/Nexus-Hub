@@ -1,7 +1,8 @@
 import { Tag } from "../../models/Tag";
+import { Result } from "../../types/Result";
 
 export interface ITagRepository {
     getAll(): Promise<Tag[]>;
-    addTag(tag: Tag): Promise<Tag>;
-    deleteTag(id: number): Promise<boolean>;
+    addTag(tag: Tag): Promise<Result<Tag, "FAILOVER" | "DB_ERROR">>;
+    deleteTag(id: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">>;
 }
