@@ -266,4 +266,6 @@ export class TaskController
             res.status(500).json({ success: false, message: "Internal server error" });
         }
     }
+
+    public getRouter(): Router { return this.router; }
 }

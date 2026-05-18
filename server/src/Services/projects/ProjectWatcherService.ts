@@ -2,23 +2,35 @@ import { ProjectWatcherDto } from "../../Domain/DTOs/projects/ProjectWatchersDto
 import { ProjectWatcher } from "../../Domain/models/ProjectWatcher";
 import { IProjectWatcherRepository } from "../../Domain/repositories/projects/IProjectWatcherRepository";
 import { IProjectWatcherService } from "../../Domain/services/project/IProjectWatcherService";
+import { Result } from '../../Domain/types/Result';
 
 export class ProjectWatcherService implements IProjectWatcherService {
     public constructor(private readonly projectWatcherRepo: IProjectWatcherRepository) {}
 
-    async addWatcher(dto: ProjectWatcherDto): Promise<ProjectWatcherDto> {
-        const projectW = new ProjectWatcher(dto.projectId, dto.userId);
-        const result = await this.projectWatcherRepo.addWatcher(projectW);
-        if(result.userId === 0 || result.projectId === 0) return new ProjectWatcherDto();
-        return new ProjectWatcherDto(result.projectId, result.userId, result.username);
+    private toDto(projectW: ProjectWatcher): ProjectWatcherDto {
+        return new ProjectWatcherDto(projectW.projectId, projectW.userId, projectW.username);
     }
 
-    async removeMember(dto: ProjectWatcherDto): Promise<boolean>{
+    async addWatcher(dto: ProjectWatcherDto, username: string): Promise<Result<ProjectWatcherDto, "FAILOVER" | "DUPLICATE" | "DB_ERROR">> {
+        const projectW = new ProjectWatcher(dto.projectId, dto.userId, username);
+
+        const watchers = await this.projectWatcherRepo.findByProjectId(dto.projectId);
+        const exists = watchers.some((w) => w.projectId === dto.projectId && w.userId === dto.userId);
+        if(exists) return { success: false,  error: "DUPLICATE"};
+
+        const result = await this.projectWatcherRepo.addWatcher(projectW);
+        if(!result.success) return result;
+        
+
+        return {success: true, value: this.toDto(result.value)}
+    }
+
+    async removeMember(dto: ProjectWatcherDto): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOT_FOUND">> {
         const projectW = new ProjectWatcher(dto.projectId, dto.userId);
 
         const watchers = await this.projectWatcherRepo.findByProjectId(dto.projectId);
         const exists = watchers.some((w) => w.projectId === dto.projectId && w.userId === dto.userId);
-        if(!exists) return false;
+        if(!exists) return { success: false, error: "NOT_FOUND" };
         
         return this.projectWatcherRepo.removeWatcher(projectW);
     }
