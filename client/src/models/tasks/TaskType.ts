@@ -3,6 +3,8 @@ import { TaskStatus } from "./TaskStatus";
 
 
 export type TaskDto = {
+  task_id: number;
+  proj_id: number;
   title: string;
   description: string;
   priority: TaskPriority;
