@@ -17,7 +17,7 @@ const err = <T>(e: unknown, fallback: string): ApiResponse<T> => ({
   message: axios.isAxiosError(e) ? (e.response?.data as { message?: string })?.message ?? fallback : fallback,
 });
 
-export const teamApi: ITaskApiService = {
+export const taskApi: ITaskApiService = {
     async getProjectTasks(id){
         return axios.get<ApiResponse<TaskDto[]>>(`${BASE}/${id}`, { headers: authHeader() })
         .then(r => r.data).catch(e => err(e, "Failed to get project tasks"));

@@ -22,7 +22,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-[#080808]">
-      <aside className="w-56 shrink-0 border-r border-white/5 flex flex-col bg-[#0d0d0d]">
+      <aside className="w-56 shrink-0 border-r border-white/5 flex flex-col bg-[#0d0d0d] sticky top-0 h-screen">
         {/* Logo */}
         <div className="px-5 h-16 flex items-center border-b border-white/5 gap-3">
           <div className="w-10 h-10 rounded-lg bg-white/8 border border-white/12 flex items-center justify-center">
@@ -70,7 +70,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <main className="flex-1 overflow-auto">
+      <main className="flex-1">
         <div className="max-w-5xl mx-auto px-8 py-8">{children}</div>
       </main>
     </div>

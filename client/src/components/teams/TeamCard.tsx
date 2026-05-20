@@ -8,8 +8,7 @@ export function TeamCard({ team, onClick, taskNum, imgStretch }: { team: [TeamDt
 
 
   useEffect(() => { 
-    console.log("team image: "+team[0].image?.substring(0,50));
-    console.log("aaa - "+ team[1][0].userId);
+    
   }, [team]);
 
   return (
@@ -74,11 +73,11 @@ export function TeamCard({ team, onClick, taskNum, imgStretch }: { team: [TeamDt
       <div className="flex items-center">
         {
         team[1].slice(0, 4).map((m, i) => (
-          <div key={m.id}
+          <div key={m.username}
             style={{ marginLeft: i === 0 ? 0 : "5px", zIndex: 4 - i }}
             className="relative w-7 h-7 rounded-full bg-white/8 border border-white/10 flex items-center justify-center"
           >
-            <span className="text-[10px] text-white/50">{m.id/*username[0].toUpperCase()*/}</span>
+            <span className="text-[10px] text-white/50">{m.username[0].toUpperCase()}</span>
           </div>
         ))}
       </div>

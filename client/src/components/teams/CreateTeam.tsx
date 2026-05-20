@@ -22,6 +22,10 @@ export function CreateTeamModal({ onClose }: CreateTeamProps) {
       setError("Team name cannot be empty.");
       return;
     }
+    if ( teamDescription!.length >= 240) {
+      setError("Team Description too large! Max allowed size is: "+240);
+      return;
+    }
     if (image != null && image!.size >= MAX_SIZE_BYTES) {
       setError("Image too large! Max allowed size is: "+MAX_SIZE_MB+"MB");
       return;

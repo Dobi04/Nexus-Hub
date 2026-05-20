@@ -18,7 +18,7 @@ const err = <T>(e: unknown, fallback: string): ApiResponse<T> => ({
   message: axios.isAxiosError(e) ? (e.response?.data as { message?: string })?.message ?? fallback : fallback,
 });
 
-export const teamApi: IProjectApiService = {
+export const projectApi: IProjectApiService = {
 
     async getAll(id){
         return axios.get<ApiResponse<ProjectDto[]>>(`${BASE}/team/${id}`, { headers: authHeader() })

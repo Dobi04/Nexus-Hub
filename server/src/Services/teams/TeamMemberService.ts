@@ -26,7 +26,7 @@ export class TeamMemberService implements ITeamMemberService {
         const alreadyMember = members.some((m) => m.userId === dto.userId);
         if(alreadyMember) return { success: false, error: "ALREADY_MEMBER"};
 
-        const member = new TeamMember(dto.teamId, currentUserId, TeamMemberRole.MEMBER, user.username, user.email);
+        const member = new TeamMember(dto.teamId, user.id, TeamMemberRole.MEMBER, user.username, user.email);
         const result = await this.teamMemberRepo.addMember(member);
 
         return result;
@@ -53,7 +53,7 @@ export class TeamMemberService implements ITeamMemberService {
 
     async deleteMember(teamId: number, userId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOT_A_MEMBER" | "FORBIDDEN">> {
         const member = await this.teamMemberRepo.findByTeamId(teamId);
-
+        
         const isMember = member.find((m) => m.userId === userId);
         if(!isMember) return { success: false, error: "NOT_A_MEMBER"};
         if(isMember.role === TeamMemberRole.OWNER) return { success: false, error: "FORBIDDEN"};

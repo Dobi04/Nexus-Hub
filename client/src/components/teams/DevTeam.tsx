@@ -1,0 +1,107 @@
+import { PageHeader } from '../../components/ui/UI';
+import { useState, useEffect } from "react";
+import { IconPicker } from '../../components/teams/IconPicker';
+import type { TeamDto } from '../../models/team/TeamType';
+import type { MemberDto } from '../../models/user/MemberType';
+import { useAuth } from '../../hooks/auth/useAuthHook';
+
+type DevTeamProps = {
+  team: TeamDto;
+  members: MemberDto[];
+  onDeleteMember: (memberid: number, leave: boolean) => void;
+};
+
+export function DevTeam({ team, members, onDeleteMember }: DevTeamProps) {
+    const [showIconPicker, setShowIconPicker] = useState(false);
+    const [icon, setIcon] = useState("☕︎");
+    const { user } = useAuth();
+
+    useEffect (()=>{
+    },[]);
+
+  return (
+    <div className="rounded-2xl border border-white/8 bg-white/2 p-6">
+        <div className="flex items-center gap-3">
+            <div onClick={() => setShowIconPicker(true)} className="w-13 h-13 rounded-xl bg-white/6 border border-white/10 flex items-center justify-center">
+                <span className="text-white/60 text-3xl font-bold" style={ {color: "#8B8FE8"} }>{icon}</span>
+            </div>
+            {showIconPicker && (
+            <IconPicker
+                current={icon}
+                onSelect={setIcon}
+                onClose={() => setShowIconPicker(false)}
+            />
+            )}
+                <PageHeader title={team?.name} eyebrow={`Team ID: ${team?.id}`}/>
+        </div>
+
+        <div>
+            <p className="text-white/70 text-sm font-medium">Team Description:</p>
+            <p className="text-white/30 text-xs">{team?.description}</p>
+        </div>
+
+        <div className={'${members.length > 4 ? "h-48" : "h-auto"} mt-5 mb-2'} style={{overflowY: "auto"}} >
+            { 
+                <table className="w-full text-left">
+                    <thead className="text-white/40 text-xs">
+                        <tr>
+                        <th className="py-2">User</th>
+                        <th className="py-2">Email</th>
+                        <th className="py-2">Role</th>
+                        <th className="py-2">Joined</th>
+                        <th className="py-2"></th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {members.map((m) => (
+                        <tr key={m.username} className="border-t border-white/5">
+                            <td className="py-3 flex items-center">
+                                <div className="w-9 h-9 rounded-full bg-white/8 border border-white/10 flex items-center justify-center">
+                                    <span className="text-xs text-white/50">
+                                        {m.username![0].toUpperCase()}
+                                    </span>
+                                </div>
+
+                                <span className="text-white/25 text-sm font-mono ml-4">
+                                    {m.username}
+                                </span>
+                            </td>
+
+                            <td className="text-white/25 text-sm font-mono">
+                                {m.email}
+                            </td>
+
+                            <td className="text-white/25 text-sm font-mono">
+                                {m.role}
+                            </td>
+
+                            <td className="text-white/25 text-sm font-mono">
+                                {new Date(m.joinedAt).toLocaleDateString()}
+                            </td>
+
+                            <td className="text-right">
+                                { m.role!="OWNER" ?
+                                    <button
+                                        onClick={()=>onDeleteMember(m.userId, m.username == user!.username)}
+                                        className="ml-auto px-4 py-2 rounded-xl bg-[#e74747] hover:bg-[#ff0000] text-black text-xs font-semibold transition-colors"
+                                        style={{ color: "#251c2e" }}
+                                    >
+                                        { m.username != user!.username? "Delete Member": "Leave Team"}
+                                    </button>
+                                    : <></>
+                                }
+                            </td>
+                        </tr>
+                        ))}
+                    </tbody>
+                </table>
+            }
+        </div>
+        <div className="pt-3 border-t border-white/10">
+            <span className="text-white/25 text-xs font-mono">Members: {members.length}</span>
+        </div>
+
+    </div>
+  );
+}

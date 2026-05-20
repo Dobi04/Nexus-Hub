@@ -3,9 +3,9 @@ import type { ITeamApiService, ApiResponse } from "./ITeamAPIService";
 import type { TeamDto } from "../../models/team/TeamType";
 import type { UserDto } from "../../models/user/UserTypes";
 import { readItem } from "../../helpers/local_storage";
+import type { MemberDto } from "../../models/user/MemberType";
 
 const BASE = import.meta.env.VITE_API_URL + "teams";
-const BASEMEMBER = import.meta.env.VITE_API_URL + "team_members";
 
 const authHeader = () => {
   const token = readItem("authToken");
@@ -66,7 +66,7 @@ export const teamApi: ITeamApiService = {
   },
   async getTeamDetails(id) {
     return axios.get<ApiResponse<[TeamDto,UserDto[]]>>(`${BASE}/${id}`, { headers: authHeader() } )
-      .then(r => r.data).catch(e => err(e, "Failed to get team details"));
+      .then(r => r.data).catch(e => err(e, "Failed to get team detailsa"));
   },
   async updateTeam(idTeam, name, description, image) {
     return axios.put<ApiResponse<void>>(`${BASE}/${idTeam}`,{name, description, image},{ headers: authHeader() } )
@@ -77,18 +77,17 @@ export const teamApi: ITeamApiService = {
       .then(r => r.data).catch(e => err(e, "Failed to delete team"));
   },
   async addTeamMember(username, idTeam) {
-    return axios.post<ApiResponse<void>>(`${BASEMEMBER}/${idTeam}/members`, {username},{ headers: authHeader()} )
-      .then(r => r.data).catch(e => err(e, "Failed to add team member"));
+    return axios.post<ApiResponse<MemberDto>>(`${BASE}/${idTeam}/members`, {username},{ headers: authHeader()} )
+      .then(r => r.data).catch(e => err(e, "Failed to add team member"+`${BASE}/${idTeam}/members`));
   },
   async changeMemberRole(idUser, idTeam, role) {
-    return axios.patch<ApiResponse<void>>(`${BASEMEMBER}/${idTeam}/members/${idUser}`, {role},{ headers: authHeader()} )
+    return axios.patch<ApiResponse<void>>(`${BASE}/${idTeam}/members/${idUser}`, {role},{ headers: authHeader()} )
       .then(r => r.data).catch(e => err(e, "Failed to change role of team member"));
   },
   async deleteMember(idUser, idTeam) {
-    return axios.delete<ApiResponse<void>>(`${BASEMEMBER}/${idTeam}/members/${idUser}`, { headers: authHeader()} )
+    return axios.delete<ApiResponse<void>>(`${BASE}/${idTeam}/members/${idUser}`, { headers: authHeader()} )
       .then(r => r.data).catch(e => err(e, "Failed to remove team member"));
   },
-  
   async getFullTeamDetails(): Promise<ApiResponse<[TeamDto, UserDto[]][]>> {
     try {
       const res = await teamApi.getUserTeams();
@@ -115,7 +114,7 @@ export const teamApi: ITeamApiService = {
         data: details,
       };
     } catch (e) {
-      return err(e,"Failed to load users ");
+      return err(e,"Failed to load teams and their members ");
     }
   }
 };
