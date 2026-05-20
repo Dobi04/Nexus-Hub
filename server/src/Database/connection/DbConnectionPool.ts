@@ -4,6 +4,7 @@ import { DbNode } from "../../Domain/models/DbNode";
 import { NodeStatus } from "../../Domain/enums/NodeStatus";
 import { HEALTH_CHECK_TIMEOUT, HEALTH_CHECK_INTERVAL_MS } from "../../Domain/constants/Constants";
 import { ILoggerService } from "../../Domain/services/logger/ILoggerService";
+import { DbHealth } from "../../Domain/types/DbHealth";
 
 dotenv.config();
 
@@ -45,10 +46,11 @@ const slave2Pool: Pool = mysql.createPool({
 interface NodeInfo { name: string; pool: Pool; node: DbNode; }
 
 export class DbManager {
-  private readonly master: NodeInfo;
+  private master: NodeInfo;
   private readonly slaves: NodeInfo[];
   private slaveRrIndex: number = 0;
   private healthTimer: NodeJS.Timeout | null = null;
+  private isPromoting: boolean = false;
 
   public constructor(private readonly logger: ILoggerService) {
     this.master = {
@@ -82,6 +84,10 @@ export class DbManager {
   public async runHealthCheck(): Promise<void> {
     await Promise.all([this.master, ...this.slaves].map((n) => this.checkNode(n)));
     this.logger.info("DB", [this.master, ...this.slaves].map((n) => `${n.name}=${n.node.status}`).join(" | "));
+
+    if (this.master.node.status === NodeStatus.OFFLINE) {
+      this.triggerAutomaticFailover();
+    }
   }
 
   public async init(): Promise<void> {
@@ -91,6 +97,11 @@ export class DbManager {
 
   /** All writes (INSERT/UPDATE/DELETE) → Master only */
   public async getWriteConnection(): Promise<{ conn: PoolConnection; nodeName: string } | null> {
+    if (this.isPromoting) {
+        this.logger.warn("DB", "Write blocked: Failover in progress");
+        return null;
+    }
+
     if (this.master.node.status === NodeStatus.OFFLINE) {
       this.logger.error("DB", "Master is OFFLINE — write not possible");
       return null;
@@ -103,28 +114,56 @@ export class DbManager {
       this.master.node.status = NodeStatus.OFFLINE;
       this.master.node.failedWrites++;
       this.logger.error("DB", "Failed to connect to master", err);
+      this.triggerAutomaticFailover();
       return null;
     }
   }
 
   /** All reads (SELECT) → Round-Robin slaves, fallback to Master */
+  //Ovo se moralo malo promeniti zbog jer se degraded cvorovi nisu uzeli u obzir
   public async getReadConnection(): Promise<{ conn: PoolConnection; nodeName: string } | null> {
     const n = this.slaves.length;
+    
+    //Prvo se proveravaju samo healthy cvorovi
     for (let i = 0; i < n; i++) {
       const idx = (this.slaveRrIndex + i) % n;
       const info = this.slaves[idx];
       if (info.node.status === NodeStatus.OFFLINE) continue;
-      try {
-        const conn = await info.pool.getConnection();
-        this.slaveRrIndex = (idx + 1) % n;
-        info.node.successfulWrites++;
-        return { conn, nodeName: info.name };
-      } catch (err) {
-        info.node.status = NodeStatus.OFFLINE;
-        info.node.failedWrites++;
-        this.logger.warn("DB", `Slave ${info.name} unreachable, trying next`);
+      
+      if (info.node.status === NodeStatus.HEALTHY) {
+        try {
+          const conn = await info.pool.getConnection();
+          this.slaveRrIndex = (idx + 1) % n;
+          info.node.successfulWrites++;
+          return { conn, nodeName: info.name };
+        } catch (err) {
+          info.node.status = NodeStatus.OFFLINE;
+          info.node.failedWrites++;
+          this.logger.warn("DB", `Slave ${info.name} unreachable, trying next`);
+        }
       }
     }
+
+    //Ako nema healthy cvorova, koriste se degraded cvorovi, u specifikaciji: "Koristi se samo ako nema healthy čvorova."
+    for (let i = 0; i < n; i++) {
+      const idx = (this.slaveRrIndex + i) % n;
+      const info = this.slaves[idx];
+      if (info.node.status === NodeStatus.OFFLINE) continue;
+      if (info.node.status === NodeStatus.DEGRADED) {
+        try {
+          const conn = await info.pool.getConnection();
+          this.slaveRrIndex = (idx + 1) % n;
+          info.node.successfulWrites++;
+          this.logger.warn("DB", `Using slave ${info.name} as last resort.`);
+          return { conn, nodeName: info.name };
+        } catch (err) {
+          info.node.status = NodeStatus.OFFLINE;
+          info.node.failedWrites++;
+          this.logger.warn("DB", `Slave ${info.name} unreachable, trying next`);
+        }
+      }
+    }
+
     // Fallback to master
     this.logger.warn("DB", "All slaves offline — falling back to master for read");
     if (this.master.node.status === NodeStatus.OFFLINE) {
@@ -139,6 +178,63 @@ export class DbManager {
       this.master.node.status = NodeStatus.OFFLINE;
       this.logger.error("DB", "Failed to connect to master for fallback read", err);
       return null;
+    }
+  }
+
+  public startHealthCheck(interval: number = HEALTH_CHECK_INTERVAL_MS): void {
+    if(this.healthTimer) clearInterval(this.healthTimer);
+    this.healthTimer = setInterval(async () => { await this.runHealthCheck(); }, interval);
+  }
+
+  public async promoteSlaveToMaster(slaveIndex: number): Promise<void> {
+    const newMasterCandidate = this.slaves[slaveIndex];
+    if(!newMasterCandidate) { this.logger.error("FAILOVER", `Cannot promote slave at index ${slaveIndex} - Not found`); return; }
+    this.isPromoting = true;
+    this.logger.warn("FAILOVER", `Starting promotion of ${newMasterCandidate.name} to Master...`);
+    try {
+      const conn = await newMasterCandidate.pool.getConnection();
+      await conn.query("SET GLOBAL read_only = 0");
+      conn.release();
+
+      this.master = { name: "master", pool: newMasterCandidate.pool, node: newMasterCandidate.node };
+      this.slaves.splice(slaveIndex, 1);
+      
+      this.logger.info("FAILOVER", `Successfully promoted ${newMasterCandidate.name} to Master.`);
+    } catch (err) {
+      this.logger.error("FAILOVER", "Critical error during promotion!", err);
+    } finally { this.isPromoting = false; }
+  }
+
+  public getHealthStatus(): DbHealth {
+    let systemStatus: "OK" | "DEGRADED" | "FAILOVER" | "ERROR" = "OK";
+
+    if (this.isPromoting) {
+      systemStatus = "FAILOVER";
+    } else if (this.master.node.status === NodeStatus.OFFLINE) {
+      systemStatus = "ERROR";
+    } else if ( this.master.node.status === NodeStatus.DEGRADED || this.slaves.some((s) => s.node.status === NodeStatus.OFFLINE || s.node.status === NodeStatus.DEGRADED)) {
+      systemStatus = "DEGRADED";
+    }
+
+    return { status: systemStatus, isPromoting: this.isPromoting, master: this.master.node, slaves: this.slaves.map((s) => s.node) };
+  }
+
+  //POMOCNE METODE
+  public isSystemPromoting(): boolean {
+    return this.isPromoting;
+  }
+
+  private triggerAutomaticFailover(): void {
+    if(this.isPromoting || this.slaves.length === 0) return;
+
+    let candidateIdx = this.slaves.findIndex(s => s.node.status === NodeStatus.HEALTHY);
+    if(candidateIdx === -1) candidateIdx = this.slaves.findIndex((s) => s.node.status === NodeStatus.DEGRADED);
+    
+    if(candidateIdx !== -1) {
+      this.logger.warn("FAILOVER", `Automatic failover triggered. Selecting slave at index ${candidateIdx}`);
+      void this.promoteSlaveToMaster(candidateIdx);
+    } else {
+      this.logger.error("FAILOVER", "Automatic failover failed: No available slaves are ONLINE.");
     }
   }
 

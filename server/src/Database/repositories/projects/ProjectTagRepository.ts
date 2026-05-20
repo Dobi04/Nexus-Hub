@@ -1,8 +1,9 @@
-import { ResultSetHeader } from "mysql2";
+import { ResultSetHeader, RowDataPacket } from "mysql2";
 import { ProjectTag } from "../../../Domain/models/ProjectTag";
 import { IProjectTagRepository } from "../../../Domain/repositories/projects/IProjectTagRepository";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
+import { Result } from "../../../Domain/types/Result";
 
 export class ProjectTagRepository implements IProjectTagRepository {
     public constructor(
@@ -10,29 +11,54 @@ export class ProjectTagRepository implements IProjectTagRepository {
         private readonly logger: ILoggerService,
     ) {}
 
-    async addTag(tag: ProjectTag): Promise<ProjectTag> {
+    async findByProjectId(projectId: number): Promise<ProjectTag[]> {
+      const res = await this.db.getReadConnection();
+      if (!res) return [];
+      try {
+        const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM project_tags WHERE PROJECT_ID = ? ORDER BY id DESC`, [projectId]);
+        if(rows.length < 0) return [];
+        return rows.map((r) => new ProjectTag(projectId, r.TAG_ID, r.NAME, r.ADDED_AT));
+      } catch (err) {
+        this.logger.error("ProjectTagRepository", "findByTeamId failed", err);
+        return [];
+      } finally { res.conn.release(); }
+    }
+
+    async addTag(tag: ProjectTag): Promise<Result<ProjectTag, "FAILOVER" | "DB_ERROR">> {
         const res = await this.db.getWriteConnection();
-        if (!res) return new ProjectTag();
+        if (!res){
+          if(this.db.isSystemPromoting()) {
+            return { success: false, error: "FAILOVER" };
+          }
+          return { success: false, error: "DB_ERROR" };
+        }
 
         try {
           const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO project_tags (PROJECT_ID, TAG_ID) VALUES (?, ?)`, [tag.projectId, tag.tagId]);
-          return new ProjectTag(tag.projectId, tag.tagId, new Date());
+          if(result.affectedRows === 0) return { success: false, error: "DB_ERROR" };
+          return { success: true, value: tag };
         } catch (err) {
           this.logger.error("ProjectTagRepository", "addTag failed", err);
-          return new ProjectTag();
+          return { success: false, error: "DB_ERROR" };
         } finally { res.conn.release(); }
     }
 
-    async removeTag(projectId: number, tagId: number): Promise<boolean> {
+    async removeTag(projectId: number, tagId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">> {
         const res = await this.db.getWriteConnection();
-        if (!res) return false;     
+        if (!res){
+          if(this.db.isSystemPromoting()) {
+            return { success: false, error: "FAILOVER" };
+          }
+          return { success: false, error: "DB_ERROR" };
+        }     
 
         try {
           const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM project_tags WHERE PROJECT_ID = ? AND TAG_ID = ?`, [projectId, tagId]);
-          return result.affectedRows > 0;
+          if(result.affectedRows === 0) return { success: false, error: "DB_ERROR" };
+          return { success: true, value: true};
         } catch (err) {
           this.logger.error("ProjectTagRepository", "removeTag failed", err);
-          return false;
+          return { success: false, error: "DB_ERROR" };
         } finally { res.conn.release(); }
     }
 }

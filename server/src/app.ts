@@ -27,6 +27,13 @@ import { ProjectTagService } from "./Services/projects/ProjectTagService";
 import { TagRepository } from './Database/repositories/tags/TagRepository';
 import { TagService } from "./Services/tags/TagService";
 import { TagController } from "./WebAPI/controllers/TagController";
+import { TaskRepository } from "./Database/repositories/tasks/TaskRepository";
+import { TaskService } from './Services/tasks/TaskService';
+import { CommentRepository } from "./Database/repositories/tasks/CommentRepository";
+import { TaskAsigneeRepository } from './Database/repositories/tasks/TaskAsigneeRepository';
+import { TaskAsigneeService } from "./Services/tasks/TaskAsigneeService";
+import { TaskCommentService } from "./Services/tasks/TaskCommentService";
+import { TaskController } from "./WebAPI/controllers/TaskController";
 
 export const logger = new ConsoleLoggerService();
 export const db     = new DbManager(logger);
@@ -39,16 +46,22 @@ const projectRepo    = new ProjectRepository(db, logger);
 const projectWatcherRepo = new ProjectWatcherRepository(db, logger);
 const projectTagRepo = new ProjectTagRepository(db, logger);
 const tagRepo        = new TagRepository(db, logger);
+const taskRepo       = new TaskRepository(db, logger);
+const commentRepo   = new CommentRepository(db, logger);
+const taskAsigneeRepo = new TaskAsigneeRepository(db, logger);
 
 // Services
 const authService       = new AuthService(userRepo);
 const userService       = new UserService(userRepo);
-const teamService       = new TeamService(teamRepo, teamMemberRepo);
-const teamMemberService = new TeamMemberService(teamMemberRepo);
-const projectService    = new ProjectService(projectRepo, teamMemberRepo);
+const teamService       = new TeamService(teamRepo, teamMemberRepo, userRepo);
+const teamMemberService = new TeamMemberService(teamMemberRepo, userRepo);
+const projectService    = new ProjectService(projectRepo, teamMemberRepo, taskRepo, projectTagRepo, projectWatcherRepo);
 const projectWatcherService = new ProjectWatcherService(projectWatcherRepo);
 const projectTagService = new ProjectTagService(tagRepo, projectTagRepo)
 const tagService        = new TagService(tagRepo);
+const taskService       = new TaskService(taskRepo, commentRepo, taskAsigneeRepo);
+const taskAsigneeService = new TaskAsigneeService(taskAsigneeRepo);
+const taskCommentService = new TaskCommentService(commentRepo); 
 
 // Express
 const app = express();
@@ -60,5 +73,6 @@ app.use("/api/v1", new UserController(userService).getRouter());
 app.use("/api/v1", new TeamController(teamService, teamMemberService).getRouter());
 app.use("/api/v1", new ProjectController(projectService, projectWatcherService, projectTagService).getRouter());
 app.use("/api/v1", new TagController(tagService).getRouter());
+app.use("/api/v1", new TaskController(taskService, taskAsigneeService, taskCommentService).getRouter());
 
 export default app;

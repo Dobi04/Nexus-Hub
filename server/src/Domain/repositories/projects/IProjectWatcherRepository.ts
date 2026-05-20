@@ -1,6 +1,8 @@
 import { ProjectWatcher } from "../../models/ProjectWatcher";
+import { Result } from "../../types/Result";
 
 export interface IProjectWatcherRepository {
-    addWatcher(projectW: ProjectWatcher): Promise<boolean>;
-    removeWatcher(projectW: ProjectWatcher): Promise<boolean>;
+    findByProjectId(projectId: number): Promise<ProjectWatcher[]>;
+    addWatcher(projectW: ProjectWatcher): Promise<Result<ProjectWatcher, "FAILOVER" | "DB_ERROR">>;
+    removeWatcher(projectW: ProjectWatcher): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">>;
 }

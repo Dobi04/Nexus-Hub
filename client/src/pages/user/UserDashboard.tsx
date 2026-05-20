@@ -10,9 +10,9 @@ import { EmptyTeamCard } from "../../components/teams/EmptyTeamCard";
 
 export default function UserDashboard() {
     const [showForm, setShowForm] = useState(false);
-    const navigate = useNavigate();
     const [teamsDetails, setTeamsDetails] = useState<[TeamDto,UserDto[]][]>([]);
     const [error, setError] = useState("");
+    const navigate = useNavigate();
   
     const pullData = useCallback(() => {
         teamApi.getFullTeamDetails()

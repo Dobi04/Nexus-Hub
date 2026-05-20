@@ -3,30 +3,61 @@ import { ITeamMemberRepository } from "../../Domain/repositories/teams/ITeamMemb
 import { CreateTeamMemberDto } from "../../Domain/DTOs/teams/CreateTeamMemberDto";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
 import { TeamMember } from "../../Domain/models/TeamMember";
+import { IUserRepository } from "../../Domain/repositories/users/IUserRepository";
+import { TeamMemberDto } from "../../Domain/DTOs/teams/TeamMemberDto";
+import { Result } from "../../Domain/types/Result";
 
 export class TeamMemberService implements ITeamMemberService {
     public constructor(
-        private readonly teamMemberRepo: ITeamMemberRepository
+        private readonly teamMemberRepo: ITeamMemberRepository,
+        private readonly userRepo: IUserRepository
        //private readonly audits : IAuditService TO-DO
     ){}
 
-    async addTeamMember(dto: CreateTeamMemberDto, userId: number): Promise<boolean> {
+    async addTeamMember(dto: CreateTeamMemberDto, currentUserId: number): Promise<Result<TeamMemberDto, "FAILOVER" | "DB_ERROR" | "FORBIDDEN" | "NOT_FOUND" | "ALREADY_MEMBER">> {
         const members = await this.teamMemberRepo.findByTeamId(dto.teamId);
 
-        const isOwner = members.some((m) => m.userId === userId && m.role === TeamMemberRole.OWNER);
-        if(!isOwner) return false;
+        const isOwner = members.some((m) => m.userId === currentUserId && m.role === TeamMemberRole.OWNER);
+        if(!isOwner) return { success: false, error: "FORBIDDEN"};
+
+        const user = await this.userRepo.findByUsername(dto.username);
+        if(!user) return { success: false, error: "NOT_FOUND"};
 
         const alreadyMember = members.some((m) => m.userId === dto.userId);
-        if(alreadyMember) return false;
-        const member = new TeamMember(dto.teamId, userId, dto.role);
-        return this.teamMemberRepo.addMember(member);
+        if(alreadyMember) return { success: false, error: "ALREADY_MEMBER"};
+
+        const member = new TeamMember(dto.teamId, currentUserId, TeamMemberRole.MEMBER, user.username, user.email);
+        const result = await this.teamMemberRepo.addMember(member);
+
+        return result;
     }
 
-    async updateMemberRole(memberRole: TeamMemberRole, teamId: number, userId: number): Promise<boolean> {
-        return this.teamMemberRepo.updateMemberRole(memberRole, teamId, userId);
+    async updateMemberRole(memberRole: TeamMemberRole, teamId: number, userId: number, currentUserId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOT_A_MEMBER" | "FORBIDDEN">> {
+        const member = await this.teamMemberRepo.findByTeamId(teamId);
+        if (member.length === 0) return { success: false, error: "NOT_A_MEMBER" };
+
+        const targetMember = member.find((m) => m.userId === userId);
+        if (!targetMember) return { success: false, error: "NOT_A_MEMBER" };
+
+        const caller = member.find((m) => m.userId === currentUserId);
+        if (!caller || caller.role !== TeamMemberRole.OWNER) return { success: false, error: "FORBIDDEN" };
+
+        if (userId === currentUserId) return { success: false, error: "FORBIDDEN" };
+
+        if (memberRole === TeamMemberRole.OWNER) {
+            if (targetMember.role === TeamMemberRole.OWNER) return { success: true, value: true };
+            return await this.teamMemberRepo.transferOwnership(teamId, userId, currentUserId);
+        }
+        return await this.teamMemberRepo.updateMemberRole(memberRole, teamId, userId);
     }
 
-    async deleteMember(teamId: number, userId: number): Promise<boolean> {
-        return this.teamMemberRepo.deleteMember(userId, teamId);
+    async deleteMember(teamId: number, userId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOT_A_MEMBER" | "FORBIDDEN">> {
+        const member = await this.teamMemberRepo.findByTeamId(teamId);
+
+        const isMember = member.find((m) => m.userId === userId);
+        if(!isMember) return { success: false, error: "NOT_A_MEMBER"};
+        if(isMember.role === TeamMemberRole.OWNER) return { success: false, error: "FORBIDDEN"};
+
+        return await this.teamMemberRepo.deleteMember(userId, teamId);
     }
 }

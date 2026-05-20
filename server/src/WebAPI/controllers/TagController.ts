@@ -15,23 +15,71 @@ export class TagController {
     }
 
     private async getAllTags(req: Request, res: Response): Promise<void> {
+      try {
         const tags = await this.tagService.getAll();
         res.status(200).json({ success: true, data: tags });
+      } catch (err) {
+        console.error("Get all tags error: ", err);
+        res.status(500).json({ success: false, message: "Internal server error" });
+      }
     }
 
     private async addTag(req: Request, res: Response): Promise<void> {
+      try {
         const tag: CreateTagDto = req.body;
         if(tag.name.trim() === "") { res.status(400).json({success: false, message:"Tag must have a name"}); return; }
+
         const result = await this.tagService.addTag(tag);
-        if(result === null) { res.status(400).json({ success: false }); return; }
-        res.status(400).json({ success: true, data: result });
+        if(!result.success) { 
+          switch (result.error) {
+            case "FAILOVER":
+              res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
+              return;
+            case "DB_ERROR":
+              res.status(400).json({ success: false, message: "Failed to add tag" });
+              return;
+            case "ALREADY_EXISTS":
+              res.status(409).json({ success: false, message: "Tag already exists" });
+              return;
+            default:
+              res.status(500).json({ success: false, message: "Internal server error" });
+              return;
+          }
+        }
+        res.status(201).json({ success: true, message: "Tag added", data: result });
+      } catch (err) {
+        console.error("Add tag error: ", err);
+        res.status(500).json({ success: false, message: "Internal server error" });
+      }
     }
 
     private async deleteTag(req: Request, res: Response): Promise<void> {
+      try {
         const id = parseInt(req.params.id as string);
         if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
+
         const ok = await this.tagService.deleteTag(id);
-        res.status(ok ? 200 : 500).json({ success: ok });
+        if(!ok.success) { 
+          switch (ok.error) {
+            case "FAILOVER":
+              res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
+              return;
+            case "DB_ERROR":
+              res.status(400).json({ success: false, message: "Failed to delete tag" });
+              return;
+            case "NOT_FOUND":
+              res.status(404).json({ success: false, message: "Tag not found" });
+              return;
+            default:
+              res.status(500).json({ success: false, message: "Internal server error" });
+              return;
+          }
+        }
+        res.status(200).json({ success: true, message: "Tag deleted" });
+      } catch (err) {
+        console.error("Delete tag error: ", err);
+        res.status(500).json({ success: false, message: "Internal server error" });
+      }
     }
 
     public getRouter(): Router { return this.router; }

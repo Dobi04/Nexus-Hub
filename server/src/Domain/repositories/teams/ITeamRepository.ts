@@ -1,13 +1,12 @@
-import {Team} from "../../models/Team";
-import { TeamDto } from "../../DTOs/teams/TeamDto";
-import { CreateTeamDto } from "../../DTOs/teams/CreateTeamDto";
+import { Team } from "../../models/Team";
+import { Result } from "../../types/Result";
 
 export interface ITeamRepository
 {
     findAll(): Promise<Team[]>;
     findById(id: number): Promise<Team> ;
     findByUserId(userId: number): Promise<Team[]>;
-    create(team: Team): Promise<Team>;
-    update(id: number, fields: Partial<Team>): Promise<boolean>;
-    delete(teamId: number): Promise<boolean>;
+    create(team: Team): Promise<Result<Team, "FAILOVER" | "DB_ERROR">>;
+    update(id: number, fields: Partial<Team>): Promise<Result<boolean, "FAILOVER" | "NOTHING_CHANGED" | "DB_ERROR">>;
+    delete(teamId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">>;
 }

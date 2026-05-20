@@ -2,7 +2,8 @@ import { IProjectWatcherRepository } from "../../../Domain/repositories/projects
 import { DbManager } from '../../connection/DbConnectionPool';
 import { ILoggerService } from '../../../Domain/services/logger/ILoggerService';
 import { ProjectWatcher } from "../../../Domain/models/ProjectWatcher";
-import { ResultSetHeader } from "mysql2";
+import { ResultSetHeader, RowDataPacket } from "mysql2";
+import { Result } from "../../../Domain/types/Result";
 
 export class ProjectWatcherRepository implements IProjectWatcherRepository {
     public constructor(
@@ -10,29 +11,53 @@ export class ProjectWatcherRepository implements IProjectWatcherRepository {
         private readonly logger: ILoggerService,
       ) {}
 
-    async addWatcher(projectW: ProjectWatcher): Promise<boolean> {
+    async findByProjectId(projectId: number): Promise<ProjectWatcher[]> {
+      const res = await this.db.getReadConnection();
+      if (!res) return [];
+      try {
+        const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM project_watchers WHERE PROJECT_ID = ? ORDER BY id DESC`, [projectId]);
+        return rows.map((r) => new ProjectWatcher(projectId, r.USER_ID, r.WATCHING_SINCE));
+      } catch (err) {
+        this.logger.error("ProjectWatcherRepository", "findById failed", err);
+        return [];
+      } finally { res.conn.release(); }
+    }
+
+    async addWatcher(projectW: ProjectWatcher): Promise<Result<ProjectWatcher, "FAILOVER" | "DB_ERROR">> {
         const res = await this.db.getWriteConnection();
-        if (!res) return false;
+        if (!res) {
+          if(this.db.isSystemPromoting()) {
+            return { success: false, error: "FAILOVER" };
+          }
+          return { success: false, error: "DB_ERROR" };
+        }
 
         try {
           const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO project_watchers (PROJECT_ID, USER_ID) VALUES (?, ?)`, [projectW.projectId, projectW.userId]);
-          return result.affectedRows > 0;
+          if (result.affectedRows === 0) return { success: false, error: "DB_ERROR" }
+          return {success: true, value: new ProjectWatcher(projectW.projectId, projectW.userId, projectW.username, new Date())}
         } catch (err) {
           this.logger.error("ProjectWatcherRepository", "addMember failed", err);
-          return false;
+          return { success: false, error: "DB_ERROR" }
         } finally { res.conn.release(); }
     }
 
-    async removeWatcher(projectW: ProjectWatcher): Promise<boolean> {
+    async removeWatcher(projectW: ProjectWatcher): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">> {
         const res = await this.db.getWriteConnection();
-        if (!res) return false;
+        if (!res) {
+          if(this.db.isSystemPromoting()) {
+            return { success: false, error: "FAILOVER" };
+          }
+          return { success: false, error: "DB_ERROR" };
+        }
 
         try {
           const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM project_watchers WHERE PROJECT_ID = ? AND USER_ID = ?`, [projectW.projectId, projectW.userId]);
-          return result.affectedRows > 0;
+          if(result.affectedRows === 0) return { success: false, error: "DB_ERROR" };
+          return { success: true, value: true };
         } catch (err) {
           this.logger.error("ProjectWatcherRepository", "removeMember failed", err);
-          return false;
+          return { success: false, error: "DB_ERROR" };
         } finally { res.conn.release(); }
     }
 }

@@ -1,6 +1,8 @@
 import { ProjectTag } from "../../models/ProjectTag";
+import { Result } from "../../types/Result";
 
 export interface IProjectTagRepository {
-    addTag(tag: ProjectTag): Promise<ProjectTag>;
-    removeTag(projectId: number, tagId: number): Promise<boolean>;
+    findByProjectId(projectId: number): Promise<ProjectTag[]>;
+    addTag(tag: ProjectTag): Promise<Result<ProjectTag, "FAILOVER" | "DB_ERROR">>;
+    removeTag(projectId: number, tagId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">>
 }
