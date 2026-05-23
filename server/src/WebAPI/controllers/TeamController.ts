@@ -210,7 +210,7 @@ export class TeamController {
         const userId = parseInt(req.params.userId as string);
         if(isNaN(id) || isNaN(userId)) { res.status(400).json({ success: false, message: "Invalid ID" }); return;}
 
-        const role : TeamMemberRole = req.body;
+        const role : TeamMemberRole = req.body.role;
         if(!Object.values(TeamMemberRole).includes(role)) { res.status(400).json({ success: false, message:"Invalid role"}); }
 
         const ok = await this.teamMemberService.updateMemberRole(role, id, userId, req.user!.id);

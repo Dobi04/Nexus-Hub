@@ -10,6 +10,7 @@ import type { ProjectDto } from '../../models/project/ProjectType';
 import type { TeamDto } from '../../models/team/TeamType';
 import { DevTeam } from '../../components/teams/DevTeam';
 import type { MemberDto } from '../../models/user/MemberType';
+import { useAuth } from '../../hooks/auth/useAuthHook';
 
 function ProjectCard({ onClick }: { onClick: () => void }) {
     return (
@@ -43,6 +44,7 @@ export default function TeamDetailPage() {
     const [showFormMember, setShowFormMember] = useState(false);
     const [showFormProject, setShowFormProject] = useState(false);
     const navigate = useNavigate();
+    const { user } = useAuth();
     const [error, setError] = useState("");
     const [projects, setProjects] = useState<ProjectDto[]>([]);
     const [team, setTeam] = useState<TeamDto>();
@@ -62,6 +64,26 @@ export default function TeamDetailPage() {
             }
 
         }).catch(()=>setError("Failed to remove member"));   
+    };
+
+    const transferOwner = async(memberID: number) => { 
+        setError("");
+        teamApi.changeMemberRole(memberID, Number(id!), "OWNER").then(async res =>{
+            if(!res.success)
+            {
+                setError(res.message);
+            }else
+            {
+                setMembers(prev =>
+                    prev.map(m => {
+                        if (m.userId === memberID) return { ...m, role: "OWNER" };
+                        if (m.userId === user?.id) return { ...m, role: "MEMBER" };
+                        return m;
+                    })
+                );
+            }
+
+        }).catch((e)=>setError("Failed to transfer ownership" + e));   
     };
 
     const deleteTeam = ()=>{
@@ -138,7 +160,7 @@ export default function TeamDetailPage() {
                 </div>
             )}
 
-            <DevTeam team={team!} members={members!} onDeleteMember={deleteMember} />
+            <DevTeam team={team!} members={members!} onDeleteMember={deleteMember} onTransferOwnership={transferOwner} />
             
 
             <div style={{ marginTop: "40px" }} className="mt-6">

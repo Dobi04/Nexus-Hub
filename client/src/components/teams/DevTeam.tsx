@@ -9,12 +9,14 @@ type DevTeamProps = {
   team: TeamDto;
   members: MemberDto[];
   onDeleteMember: (memberid: number, leave: boolean) => void;
+  onTransferOwnership: (memberid: number) => void;
 };
 
-export function DevTeam({ team, members, onDeleteMember }: DevTeamProps) {
+export function DevTeam({ team, members, onDeleteMember, onTransferOwnership }: DevTeamProps) {
     const [showIconPicker, setShowIconPicker] = useState(false);
     const [icon, setIcon] = useState("☕︎");
     const { user } = useAuth();
+    const teamOwner = members.some(m => m.userId === user?.id && m.role === "OWNER");
 
     useEffect (()=>{
     },[]);
@@ -80,15 +82,27 @@ export function DevTeam({ team, members, onDeleteMember }: DevTeamProps) {
                                 {new Date(m.joinedAt).toLocaleDateString()}
                             </td>
 
-                            <td className="text-right">
+                            <td className="text-right justify-center">
                                 { m.role!="OWNER" ?
-                                    <button
-                                        onClick={()=>onDeleteMember(m.userId, m.username == user!.username)}
-                                        className="ml-auto px-4 py-2 rounded-xl bg-[#e74747] hover:bg-[#ff0000] text-black text-xs font-semibold transition-colors"
-                                        style={{ color: "#251c2e" }}
-                                    >
-                                        { m.username != user!.username? "Delete Member": "Leave Team"}
-                                    </button>
+                                    <div>
+                                        { teamOwner?
+                                            <button
+                                                onClick={()=>onTransferOwnership(m.userId)}
+                                                className="mr-2 ml-auto px-4 py-2 rounded-xl bg-[#47e762] hover:bg-[#00740f] text-black text-xs font-semibold transition-colors"
+                                                style={{ color: "#251c2e" }}
+                                            >
+                                                Make Owner
+                                            </button>
+                                            :<></>
+                                        }
+                                        <button
+                                            onClick={()=>onDeleteMember(m.userId, m.username == user!.username)}
+                                            className="ml-auto px-4 py-2 rounded-xl bg-[#e74747] hover:bg-[#ff0000] text-black text-xs font-semibold transition-colors"
+                                            style={{ color: "#251c2e" }}
+                                        >
+                                            { m.username != user!.username? "Delete Member": "Leave Team"}
+                                        </button>
+                                    </div>
                                     : <></>
                                 }
                             </td>

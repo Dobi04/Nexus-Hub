@@ -81,8 +81,8 @@ export const teamApi: ITeamApiService = {
       .then(r => r.data).catch(e => err(e, "Failed to add team member"+`${BASE}/${idTeam}/members`));
   },
   async changeMemberRole(idUser, idTeam, role) {
-    return axios.patch<ApiResponse<void>>(`${BASE}/${idTeam}/members/${idUser}`, {role},{ headers: authHeader()} )
-      .then(r => r.data).catch(e => err(e, "Failed to change role of team member"));
+    return axios.patch<ApiResponse<void>>(`${BASE}/${idTeam}/members/${idUser}/role`, {role: role},{ headers: authHeader()} )
+      .then(r => r.data).catch(e => err(e, "Failed to change role of team member "+e));
   },
   async deleteMember(idUser, idTeam) {
     return axios.delete<ApiResponse<void>>(`${BASE}/${idTeam}/members/${idUser}`, { headers: authHeader()} )
