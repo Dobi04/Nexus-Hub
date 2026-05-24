@@ -20,7 +20,7 @@ export class ProjectController {
     this.router.post("/projects/", authenticate, this.createProject.bind(this));
     this.router.put("/projects/:id", authenticate, this.updateProject.bind(this));
     this.router.delete("/projects/:id", authenticate, this.deleteProject.bind(this))
-    this.router.get("/:id", authenticate, this.getProjectDetails.bind(this));
+    this.router.get("/projects/:id", this.getProjectDetails.bind(this));
 
     //Project Watchers
     this.router.post("/:id/watch", authenticate, this.startWatching.bind(this));
@@ -76,7 +76,7 @@ export class ProjectController {
             return;
         } 
       }
-      res.status(201).json({ success: true, message: "Project created", data: result});
+      res.status(201).json({ success: true, message: "Project created", data: result.value});
     } catch (err) {
       console.error("Create project error: ", err);
       res.status(500).json({ success: false, message: "Internal server error" });
@@ -155,7 +155,7 @@ export class ProjectController {
 
   private async getProjectDetails(req: Request, res: Response): Promise<void> {
     try {
-      const id = parseInt(req.params.id as string, 10);
+      const id = Number(req.params.id);
       if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
       const result = await this.projectService.getById(id);
       if(result[0].id === 0) { res.status(404).json({success: false, message: "Project not found"}); return; }

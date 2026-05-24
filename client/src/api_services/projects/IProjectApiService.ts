@@ -7,7 +7,7 @@ export type ApiResponse<T> = { success: boolean; message: string; data?: T };
 
 export interface IProjectApiService {
   getAll(id: number): Promise<ApiResponse<ProjectDto[]>>;
-  add(idTeam: number, project: ProjectDto): Promise<ApiResponse<void>>;
+  add(idTeam: number, project: ProjectDto): Promise<ApiResponse<ProjectDto>>;
   getProjectDetails(idTeam: number): Promise<ApiResponse<[ProjectDto, TaskDto[], TagDto[], WatcherDto[]]>>;
   updateProject(project: ProjectDto): Promise<ApiResponse<void>>;
   deleteProject(id: number): Promise<ApiResponse<void>>;

@@ -18,6 +18,13 @@ const err = <T>(e: unknown, fallback: string): ApiResponse<T> => ({
   message: axios.isAxiosError(e) ? (e.response?.data as { message?: string })?.message ?? fallback : fallback,
 });
 
+const formatForMySQL = (date: Date) => {
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
+         `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+};
+
 export const projectApi: IProjectApiService = {
 
     async getAll(id){
@@ -26,12 +33,12 @@ export const projectApi: IProjectApiService = {
     },
 
     async add(idTeam, project){
-        return axios.post<ApiResponse<void>>(`${BASE}`,{ idTeam: idTeam, name: project.name, description: project.description, deadline: project.deadline,status: project.staus, priority: project.priority  },{ headers: authHeader() })
+        return axios.post<ApiResponse<ProjectDto>>(`${BASE}`,{ teamId: idTeam, name: project.name, description: project.description, deadline: formatForMySQL(project.deadline),status: project.staus.toLowerCase(), priority: project.priority  },{ headers: authHeader() })
         .then(r => r.data).catch(e => err(e, "Failed to add project"));
     },
 
-    async  getProjectDetails(idTeam){
-        return axios.get<ApiResponse<[ProjectDto, TaskDto[], TagDto[], WatcherDto[]]>>(`${BASE}/${idTeam}`, { headers: authHeader() })
+    async getProjectDetails(id){
+        return axios.get<ApiResponse<[ProjectDto, TaskDto[], TagDto[], WatcherDto[]]>>(`${BASE}/${id}`, { headers: authHeader() })
         .then(r => r.data).catch(e => err(e, "Failed to get project details"));
     },
     

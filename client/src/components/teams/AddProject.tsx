@@ -1,10 +1,15 @@
 import { useState } from "react";
+import type { ProjectDto } from "../../models/project/ProjectType";
+import { projectApi } from "../../api_services/projects/ProjectApiService";
+import { ProjectStatus } from "../../models/project/ProjectStatus";
+import { ProjectPriority } from "../../models/project/ProjectPriority";
 
 type AddProjectProps ={
-    onClose: () => void;
+    onClose: (createdProj: ProjectDto|null) => void;
+    idTeam: number
 }
 
-export function AddProjectModal({ onClose }: AddProjectProps) {
+export function AddProjectModal({ onClose, idTeam}: AddProjectProps) {
   const [ ProjectName, setProjectName ] = useState("");
   const [ description, setDescription ] = useState("");
   const [ priority, setPriority ] = useState("Medium");
@@ -13,6 +18,7 @@ export function AddProjectModal({ onClose }: AddProjectProps) {
 
 
   const handleAddProject = async () => {
+    setError("");
     if (!ProjectName.trim()) {
       setError("Project name cannot be empty.");
       return;
@@ -21,12 +27,17 @@ export function AddProjectModal({ onClose }: AddProjectProps) {
       setError("Project must have a deadline.");
       return;
     }
-    setError("");
-    //TODO: Implement member addition logic here, e.g., call an API to add the member to the team
+    projectApi.add(idTeam, {id:0, idTim: idTeam, name: ProjectName, description: description, deadline: new Date(deadline), staus: ProjectStatus.PLANNING, priority: priority as ProjectPriority}
+    ).then( res=>{
+        if(!res.success) setError(res.message);
+        else onClose(res.data!);
+
+      }
+    ).catch(()=>{setError("Failed to create project")});
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={ () => {onClose(null);} }>
       <div className="bg-[#0d0d0d] border border-white/10 rounded-2xl p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
         
         <h2 className="text-white font-semibold text-base mb-6">Add Project</h2>
@@ -75,10 +86,10 @@ export function AddProjectModal({ onClose }: AddProjectProps) {
               onChange={e => setPriority(e.target.value)}
               className="w-full bg-[#111111] border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-white/30 transition-colors"
             >
-              <option value="Low">LOW</option>
-              <option value="Medium">MEDIUM</option>
-              <option value="High">HIGH</option>
-              <option value="Critical">CRITICAL</option>
+              <option value={ProjectPriority.LOW}>{ProjectPriority.LOW}</option>
+              <option value={ProjectPriority.MEDIUM}>{ProjectPriority.MEDIUM}</option>
+              <option value={ProjectPriority.HIGH}>{ProjectPriority.HIGH}</option>
+              <option value={ProjectPriority.CRITICAL}>{ProjectPriority.CRITICAL}</option>
             </select>
           </div>
 
@@ -99,7 +110,7 @@ export function AddProjectModal({ onClose }: AddProjectProps) {
         </div>
 
         <div className="flex gap-3 mt-6">
-          <button onClick={ onClose } className="flex-1 py-3 rounded-xl border border-white/10 text-white/40 text-sm hover:border-white/20 hover:text-white/60 transition-colors">
+          <button onClick={ () => {onClose(null);} } className="flex-1 py-3 rounded-xl border border-white/10 text-white/40 text-sm hover:border-white/20 hover:text-white/60 transition-colors">
             Cancel
           </button>
           <button onClick={ handleAddProject } className="flex-1 py-3 bg-[#8B8FE8] hover:bg-[#7a7bd6] rounded-xl text-black text-sm font-semibold transition-colors">

@@ -33,6 +33,7 @@ export class ProjectService implements IProjectService {
 
   async getById(id: number): Promise<[ProjectDto, TaskDto[], TagDto[], ProjectWatcherDto[]]> {
     const project = await this.projectRepo.findById(id);
+    
     if(project.id === 0) return [new ProjectDto(), [], [], []];
     const projectDto = new ProjectDto(project.id, project.teamId, project.name, project.description, project.deadline, project.status, project.priority);
     

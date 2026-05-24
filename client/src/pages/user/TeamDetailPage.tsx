@@ -12,20 +12,25 @@ import { DevTeam } from '../../components/teams/DevTeam';
 import type { MemberDto } from '../../models/user/MemberType';
 import { useAuth } from '../../hooks/auth/useAuthHook';
 
-function ProjectCard({ onClick }: { onClick: () => void }) {
+type ProjectCardProps = {
+    onClick: () => void;
+    project: ProjectDto;
+};
+
+function ProjectCard({ onClick, project }: ProjectCardProps) {
     return (
     <div onClick={onClick}
       className="flex items-center gap-4 rounded-xl border border-white/8 bg-white/2 px-5 py-4 cursor-pointer hover:brightness-110 transition-all">
 
       {/* Kruzic sa prvim slovom tima */}
       <div className="w-8 h-8 rounded-full bg-white/8 border border-white/10 flex items-center justify-center shrink-0">
-        <span className="text-xs text-white/50">W</span>
+        <span className="text-xs text-white/50">{project.name[0].toUpperCase()}</span>
       </div>
 
       {/* Informacije */}
       <div className="flex-1">
-        <p style={{ color: "#8B8FE8" }} className="text-sm font-medium">Website Redesign</p>
-        <p className="text-white/25 text-xs font-mono mt-0.5">Deadline: 20 May 2025</p>
+        <p style={{ color: "#8B8FE8" }} className="text-sm font-medium">{project.name}</p>
+        <p className="text-white/25 text-xs font-mono mt-0.5">Deadline: {new Date(project.deadline).toLocaleDateString()}</p>
       </div>
 
       <div className="flex items-center gap-3">
@@ -97,12 +102,18 @@ export default function TeamDetailPage() {
         }).catch(()=>setError("Failed to delete team!"));
     };
     
-    const handleClose = async (addedMember: MemberDto) => {
+    const handleMemberClose = async (addedMember: MemberDto) => {
         if (addedMember) {
             setMembers(prev => [...prev, addedMember]);
         }
     };
 
+    const handleProjectClose = async (addedProject: ProjectDto|null) => {
+        if (addedProject) {
+            setProjects(prev => [...prev, addedProject]);
+        } 
+    };
+    
     const pullData = useCallback(() => {
         projectApi.getAll(Number(id!)).then(async res => {
             setError("");
@@ -151,9 +162,8 @@ export default function TeamDetailPage() {
                         </button>
                     </div>
                 }/>
-            {showFormMember && <AddMemberModal onClose={(member: MemberDto | undefined) => {handleClose(member!); setShowFormMember(false);}} team={team!} />}
+            {showFormMember && <AddMemberModal onClose={(member: MemberDto | undefined) => {handleMemberClose(member!); setShowFormMember(false);}} team={team!} />}
             
-            {/* Empty state */}
             {error && (
                 <div className="mb-5 bg-red-500/10 border border-red-500/20 text-red-300 text-sm px-4 py-3 rounded-xl">
                 {error}
@@ -175,19 +185,16 @@ export default function TeamDetailPage() {
                         + Add project
                     </button>
                 }/>
-            {showFormProject && <AddProjectModal onClose={()=>{}} />}
+            {showFormProject && <AddProjectModal onClose={(member: ProjectDto | null) => {handleProjectClose(member!); setShowFormProject(false);}} idTeam={(Number)(id!)} />}
 
 
                 <div className="flex flex-col gap-2">
-
-                    <ProjectCard onClick={() => navigate(`/teams/${id}/projects/1`)} />
-                    <ProjectCard onClick={() => navigate(`/teams/${id}/projects/2`)} />
-                    <ProjectCard onClick={() => navigate(`/teams/${id}/projects/3`)} />
-                    <ProjectCard onClick={() => navigate(`/teams/${id}/projects/4`)} />
-                    <ProjectCard onClick={() => navigate(`/teams/${id}/projects/5`)} />
-                    <ProjectCard onClick={() => navigate(`/teams/${id}/projects/5`)} />
-                    <ProjectCard onClick={() => navigate(`/teams/${id}/projects/5`)} />
-                    <ProjectCard onClick={() => navigate(`/teams/${id}/projects/5`)} />
+                    { projects.length === 0 ?
+                        <p style={{color: 'gray', fontSize: 15}}>No Available projects.......</p>:
+                        projects.map(project => (
+                            <ProjectCard onClick={() => navigate(`/teams/${id}/projects/${project.id}`)} project={project}/>
+                        ))
+                    }
                 </div>
             </div>
 
