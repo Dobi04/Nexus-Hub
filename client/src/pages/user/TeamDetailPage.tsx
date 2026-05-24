@@ -1,101 +1,197 @@
 import { useParams } from 'react-router-dom';
 import { PageHeader } from '../../components/ui/UI';
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { AddMemberModal } from '../../components/teams/AddMember';
-import { AddProjectModal } from '../../components/teams/AddProject';
+import { AddProjectModal } from '../../components/projects/AddProject';
 import { useNavigate } from 'react-router-dom';
-import { IconPicker } from '../../components/teams/IconPicker';
+import { projectApi } from "../../api_services/projects/ProjectApiService";
+import { teamApi } from '../../api_services/teams/TeamApiService';
+import type { ProjectDto } from '../../models/project/ProjectType';
+import type { TeamDto } from '../../models/team/TeamType';
+import { DevTeam } from '../../components/teams/DevTeam';
+import type { MemberDto } from '../../models/user/MemberType';
+import { useAuth } from '../../hooks/auth/useAuthHook';
 
-function ProjectCard({ onClick }: { onClick: () => void }) {
+type ProjectCardProps = {
+    onClick: () => void;
+    project: ProjectDto;
+    onDelete: (id: number) => void;
+};
+
+function ProjectCard({ onClick, project, onDelete }: ProjectCardProps) {
     return (
     <div onClick={onClick}
       className="flex items-center gap-4 rounded-xl border border-white/8 bg-white/2 px-5 py-4 cursor-pointer hover:brightness-110 transition-all">
 
       {/* Kruzic sa prvim slovom tima */}
       <div className="w-8 h-8 rounded-full bg-white/8 border border-white/10 flex items-center justify-center shrink-0">
-        <span className="text-xs text-white/50">W</span>
+        <span className="text-xs text-white/50">{project.name[0].toUpperCase()}</span>
       </div>
 
       {/* Informacije */}
       <div className="flex-1">
-        <p style={{ color: "#8B8FE8" }} className="text-sm font-medium">Website Redesign</p>
-        <p className="text-white/25 text-xs font-mono mt-0.5">Deadline: 20 May 2025</p>
+        <p style={{ color: "#8B8FE8" }} className="text-sm font-medium">{project.name}</p>
+        <p className="text-white/25 text-xs font-mono mt-0.5">Deadline: {new Date(project.deadline).toLocaleDateString()}</p>
       </div>
 
       <div className="flex items-center gap-3">
-        <span className="text-white/25 text-xs">#1</span>
-        <span className="text-white/30 text-xs">In Progress</span>
-        <span className="text-white/20 text-xs">→</span>
+        <span className="text-white/25 text-xs">#{project.id!}</span>
+        <span className="text-white/30 text-xs">{project.status ?? "Uknown"}</span>
+        <span className="text-white/20 text-xs">←</span>
+        <button onClick={(e) => {
+                        e.stopPropagation();
+                        onDelete(project.id);}}
+            className="px-4 py-2 rounded-xl bg-[#610505] hover:bg-[#9b0505] text-black text-sm font-semibold transition-colors" style={ {color: "#251c2e"} }>
+            🗑️
+        </button>
       </div>
     </div>
   );
 }
 
-function DevTeam() {
-    const [showIconPicker, setShowIconPicker] = useState(false);
-    const [icon, setIcon] = useState("☕︎");
-  return (
-    <div className="rounded-2xl border border-white/8 bg-white/2 p-6">
-        <div className="flex items-center gap-3">
-            <div onClick={() => setShowIconPicker(true)} className="w-13 h-13 rounded-xl bg-white/6 border border-white/10 flex items-center justify-center">
-                <span className="text-white/60 text-3xl font-bold" style={ {color: "#8B8FE8"} }>{icon}</span>
-            </div>
-            {showIconPicker && (
-            <IconPicker
-                current={icon}
-                onSelect={setIcon}
-                onClose={() => setShowIconPicker(false)}
-            />
-            )}
-                <PageHeader title="Dev Team" eyebrow="Team ID: 4" />
-        </div>
 
-        <div>
-            <p className="text-white/70 text-sm font-medium">Team Description:</p>
-            <p className="text-white/30 text-xs">A group of developers working on the frontend of the application... (newLine works) </p>
-        </div>
-
-        <div style={ { marginTop: "10px" } }  className="flex items-center mb-4">
-            <div className="w-9 h-9 rounded-full bg-white/8 border border-white/10 flex items-center justify-center">
-                <span className="text-xs text-white/50">A</span>
-            </div>
-            <div style={{ marginLeft: "5px" }} className="w-9 h-9 rounded-full bg-white/8 border border-white/10 flex items-center justify-center">
-                <span className="text-xs text-white/50">J</span>
-            </div>
-            <div style={{ marginLeft: "5px" }} className="w-9 h-9 rounded-full bg-white/8 border border-white/10 flex items-center justify-center">
-                <span className="text-xs text-white/50">M</span>
-            </div>
-        </div>
-
-        <div className="pt-3 border-t border-white/5">
-            <span className="text-white/25 text-xs font-mono">Members: 3</span>
-        </div>
-
-    </div>
-  );
-}
 
 export default function TeamDetailPage() {
     const { id } = useParams();
-    const [showForm, setShowForm] = useState(false);
+    const [showFormMember, setShowFormMember] = useState(false);
+    const [showFormProject, setShowFormProject] = useState(false);
     const navigate = useNavigate();
+    const { user } = useAuth();
+    const [error, setError] = useState("");
+    const [projects, setProjects] = useState<ProjectDto[]>([]);
+    const [team, setTeam] = useState<TeamDto>();
+    const [members, setMembers] = useState<MemberDto[]>([]);
+
+    const deleteProject = async(projectId: number) => { 
+        setError("");
+        projectApi.deleteProject(projectId).then(async res =>{
+            if(!res.success)
+            {
+                setError(res.message);
+            }else
+            {
+                setProjects(prev => prev.filter(m => m.id !== projectId));
+            }
+
+        }).catch(()=>setError("Failed to remove project"));   
+    };
+
+    const deleteMember = async(memberID: number, leave: boolean) => { 
+        setError("");
+        teamApi.deleteMember(memberID, Number(id!)).then(async res =>{
+            if(!res.success)
+            {
+                setError(res.message);
+            }else
+            {
+                if(leave) navigate(`/dashboard`);
+                
+                setMembers(prev => prev.filter(m => m.userId !== memberID));
+            }
+
+        }).catch(()=>setError("Failed to remove member"));   
+    };
+
+    const transferOwner = async(memberID: number) => { 
+        setError("");
+        teamApi.changeMemberRole(memberID, Number(id!), "OWNER").then(async res =>{
+            if(!res.success)
+            {
+                setError(res.message);
+            }else
+            {
+                setMembers(prev =>
+                    prev.map(m => {
+                        if (m.userId === memberID) return { ...m, role: "OWNER" };
+                        if (m.userId === user?.id) return { ...m, role: "MEMBER" };
+                        return m;
+                    })
+                );
+            }
+
+        }).catch((e)=>setError("Failed to transfer ownership" + e));   
+    };
+
+    const deleteTeam = ()=>{
+        setError("");
+        teamApi.deleteTeam(Number(id!)).then(res => {
+            if(!res.success){
+                setError(res.message);
+                return;
+            }    
+            navigate(`/dashboard`);
+        }).catch(()=>setError("Failed to delete team!"));
+    };
+    
+    const handleMemberClose = async (addedMember: MemberDto) => {
+        if (addedMember) {
+            setMembers(prev => [...prev, addedMember]);
+        }
+    };
+
+    const handleProjectClose = async (addedProject: ProjectDto|null) => {
+        if (addedProject) {
+            setProjects(prev => [...prev, addedProject]);
+        } 
+    };
+    
+    const pullData = useCallback(() => {
+        projectApi.getAll(Number(id!)).then(async res => {
+            setError("");
+            if(!res.success)
+            {
+                setError(res.message);
+            }else
+            {
+                setProjects(res.data!);
+            }
+        })
+        .catch(() => setError("Failed to project info"));
+        
+        teamApi.getTeamDetails(Number(id!)).then(async res => {
+            setError("");
+            if(!res.success)
+            {
+                setError(res.message);
+            }else
+            {
+                setTeam((res.data!)[0]);
+                setMembers((res.data!)[1]);
+
+            }
+        }).catch((e) => setError("Failed to team info"+e));
+    }, [id]);
+
+    useEffect (() => { pullData() }, [pullData]);
+
     return (
         <div>
             <PageHeader 
                 eyebrow="Teams" 
                 title="Team Detail" 
                 action={
-                    <button
-                    onClick={() => setShowForm(true)}
-                    className="px-4 py-2 rounded-xl bg-[#8B8FE8] hover:bg-[#7a7bd6] text-black text-sm font-semibold transition-colors" style={ {color: "#251c2e"} }>
-                        + Add member
-                    </button>
+                    <div>
+                        <button
+                        onClick={() => setShowFormMember(true)}
+                        className="px-4 py-2 rounded-xl bg-[#8B8FE8] hover:bg-[#7a7bd6] text-black text-sm font-semibold transition-colors" style={ {color: "#251c2e"} }>
+                            + Add member
+                        </button>
+                        <button
+                        onClick={() => {deleteTeam();}}
+                        className="ml-2 px-4 py-2 rounded-xl bg-[#e74747] hover:bg-[#ff0000] text-black text-sm font-semibold transition-colors" style={ {color: "#251c2e"} }>
+                            - Delete team
+                        </button>
+                    </div>
                 }/>
-            <p className="text-white text-sm"> Team ID: {id}</p>
-            {showForm && <AddMemberModal onClose={() => setShowForm(false)} />}
+            {showFormMember && <AddMemberModal onClose={(member: MemberDto | undefined) => {handleMemberClose(member!); setShowFormMember(false);}} team={team!} />}
             
-            
-            <DevTeam />
+            {error && (
+                <div className="mb-5 bg-red-500/10 border border-red-500/20 text-red-300 text-sm px-4 py-3 rounded-xl">
+                {error}
+                </div>
+            )}
+
+            <DevTeam team={team!} members={members!} onDeleteMember={deleteMember} onTransferOwnership={transferOwner} />
             
 
             <div style={{ marginTop: "40px" }} className="mt-6">
@@ -105,21 +201,21 @@ export default function TeamDetailPage() {
                 title=""
                 action={
                     <button
-                    onClick={() => setShowForm(true)}
-                    className="px-4 py-2 rounded-xl bg-[#8B8FE8] hover:bg-[#7a7bd6] text-black text-sm font-semibold transition-colors" style={ {color: "#251c2e"} }>
+                        onClick={() => setShowFormProject(true)}
+                        className="px-4 py-2 rounded-xl bg-[#8B8FE8] hover:bg-[#7a7bd6] text-black text-sm font-semibold transition-colors" style={ {color: "#251c2e"} }>
                         + Add project
                     </button>
                 }/>
-            {showForm && <AddProjectModal onClose={() => setShowForm(false)} />}
+                {showFormProject && <AddProjectModal onClose={(member: ProjectDto | null) => {handleProjectClose(member!); setShowFormProject(false);}} idTeam={(Number)(id!)} />}
 
 
                 <div className="flex flex-col gap-2">
-
-                    <ProjectCard onClick={() => navigate(`/teams/${id}/projects/1`)} />
-                    <ProjectCard onClick={() => navigate(`/teams/${id}/projects/2`)} />
-                    <ProjectCard onClick={() => navigate(`/teams/${id}/projects/3`)} />
-                    <ProjectCard onClick={() => navigate(`/teams/${id}/projects/4`)} />
-                    <ProjectCard onClick={() => navigate(`/teams/${id}/projects/5`)} />
+                    { projects.length === 0 ?
+                        <p style={{color: 'gray', fontSize: 15}}>No Available projects.......</p>:
+                        projects.map(project => (
+                            <ProjectCard onClick={() => navigate(`/teams/${id}/projects/${project.id}`)} project={project} onDelete={deleteProject}/>
+                        ))
+                    }
                 </div>
             </div>
 

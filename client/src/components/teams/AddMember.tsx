@@ -1,10 +1,14 @@
 import { useState } from "react";
+import { teamApi } from "../../api_services/teams/TeamApiService";
+import type { TeamDto } from "../../models/team/TeamType";
+import type { MemberDto } from "../../models/user/MemberType";
 
 type AddMemberProps ={
-    onClose: () => void;
+    onClose: (member: MemberDto | undefined) => void;
+    team: TeamDto;
 }
 
-export function AddMemberModal({ onClose }: AddMemberProps) {
+export function AddMemberModal({ onClose, team }: AddMemberProps) {
   const [ UserName, setUserName ] = useState("");
   const [ endError, setError ] = useState("");
 
@@ -14,11 +18,19 @@ export function AddMemberModal({ onClose }: AddMemberProps) {
       return;
     }
     setError("");
-    //TODO: Implement member addition logic here, e.g., call an API to add the member to the team
+    teamApi.addTeamMember(UserName,team!.id).then(res =>{
+        if(!res.success){
+            setError(res.message);
+            return;
+        }
+        const member: MemberDto = res.data!;
+        console.log("que pasa es username stupido puta "+member.username+" es typo "+typeof(res.data));
+        onClose(member);
+    }).catch((e)=> setError("Failed to add member! "+e));
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => onClose(undefined)}>
       <div className="bg-[#0d0d0d] border border-white/10 rounded-2xl p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
         
         <h2 className="text-white font-semibold text-base mb-6">Add Member</h2>
@@ -44,7 +56,7 @@ export function AddMemberModal({ onClose }: AddMemberProps) {
         </div>
 
         <div className="flex gap-3 mt-6">
-          <button onClick={ onClose } className="flex-1 py-3 rounded-xl border border-white/10 text-white/40 text-sm hover:border-white/20 hover:text-white/60 transition-colors">
+          <button onClick={()=> onClose(undefined) } className="flex-1 py-3 rounded-xl border border-white/10 text-white/40 text-sm hover:border-white/20 hover:text-white/60 transition-colors">
             Cancel
           </button>
           <button onClick={ handleCreateTeam } className="flex-1 py-3 bg-[#8B8FE8] hover:bg-[#7a7bd6] rounded-xl text-black text-sm font-semibold transition-colors">

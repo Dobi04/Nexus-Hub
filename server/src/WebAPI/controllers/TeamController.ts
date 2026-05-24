@@ -174,6 +174,7 @@ export class TeamController {
         dto.teamId = id;
         
         const result = await this.teamMemberService.addTeamMember(dto, req.user!.id);
+        
         if(!result.success) { 
           switch (result.error){
             case "FAILOVER":
@@ -196,7 +197,7 @@ export class TeamController {
               return;
           }
         }
-        res.status(201).json({ success: true, message:"Added team member", data: result });
+        res.status(201).json({ success: true, message:"Added team member", data: result.value });
       } catch (err) {
         console.error("Add team member error: ", err);
         res.status(500).json({ success: false, message: "Internal server error" });
@@ -209,7 +210,7 @@ export class TeamController {
         const userId = parseInt(req.params.userId as string);
         if(isNaN(id) || isNaN(userId)) { res.status(400).json({ success: false, message: "Invalid ID" }); return;}
 
-        const role : TeamMemberRole = req.body;
+        const role : TeamMemberRole = req.body.role;
         if(!Object.values(TeamMemberRole).includes(role)) { res.status(400).json({ success: false, message:"Invalid role"}); }
 
         const ok = await this.teamMemberService.updateMemberRole(role, id, userId, req.user!.id);
@@ -259,7 +260,7 @@ export class TeamController {
               res.status(404).json({ success: false, message: "Team member not found" });
               return;
             case "FORBIDDEN":
-              res.status(403).json({ success: false, message: "You do not have permission to add members to this team" });
+              res.status(403).json({ success: false, message: "You do not have permission to delete members from this team" });
               return;
             default:
               res.status(500).json({ success: false, message: "Internal server error" });

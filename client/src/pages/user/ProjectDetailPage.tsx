@@ -1,54 +1,8 @@
 import { AddTaskModal } from "../../components/teams/AddTask";
 import { PageHeader } from "../../components/ui/UI";
 import { useState } from "react";
-import { IconPicker } from "../../components/teams/IconPicker";
-
-function ProjectDetailCard() {
-    const [icon, setIcon] = useState("🕮");
-    const [showIconPicker, setShowIconPicker] = useState(false);
-  return (
-    <div className="rounded-2xl border border-white/8 bg-white/2 p-6">
-        <div className="flex items-center gap-3">
-            <div onClick={() => setShowIconPicker(true)} className="w-13 h-13 rounded-xl bg-white/6 border border-white/10 flex items-center justify-center">
-                <span className="text-white/60 text-3xl font-bold" style={ {color: "#8B8FE8"} }>{icon}</span>
-            </div>
-            {showIconPicker && (
-            <IconPicker
-                current={icon}
-                onSelect={setIcon}
-                onClose={() => setShowIconPicker(false)}
-            />
-            )}
-                <PageHeader title="Project Name here" eyebrow="Project ID: 4" />
-        </div>
-
-        <div>
-            <p className="text-white/70 text-md font-medium">Project Description:</p>
-            <p className="text-white/30 text-sm">A group of developers working on the frontend of the application... (newLine works) </p>
-        </div>
-         
-         {/*PRIORITY:
-            text-red-400/70 → High              ▲
-            text-yellow-400/70 → Medium         ▶ 
-            text-green-400/70 → Low             ▼
-            */}
-         
-         {/*STATUS:
-            text-yellow-400/70 → In Progress    ◑
-            text-green-400/70 → Done            ✓ 
-            text-white/40 → To Do               ●
-            */}
-
-        <div style={{ marginTop: "10px" }} className="pt-3 border-t border-white/5 flex items-center gap-4">
-            <span className="text-white/25 text-xs font-mono">Deadline: Some Date</span>
-            <span className="text-white/25 text-xs font-mono">|</span>
-            <span className="text-yellow-400/70 text-xs font-mono">● In Progress</span>
-            <span className="text-white/25 text-xs font-mono">|</span>
-            <span className="text-red-400/70 text-xs font-mono">▲ High</span> 
-        </div>
-    </div>
-  );
-}
+import { ProjectDetailCard } from "../../components/projects/ProjectDetailCard";
+import { useNavigate } from "react-router-dom";
 
 function TaskCard() {
   const [open, setOpen] = useState(false);
@@ -87,9 +41,16 @@ function TaskCard() {
 
 export default function ProjectDetailPage() {
     const [showForm, setShowForm] = useState(false);
+    const navigate = useNavigate();
+
   return (
     <div>
-      <PageHeader eyebrow="Projects" title="Project Detail" />
+      <PageHeader eyebrow="Projects" title="Project Detail" action = {
+        <button onClick={() => navigate(-1)}
+            className="px-4 py-2 rounded-xl bg-[#8B8FE8] hover:bg-[#7a7bd6] text-black text-sm font-semibold transition-colors" style={ {color: "#251c2e"} }>
+            Back
+        </button>
+      }/>
         
         <ProjectDetailCard />
 
@@ -144,7 +105,7 @@ export default function ProjectDetailPage() {
 
                 {/* DONE */}
                 <div className="flex flex-col gap-3">
-                    <PageHeader title="Done" eyebrow="2 tasks" 
+                    <PageHeader title="Done" eyebrow="2 tasks"                        
                         action={
                             <button
                                 onClick={() => setShowForm(true)}
@@ -184,8 +145,6 @@ export default function ProjectDetailPage() {
                         </div>
                     </div>
                 </div>
-                    
-
             </div>
         </div>
     </div>

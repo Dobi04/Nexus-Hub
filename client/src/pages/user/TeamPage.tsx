@@ -11,45 +11,27 @@ export default function TeamsPage() {
   const [showForm, setShowForm] = useState(false);
   const navigate = useNavigate();
   const [teamsDetails, setTeamsDetails] = useState<[TeamDto,UserDto[]][]>([]);
-  const [teams, setTeams] = useState<TeamDto[]>([]);
   const [error, setError] = useState("");
 
   const pullData = useCallback(() => {
-      teamApi.getUserTeams()
+      teamApi.getFullTeamDetails()
       .then(async res => {
         if (!res.success || !res.data) {
           setError(res.message);
           return;
         }
-
-        setTeams(res.data);
-
-        const details: [TeamDto, UserDto[]][] = await Promise.all(
-          res.data.map(async team => {
-            const detailRes = await teamApi.getTeamDetails(team.id);
-
-            if (detailRes.success && detailRes.data) {
-              return detailRes.data;
-            }
-
-            return [team, []] as [TeamDto, UserDto[]];
-          })
-        );
-
-        setTeamsDetails(details);
+        setTeamsDetails(res.data);
       })
       .catch(() => setError("Failed to load users"));
   }, []);
 
   useEffect(() => { pullData(); }, [pullData]);
   
-  const handleClose = async (createdSuccessfully: boolean = false) => {
-    //privremeno dok se ne upise u bazu treba menjati sta fukcija za create radi da ne moramo da dodatno pozivamo fetch iz baze
-    await new Promise(resolve => setTimeout(resolve, 500));
+  const handleClose = async (createdSuccessfully: boolean = false, createdTeam: [TeamDto,UserDto[]]) => {
     setShowForm(false);
 
     if (createdSuccessfully) {
-      await pullData();
+      setTeamsDetails(prevTeamsDetails => [...prevTeamsDetails, createdTeam]);
     }
   };
 
@@ -73,7 +55,7 @@ export default function TeamsPage() {
           {error}
         </div>
       )}
-      {teams.length === 0 ? (
+      {teamsDetails.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-32 gap-3">
           <p className="text-white/25 text-sm">You don't have any teams yet.</p>
           <button

@@ -29,7 +29,7 @@ export class TeamService implements ITeamService {
     }
 
     private toMemberDto(m: TeamMember): TeamMemberDto {
-        return new TeamMemberDto(m.teamId, m.userId, m.role, m.username, m.email, m.joinedAt);
+        return new TeamMemberDto(m.userId, m.teamId, m.role, m.username, m.email, m.joinedAt);
     }
 
     async getAll(): Promise<TeamDto[]> {

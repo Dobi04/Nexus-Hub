@@ -7,7 +7,9 @@ export function TeamCard({ team, onClick, taskNum, imgStretch }: { team: [TeamDt
   const imageUrl = team[0].image? `data:image/png;base64,${team[0].image}`: null;
 
 
-  useEffect(() => { console.log("team image: "+team[0].image?.substring(0,50)); }, [team]);
+  useEffect(() => { 
+    
+  }, [team]);
 
   return (
     <div onClick={onClick} className="flex flex-col rounded-2xl border border-white/8 bg-white/2 hover:border-white/14 transition-all duration-300 p-6 gap-4 cursor-pointer">
@@ -71,11 +73,11 @@ export function TeamCard({ team, onClick, taskNum, imgStretch }: { team: [TeamDt
       <div className="flex items-center">
         {
         team[1].slice(0, 4).map((m, i) => (
-          <div key={m.id}
+          <div key={m.username}
             style={{ marginLeft: i === 0 ? 0 : "5px", zIndex: 4 - i }}
             className="relative w-7 h-7 rounded-full bg-white/8 border border-white/10 flex items-center justify-center"
           >
-            <span className="text-[10px] text-white/50">{m.id/*username[0].toUpperCase()*/}</span>
+            <span className="text-[10px] text-white/50">{m.username[0].toUpperCase()}</span>
           </div>
         ))}
       </div>

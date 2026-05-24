@@ -14,7 +14,7 @@ export class TeamMemberRepository implements ITeamMemberRepository {
     ) {}
 
     private map(r: RowDataPacket): TeamMember {
-      return new TeamMember(r.USER_ID, r.TEAM_ID, r.ROLE as TeamMemberRole, r.USERNAME, r.EMAIL, new Date(r.JOINED_AT));
+      return new TeamMember(r.TEAM_ID, r.USER_ID, r.ROLE as TeamMemberRole, r.USERNAME, r.EMAIL, new Date(r.JOINED_AT));
     }
 
     async findByTeamId(teamId: number): Promise<TeamMember[]>{

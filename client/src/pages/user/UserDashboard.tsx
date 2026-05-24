@@ -14,40 +14,25 @@ export default function UserDashboard() {
     const [error, setError] = useState("");
     const navigate = useNavigate();
   
-  const pullData = useCallback(() => {
-      teamApi.getUserTeams()
-      .then(async res => {
-        if (!res.success || !res.data) {
-          setError(res.message);
-          return;
-        }
-
-        const details: [TeamDto, UserDto[]][] = await Promise.all(
-          res.data.map(async team => {
-            const detailRes = await teamApi.getTeamDetails(team.id);
-
-            if (detailRes.success && detailRes.data) {
-              return detailRes.data;
-            }
-
-            return [team, []] as [TeamDto, UserDto[]];
-          })
-        );
-
-        setTeamsDetails(details);
-      })
-      .catch(() => setError("Failed to load users"));
-  }, []);
+    const pullData = useCallback(() => {
+        teamApi.getFullTeamDetails()
+        .then(async res => {
+          if (!res.success || !res.data) {
+            setError(res.message);
+            return;
+          }
+          setTeamsDetails(res.data);
+        })
+        .catch(() => setError("Failed to load users"));
+    }, []);
 
   useEffect(() => { pullData(); }, [pullData]);
 
-  const handleClose = async (createdSuccessfully: boolean = false) => {
-    //privremeno dok se ne upise u bazu treba menjati sta fukcija za create radi da ne moramo da dodatno pozivamo fetch iz baze
-    await new Promise(resolve => setTimeout(resolve, 200));
+  const handleClose = async (createdSuccessfully: boolean = false, createdTeam: [TeamDto,UserDto[]]) => {
     setShowForm(false);
 
     if (createdSuccessfully) {
-      await pullData();
+      setTeamsDetails(prevTeamsDetails => [...prevTeamsDetails, createdTeam]);
     }
   };
 

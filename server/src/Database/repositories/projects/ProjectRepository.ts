@@ -35,7 +35,7 @@ export class ProjectRepository implements IProjectRepository {
     if (!res) return new Project();
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM projects WHERE ID = ?`, [id]);
-      if(rows.length > 0) return new Project();
+      if(rows.length === 0) return new Project();
       return this.map(rows[0]);
     } catch (err) {
       this.logger.error("ProjectRepository", "findById failed", err);
@@ -51,9 +51,9 @@ export class ProjectRepository implements IProjectRepository {
       }
       return { success: false, error: "DB_ERROR" };
     }
-
+    console.log(project);
     try {
-      const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO projects (TEAM_ID, NAME, DESCRIPTION, DEADLINE, STATUS, PRIORITY) VALUES (?)`, [project.teamId, project.name, project.description, project.deadline, project.status, project.priority]);
+      const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO projects (TEAM_ID, NAME, DESCRIPTION, DEADLINE, STATUS, PRIORITY) VALUES (?,?,?,?,?,?)`, [project.teamId, project.name, project.description, project.deadline, project.status, project.priority]);
       if (result.insertId === 0) return { success: false, error: "DB_ERROR" }
       return {success: true, value: new Project(result.insertId, project.teamId, project.name, project.description, project.deadline, project.status, project.priority, new Date(), new Date())};
     } catch (err) {
@@ -72,7 +72,12 @@ export class ProjectRepository implements IProjectRepository {
     }
 
     try {
-      const entries = Object.entries(fields).filter(([, v]) => v !== undefined);
+      const entries = Object.entries(fields).filter(
+        ([k, v]) =>
+          v !== undefined &&
+          k !== "id" &&
+          k !== "teamId"
+      );
       if (entries.length === 0) return { success: false, error: "NOTHING_CHANGED" };
 
       const setClause = entries.map(([k]) => `${k} = ?`).join(", ");
