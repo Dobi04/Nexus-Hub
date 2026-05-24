@@ -43,7 +43,7 @@ export const projectApi: IProjectApiService = {
     },
     
     async updateProject(project){
-        return axios.put<ApiResponse<void>>(`${BASE}/${project.id}`,{name: project.name, description: project.description,  deadline: project.deadline, status: project.status, priority: project.priority},{ headers: authHeader() })
+        return axios.put<ApiResponse<void>>(`${BASE}/${project.id}`,{id: project.id, teamId: project.teamId, name: project.name, description: project.description,  deadline: formatForMySQL(project.deadline), status: project.status, priority: project.priority},{ headers: authHeader() })
         .then(r => r.data).catch(e => err(e, "Failed to add project"));
     },
 

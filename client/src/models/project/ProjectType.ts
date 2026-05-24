@@ -3,7 +3,7 @@ import { ProjectPriority } from "./ProjectPriority";
 
 export type ProjectDto = {
   id: number;
-  idTim: number;
+  teamId: number;
   name: string;
   description: string;
   deadline: Date;

@@ -6,6 +6,7 @@ import { projectApi } from "../../api_services/projects/ProjectApiService";
 import { ProjectPriority } from "../../models/project/ProjectPriority";
 import { ProjectStatus } from '../../models/project/ProjectStatus';
 import { PageHeader } from "../ui/UI";
+import { UpdateProjectModal } from "./UpdateProjec";
 
 export function ProjectDetailCard() {
     const { projectId } = useParams();
@@ -13,18 +14,27 @@ export function ProjectDetailCard() {
     const [showIconPicker, setShowIconPicker] = useState(false);
     const [project, setProject] = useState<ProjectDto>();
     const [error, setError] = useState("");
+    const [showUpdate, setShowUpdate] = useState(false);
 
     useEffect(() =>{
         projectApi.getProjectDetails((Number)(projectId!)).then( res => {
             if(!res.success) setError(res.message);
             else{
+                console.log(res.data![0]);
                 setProject(res.data![0]);
             }
         }).catch(()=>{ setError("Failed to get project details") });
     }, [projectId])
 
+    const handleProjectClose = async (update: ProjectDto|null) => {
+        if (update) {
+            setProject(update);
+        } 
+    };  
+
   return (
-    <div>
+    <div onClick={()=> setShowUpdate(true)}>
+        {showUpdate && <UpdateProjectModal onClose={(update: ProjectDto | undefined) => {handleProjectClose(update!); setShowUpdate(false);}} project={project!} />}
         <div className="rounded-2xl border border-white/8 bg-white/2 p-6">
             <div className="flex items-center gap-3">
                 <div onClick={() => setShowIconPicker(true)} className="w-13 h-13 rounded-xl bg-white/6 border border-white/10 flex items-center justify-center">
@@ -37,7 +47,7 @@ export function ProjectDetailCard() {
                     onClose={() => setShowIconPicker(false)}
                 />
                 )}
-                    <PageHeader title={project?.name? project!.name: ""} eyebrow={`Project ID: ${project?.id? project!.id: 0}`} />
+                    <PageHeader title={project?.name? project!.name: ""} eyebrow={`Project ID: ${project?.id ?? -1}`} />
             </div>
 
             <div>

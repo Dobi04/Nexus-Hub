@@ -72,7 +72,12 @@ export class ProjectRepository implements IProjectRepository {
     }
 
     try {
-      const entries = Object.entries(fields).filter(([, v]) => v !== undefined);
+      const entries = Object.entries(fields).filter(
+        ([k, v]) =>
+          v !== undefined &&
+          k !== "id" &&
+          k !== "teamId"
+      );
       if (entries.length === 0) return { success: false, error: "NOTHING_CHANGED" };
 
       const setClause = entries.map(([k]) => `${k} = ?`).join(", ");
