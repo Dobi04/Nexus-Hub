@@ -71,7 +71,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </aside>
 
       <main className="flex-1">
-        <div className="max-w-5xl mx-auto px-8 py-8">{children}</div>
+        <div className="max-w-6xl mx-auto px-8 py-8">{children}</div>
       </main>
     </div>
   );

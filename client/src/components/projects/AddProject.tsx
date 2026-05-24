@@ -27,13 +27,13 @@ export function AddProjectModal({ onClose, idTeam}: AddProjectProps) {
       setError("Project must have a deadline.");
       return;
     }
-    projectApi.add(idTeam, {id:0, idTim: idTeam, name: ProjectName, description: description, deadline: new Date(deadline), staus: ProjectStatus.PLANNING, priority: priority as ProjectPriority}
+    projectApi.add(idTeam, {id:0, idTim: idTeam, name: ProjectName, description: description, deadline: new Date(deadline), status: ProjectStatus.PLANNING, priority: priority as ProjectPriority}
     ).then( res=>{
         if(!res.success) setError(res.message);
         else onClose(res.data!);
 
       }
-    ).catch(()=>{setError("Failed to create project")});
+    ).catch((e)=>{setError("Failed to create project "+e)});
   }
 
   return (

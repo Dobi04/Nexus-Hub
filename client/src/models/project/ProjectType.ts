@@ -7,6 +7,6 @@ export type ProjectDto = {
   name: string;
   description: string;
   deadline: Date;
-  staus: ProjectStatus;
+  status: ProjectStatus;
   priority: ProjectPriority;
 };

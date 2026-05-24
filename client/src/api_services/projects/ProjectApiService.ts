@@ -29,11 +29,11 @@ export const projectApi: IProjectApiService = {
 
     async getAll(id){
         return axios.get<ApiResponse<ProjectDto[]>>(`${BASE}/team/${id}`, { headers: authHeader() })
-        .then(r => r.data).catch(e => err(e, "Failed to load projects"));
+        .then(r => { console.log(r.data);  return r.data; }).catch(e => err(e, "Failed to load projects"));
     },
 
     async add(idTeam, project){
-        return axios.post<ApiResponse<ProjectDto>>(`${BASE}`,{ teamId: idTeam, name: project.name, description: project.description, deadline: formatForMySQL(project.deadline),status: project.staus.toLowerCase(), priority: project.priority  },{ headers: authHeader() })
+        return axios.post<ApiResponse<ProjectDto>>(`${BASE}`,{ teamId: idTeam, name: project.name, description: project.description, deadline: formatForMySQL(project.deadline),status: project.status.toLowerCase(), priority: project.priority  },{ headers: authHeader() })
         .then(r => r.data).catch(e => err(e, "Failed to add project"));
     },
 
@@ -43,7 +43,7 @@ export const projectApi: IProjectApiService = {
     },
     
     async updateProject(project){
-        return axios.put<ApiResponse<void>>(`${BASE}/${project.id}`,{name: project.name, description: project.description,  deadline: project.deadline, status: project.staus, priority: project.priority},{ headers: authHeader() })
+        return axios.put<ApiResponse<void>>(`${BASE}/${project.id}`,{name: project.name, description: project.description,  deadline: project.deadline, status: project.status, priority: project.priority},{ headers: authHeader() })
         .then(r => r.data).catch(e => err(e, "Failed to add project"));
     },
 
