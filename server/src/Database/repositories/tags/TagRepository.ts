@@ -16,7 +16,7 @@ export class TagRepository implements ITagRepository {
     }
 
     async getAll(): Promise<Tag[]> {
-        const res = await this.db.getWriteConnection();
+        const res = await this.db.getReadConnection();
         if (!res.success) return [];
 
         try {
@@ -38,7 +38,7 @@ export class TagRepository implements ITagRepository {
         }
 
         try {
-            const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO tags (NAME) VALUES ?`, [tag.name]);
+            const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO tags (NAME) VALUES (?)`, [tag.name]);
             if(result.insertId === 0) return { success: false, error: "DB_ERROR" };
             return {success: true, value: new Tag(result.insertId, tag.name, new Date())};
         } catch(err) {
