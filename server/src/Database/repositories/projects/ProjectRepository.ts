@@ -6,7 +6,6 @@ import { ProjectStatus } from '../../../Domain/enums/ProjectStatus';
 import { ProjectPriority } from '../../../Domain/enums/ProjectPriority';
 import { Project } from '../../../Domain/models/Project';
 import { Result } from '../../../Domain/types/Result';
-import { error } from 'node:console';
 
 export class ProjectRepository implements IProjectRepository {
   public constructor(
@@ -18,28 +17,30 @@ export class ProjectRepository implements IProjectRepository {
     return new Project(r.ID, r.TEAM_ID, r.NAME, r.DESCRIPTION, r.DEADLINE, r.STATUS as ProjectStatus, r.PRIORITY as ProjectPriority, new Date(r.CREATED_AT), new Date(r.UPDATE_AT));
   }
 
-  async findByTeamId(teamId: number): Promise<Project[]> {
+  async findByTeamId(teamId: number): Promise<Result<Project[], "DB_ERROR">> {
     const res = await this.db.getReadConnection();
-    if (!res.success) return [];
+    if (!res.success) return { success: false, error: "DB_ERROR" };
+
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM projects WHERE TEAM_ID = ? ORDER BY id DESC`, [teamId]);
-      return rows.map((r) => this.map(r));
+      return { success: true, value: rows.map((r) => this.map(r)) };
     } catch (err) {
       this.logger.error("ProjectRepository", "findByTeamId failed", err);
-      return [];
+      return { success: false, error: "DB_ERROR" };
     } finally { res.conn.release(); }
   }
 
-  async findById(id: number): Promise<Project> {
+  async findById(id: number): Promise<Result<Project, "DB_ERROR" | "NOT_FOUND">> {
     const res = await this.db.getReadConnection();
-    if (!res.success) return new Project();
+    if (!res.success) return { success: false, error: "DB_ERROR" };
+
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM projects WHERE ID = ?`, [id]);
-      if(rows.length === 0) return new Project();
-      return this.map(rows[0]);
+      if(rows.length === 0) return { success: false, error: "NOT_FOUND" };;
+      return { success: true, value: this.map(rows[0])}
     } catch (err) {
       this.logger.error("ProjectRepository", "findById failed", err);
-      return new Project();
+      return { success: false, error: "DB_ERROR" };
     } finally { res.conn.release(); }
   }
 
