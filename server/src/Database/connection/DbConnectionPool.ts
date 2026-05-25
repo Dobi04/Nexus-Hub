@@ -96,15 +96,15 @@ export class DbManager {
   }
 
   /** All writes (INSERT/UPDATE/DELETE) → Master only */
-  public async getWriteConnection(): Promise<{ success: true; conn: PoolConnection; nodeName: string } | { success: false; message: 'FAILOVER_IN_PROGRESS' | 'MASTER_OFFLINE' | 'CONNECTION_FAILED' }> {
+  public async getWriteConnection(): Promise<{ success: true, conn: PoolConnection; nodeName: string } | {success: false, message: 'MASTER_FAILOVER' | 'MASTER_OFFLINE' | 'CONNECTION_FAILED'}> {
     if (this.isPromoting) {
         this.logger.warn("DB", "Write blocked: Failover in progress");
-        return { success: false, message: 'FAILOVER_IN_PROGRESS' };
+        return {success: false, message: 'MASTER_FAILOVER'};
     }
 
     if (this.master.node.status === NodeStatus.OFFLINE) {
       this.logger.error("DB", "Master is OFFLINE — write not possible");
-      return { success: false, message: 'MASTER_OFFLINE' };
+      return {success: false, message: 'MASTER_OFFLINE'};
     }
     try {
       const conn = await this.master.pool.getConnection();
@@ -115,13 +115,13 @@ export class DbManager {
       this.master.node.failedWrites++;
       this.logger.error("DB", "Failed to connect to master", err);
       this.triggerAutomaticFailover();
-      return { success: false, message: 'CONNECTION_FAILED' };
+      return {success: false, message: 'CONNECTION_FAILED'};
     }
   }
 
   /** All reads (SELECT) → Round-Robin slaves, fallback to Master */
   //Ovo se moralo malo promeniti zbog jer se degraded cvorovi nisu uzeli u obzir
-  public async getReadConnection(): Promise<{ success: true; conn: PoolConnection; nodeName: string } | { success: false; message: 'FAILOVER_IN_PROGRESS' | 'MASTER_OFFLINE' | 'CONNECTION_FAILED' }> {
+  public async getReadConnection(): Promise<{ success: true, conn: PoolConnection; nodeName: string } | {success: false, message: 'MASTER_FAILOVER' | 'MASTER_OFFLINE' | 'CONNECTION_FAILED'}> {
     const n = this.slaves.length;
     
     //Prvo se proveravaju samo healthy cvorovi
@@ -168,7 +168,7 @@ export class DbManager {
     this.logger.warn("DB", "All slaves offline — falling back to master for read");
     if (this.master.node.status === NodeStatus.OFFLINE) {
       this.logger.error("DB", "Master also offline — read not possible");
-      return { success: false, message: 'MASTER_OFFLINE' };
+      return {success: false, message: 'MASTER_OFFLINE'};
     }
     try {
       const conn = await this.master.pool.getConnection();
@@ -177,7 +177,7 @@ export class DbManager {
     } catch (err) {
       this.master.node.status = NodeStatus.OFFLINE;
       this.logger.error("DB", "Failed to connect to master for fallback read", err);
-      return { success: false, message: 'CONNECTION_FAILED' };
+      return {success: false, message: 'CONNECTION_FAILED'};
     }
   }
 

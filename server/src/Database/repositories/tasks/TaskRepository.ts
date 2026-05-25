@@ -21,7 +21,7 @@ export class TaskRepository implements ITaskRepository
     async getAll(projectId: number): Promise<Task[]>
     {
         const res = await this.db.getReadConnection();
-        if (!res) return [];
+        if (!res.success) return [];
 
         try 
         {
@@ -39,7 +39,7 @@ export class TaskRepository implements ITaskRepository
     async getById(id: number): Promise<Task>
     {
         const res = await this.db.getReadConnection();
-        if (!res) return new Task();
+        if (!res.success) return new Task();
 
         try 
         {
@@ -57,7 +57,7 @@ export class TaskRepository implements ITaskRepository
     async create(task: Task): Promise<Task>
     {
         const res = await this.db.getWriteConnection();
-        if (!res) return new Task();
+        if (!res.success) return new Task();
 
         try 
         {
@@ -75,7 +75,7 @@ export class TaskRepository implements ITaskRepository
     async update(id: number, title: string, description: string, priority: TaskPriority, deadline: Date): Promise<boolean>
     {
         const res = await this.db.getWriteConnection();
-        if (!res) return false;
+        if (!res.success) return false;
 
         try 
         {
@@ -93,7 +93,7 @@ export class TaskRepository implements ITaskRepository
     async updateStatus(id: number, status: TaskStatus): Promise<boolean>
     {
         const res = await this.db.getWriteConnection();
-        if (!res) return false;
+        if (!res.success) return false;
 
         try 
         {
@@ -111,7 +111,7 @@ export class TaskRepository implements ITaskRepository
     async delete(id: number): Promise<boolean>
     {
         const res = await this.db.getWriteConnection();
-        if (!res) return false;
+        if (!res.success) return false;
 
         try 
         {

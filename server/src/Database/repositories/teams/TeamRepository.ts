@@ -20,7 +20,7 @@ export class TeamRepository implements ITeamRepository
     async findAll(): Promise<Team[]> 
     {
       const res = await this.db.getReadConnection();
-      if (!res) return [];
+      if (!res.success) return [];
 
       try 
       {
@@ -38,7 +38,7 @@ export class TeamRepository implements ITeamRepository
     async findById(id: number): Promise<Team> 
     {
       const res = await this.db.getReadConnection();
-      if (!res) return new Team();
+      if (!res.success) return new Team();
 
       try 
       {
@@ -56,7 +56,7 @@ export class TeamRepository implements ITeamRepository
     async findByUserId(userId: number): Promise<Team[]>
     {
       const res = await this.db.getReadConnection();
-      if (!res) return [];
+      if (!res.success) return [];
       
       try 
       {
@@ -79,7 +79,7 @@ export class TeamRepository implements ITeamRepository
     async create(team: Team): Promise<Result<Team, "FAILOVER" | "DB_ERROR">>
     {
       const res = await this.db.getWriteConnection();
-      if (!res) {
+      if (!res.success) {
         if(this.db.isSystemPromoting()) {
           return { success: false, error: "FAILOVER" }
         }
@@ -106,7 +106,7 @@ export class TeamRepository implements ITeamRepository
     async update(id: number, fields: Partial<Team>): Promise<Result<boolean, "FAILOVER" | "NOTHING_CHANGED" | "DB_ERROR">>
     {
       const res = await this.db.getWriteConnection();
-      if (!res) {
+      if (!res.success) {
         if(this.db.isSystemPromoting()) {
           return { success: false, error: "FAILOVER" }
         }
@@ -140,7 +140,7 @@ export class TeamRepository implements ITeamRepository
     async delete(teamId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">>
     {
       const res = await this.db.getWriteConnection();
-      if (!res) {
+      if (!res.success) {
         if(this.db.isSystemPromoting()) {
           return { success: false, error: "FAILOVER" }
         }

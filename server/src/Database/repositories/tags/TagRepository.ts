@@ -17,7 +17,7 @@ export class TagRepository implements ITagRepository {
 
     async getAll(): Promise<Tag[]> {
         const res = await this.db.getWriteConnection();
-        if (!res) return [];
+        if (!res.success) return [];
 
         try {
             const [result] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM tags`);
@@ -30,7 +30,7 @@ export class TagRepository implements ITagRepository {
 
     async addTag(tag: Tag): Promise<Result<Tag, "FAILOVER" | "DB_ERROR">> {
         const res = await this.db.getWriteConnection();
-        if (!res){
+        if (!res.success){
             if(this.db.isSystemPromoting()) {
                 return { success: false, error: "FAILOVER"};
             }
@@ -49,7 +49,7 @@ export class TagRepository implements ITagRepository {
 
     async deleteTag(id: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">> {
         const res = await this.db.getWriteConnection();
-        if (!res){
+        if (!res.success){
             if(this.db.isSystemPromoting()) {
                 return { success: false, error: "FAILOVER"};
             }

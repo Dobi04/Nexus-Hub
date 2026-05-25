@@ -20,7 +20,7 @@ export class ProjectRepository implements IProjectRepository {
 
   async findByTeamId(teamId: number): Promise<Project[]> {
     const res = await this.db.getReadConnection();
-    if (!res) return [];
+    if (!res.success) return [];
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM projects WHERE TEAM_ID = ? ORDER BY id DESC`, [teamId]);
       return rows.map((r) => this.map(r));
@@ -32,7 +32,7 @@ export class ProjectRepository implements IProjectRepository {
 
   async findById(id: number): Promise<Project> {
     const res = await this.db.getReadConnection();
-    if (!res) return new Project();
+    if (!res.success) return new Project();
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM projects WHERE ID = ?`, [id]);
       if(rows.length === 0) return new Project();
@@ -45,7 +45,7 @@ export class ProjectRepository implements IProjectRepository {
 
   async create(project: Project): Promise<Result<Project, "FAILOVER" | "DB_ERROR">> {
     const res = await this.db.getWriteConnection();
-    if (!res){
+    if (!res.success){
       if(this.db.isSystemPromoting()) {
         return { success: false, error: "FAILOVER" };
       }
@@ -64,7 +64,7 @@ export class ProjectRepository implements IProjectRepository {
 
   async update(id: number, fields: Partial<Project>): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOTHING_CHANGED">> {
     const res = await this.db.getWriteConnection();
-    if (!res) {
+    if (!res.success) {
       if(this.db.isSystemPromoting()) {
         return { success: false, error: "FAILOVER" };
       }
@@ -93,7 +93,7 @@ export class ProjectRepository implements IProjectRepository {
 
   async delete(id: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">> {
     const res = await this.db.getWriteConnection();
-    if (!res) {
+    if (!res.success) {
       if(this.db.isSystemPromoting()) {
         return { success: false, error: "FAILOVER" };
       }

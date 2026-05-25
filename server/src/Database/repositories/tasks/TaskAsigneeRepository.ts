@@ -19,7 +19,7 @@ export class TaskAsigneeRepository implements ITaskAsigneeRepository
     async getByTaskId(taskId: number): Promise<TaskAsignee[]>
     {
         const res = await this.db.getReadConnection();
-        if (!res) return [];
+        if (!res.success) return [];
 
         try
         {
@@ -37,7 +37,7 @@ export class TaskAsigneeRepository implements ITaskAsigneeRepository
     async create(taskAsignee: TaskAsignee): Promise<TaskAsignee>
     {
         const res = await this.db.getWriteConnection();    
-        if (!res) return new TaskAsignee();
+        if (!res.success) return new TaskAsignee();
 
         try 
         {
@@ -55,7 +55,7 @@ export class TaskAsigneeRepository implements ITaskAsigneeRepository
     async delete(taskId: number, userId: number): Promise<boolean>
     {
         const res = await this.db.getWriteConnection();
-        if (!res) return false;
+        if (!res.success) return false;
 
         try 
         {

@@ -13,7 +13,7 @@ export class ProjectWatcherRepository implements IProjectWatcherRepository {
 
     async findByProjectId(projectId: number): Promise<ProjectWatcher[]> {
       const res = await this.db.getReadConnection();
-      if (!res) return [];
+      if (!res.success) return [];
       try {
         const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM project_watchers WHERE PROJECT_ID = ? ORDER BY id DESC`, [projectId]);
         return rows.map((r) => new ProjectWatcher(projectId, r.USER_ID, r.WATCHING_SINCE));
@@ -25,7 +25,7 @@ export class ProjectWatcherRepository implements IProjectWatcherRepository {
 
     async addWatcher(projectW: ProjectWatcher): Promise<Result<ProjectWatcher, "FAILOVER" | "DB_ERROR">> {
         const res = await this.db.getWriteConnection();
-        if (!res) {
+        if (!res.success) {
           if(this.db.isSystemPromoting()) {
             return { success: false, error: "FAILOVER" };
           }
@@ -44,7 +44,7 @@ export class ProjectWatcherRepository implements IProjectWatcherRepository {
 
     async removeWatcher(projectW: ProjectWatcher): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">> {
         const res = await this.db.getWriteConnection();
-        if (!res) {
+        if (!res.success) {
           if(this.db.isSystemPromoting()) {
             return { success: false, error: "FAILOVER" };
           }
