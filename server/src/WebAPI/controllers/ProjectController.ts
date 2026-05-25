@@ -23,12 +23,12 @@ export class ProjectController {
     this.router.get("/projects/:id", this.getProjectDetails.bind(this));
 
     //Project Watchers
-    this.router.post("/:id/watch", authenticate, this.startWatching.bind(this));
-    this.router.delete("/:id/watch", authenticate, this.stopWatching.bind(this));
+    this.router.post("/projects/:id/watch", authenticate, this.startWatching.bind(this));
+    this.router.delete("/projects/:id/watch", authenticate, this.stopWatching.bind(this));
     
     //Project Tags
-    this.router.post("/:id/tags", authenticate, this.addTag.bind(this));
-    this.router.delete("/:id/tags/:tagId", authenticate, this.removeTag.bind(this));
+    this.router.post("/projects/:id/tags", authenticate, this.addTag.bind(this));
+    this.router.delete("/projects/:id/tags/:tagId", authenticate, this.removeTag.bind(this));
   }
 
   // PROJECTS
@@ -235,7 +235,7 @@ export class ProjectController {
 
       const dto: ProjectTagDto = req.body;
       const result = await this.projectTagService.addTag(dto);
-
+      
       if(!result.success) { 
         switch(result.error) {
           case "FAILOVER":

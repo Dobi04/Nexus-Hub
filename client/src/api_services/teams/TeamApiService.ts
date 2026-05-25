@@ -55,7 +55,7 @@ export const teamApi: ITeamApiService = {
       .then(r => r.data).catch(e => err(e, "Failed to get teams"));
   },
   async createTeam(name, desc, img) {
-    let imageBase64: string | null = null;
+    let imageBase64: string= "";
 
     if (img) {
       imageBase64 = await fileToBase64(img);

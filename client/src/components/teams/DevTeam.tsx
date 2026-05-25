@@ -2,7 +2,7 @@ import { PageHeader } from '../../components/ui/UI';
 import { useState, useEffect } from "react";
 import { IconPicker } from '../../components/teams/IconPicker';
 import type { TeamDto } from '../../models/team/TeamType';
-import type { MemberDto } from '../../models/user/MemberType';
+import type { MemberDto } from '../../models/member/MemberType';
 import { useAuth } from '../../hooks/auth/useAuthHook';
 
 type DevTeamProps = {

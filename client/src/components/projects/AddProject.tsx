@@ -1,11 +1,11 @@
 import { useState } from "react";
-import type { ProjectDto } from "../../models/project/ProjectType";
+import { createProjectDto, type ProjectDto } from "../../models/project/ProjectType";
 import { projectApi } from "../../api_services/projects/ProjectApiService";
 import { ProjectStatus } from "../../models/project/ProjectStatus";
 import { ProjectPriority } from "../../models/project/ProjectPriority";
 
 type AddProjectProps ={
-    onClose: (createdProj: ProjectDto|null) => void;
+    onClose: (createdProj: ProjectDto) => void;
     idTeam: number
 }
 
@@ -37,7 +37,7 @@ export function AddProjectModal({ onClose, idTeam}: AddProjectProps) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={ () => {onClose(null);} }>
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={ () => {onClose(createProjectDto());} }>
       <div className="bg-[#0d0d0d] border border-white/10 rounded-2xl p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
         
         <h2 className="text-white font-semibold text-base mb-6">Add Project</h2>
@@ -110,7 +110,7 @@ export function AddProjectModal({ onClose, idTeam}: AddProjectProps) {
         </div>
 
         <div className="flex gap-3 mt-6">
-          <button onClick={ () => {onClose(null);} } className="flex-1 py-3 rounded-xl border border-white/10 text-white/40 text-sm hover:border-white/20 hover:text-white/60 transition-colors">
+          <button onClick={ () => {onClose(createProjectDto());} } className="flex-1 py-3 rounded-xl border border-white/10 text-white/40 text-sm hover:border-white/20 hover:text-white/60 transition-colors">
             Cancel
           </button>
           <button onClick={ handleAddProject } className="flex-1 py-3 bg-[#8B8FE8] hover:bg-[#7a7bd6] rounded-xl text-black text-sm font-semibold transition-colors">

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { teamApi } from "../../api_services/teams/TeamApiService";
 import type { TeamDto } from "../../models/team/TeamType";
-import type { MemberDto } from "../../models/user/MemberType";
+import type { MemberDto } from "../../models/member/MemberType";
 
 type AddMemberProps ={
     onClose: (member: MemberDto | undefined) => void;
