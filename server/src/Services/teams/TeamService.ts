@@ -32,14 +32,24 @@ export class TeamService implements ITeamService {
         return new TeamMemberDto(m.userId, m.teamId, m.role, m.username, m.email, m.joinedAt);
     }
 
-    async getAll(): Promise<TeamDto[]> {
+    async getAll(): Promise<Result<TeamDto[], "DB_ERROR">> {
         const teams = await this.teamRepo.findAll();
-        return teams.map((t) => this.toDto(t));
+        if(!teams.success) return { success: teams.success, error: teams.error }
+        return { success: teams.success, value: teams.value.map((t) => this.toDto(t))}
     }
 
-    async getByUserId(userId: number): Promise<TeamDto[]>{
+    async getById(id: number): Promise<Result<[TeamDto, TeamMemberDto[]], "DB_ERROR">> {
+        const team = await this.teamRepo.findById(id);
+        if(!team.success) return {success: team.success, error: team.error};
+        const members = await this.teamMemberRepo.findByTeamId(id);
+        if(!members.success) return {success: members.success, error: members.error};
+        return { success: true, value: [this.toDto(team.value), members.value.map((m) => this.toMemberDto(m))]};
+    }
+
+    async getByUserId(userId: number): Promise<Result<TeamDto[], "DB_ERROR">>{
         const teams = await this.teamRepo.findByUserId(userId);
-        return teams.map((t) => this.toDto(t));
+        if(!teams.success) return { success: teams.success, error: teams.error }
+        return { success: teams.success, value: teams.value.map((t) => this.toDto(t))}
     }
 
     async create(dto: CreateTeamDto, userId: number): Promise<Result<TeamDto, "FAILOVER" | "DB_ERROR" | "NOT_FOUND"| "MEMBER_ERROR">> {
@@ -65,17 +75,11 @@ export class TeamService implements ITeamService {
         const teamDto = new TeamDto(team.id, dto.name, dto.description, dto.image, new Date());
         return { success: true, value: teamDto };
     }
-    
-    async getById(id: number): Promise<[TeamDto, TeamMemberDto[]]> {
-        const team = await this.teamRepo.findById(id);
-        if(team.id === 0) return [new TeamDto(), []];
-        const members = await this.teamMemberRepo.findByTeamId(id);
-        return [this.toDto(team), members.map((m) => this.toMemberDto(m))];
-    }
 
     async update(teamId: number, dto: CreateTeamDto, userId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOT_FOUND" | "NOTHING_CHANGED" | "FORBIDDEN">> {
         const members = await this.teamMemberRepo.findByTeamId(teamId);
-        const isOwner = members.some((m) => m.userId === userId && m.role === TeamMemberRole.OWNER);
+        if(!members.success) return { success: members.success, error: members.error }
+        const isOwner = members.value.some((m) => m.userId === userId && m.role === TeamMemberRole.OWNER);
         if(!isOwner) return { success: false, error: "FORBIDDEN"};
 
         let imageBuffer: Buffer | null = null;
@@ -86,7 +90,7 @@ export class TeamService implements ITeamService {
         }
 
         const exists = await this.teamRepo.findById(teamId);
-        if(exists.id === 0) return { success: false, error: "NOT_FOUND"};
+        if(!exists.success) return { success: false, error: "NOT_FOUND"};
 
         const result = await this.teamRepo.update(teamId, {name: dto.name, description: dto.description, image: imageBuffer});
         return result;
@@ -94,7 +98,7 @@ export class TeamService implements ITeamService {
 
     async delete(id: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOT_FOUND">> {
         const exists = await this.teamRepo.findById(id);
-        if(exists.id === 0) return { success: false, error: "NOT_FOUND"};
+        if(!exists.success) return { success: false, error: "NOT_FOUND"};
         return this.teamRepo.delete(id);
     }
 }

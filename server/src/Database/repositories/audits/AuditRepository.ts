@@ -17,9 +17,9 @@ export class AuditRepository implements IAuditRepository {
         );
     }
 
-    async findAll(page: number, limit: number): Promise<Result<PaginatedListDto<AuditLog>>> {
+    async findAll(page: number, limit: number): Promise<Result<PaginatedListDto<AuditLog>, "DB_ERROR">> {
         const res = await this.db.getReadConnection();
-        if(!res.success) return { success:true , value: new PaginatedListDto([], 0, page, limit) };
+        if(!res.success) return { success: false, error: "DB_ERROR" };
 
         const offset = Math.max(0, Math.floor((page - 1)* limit));
         const lim = Math.max(1, Math.floor(limit));
@@ -30,20 +30,19 @@ export class AuditRepository implements IAuditRepository {
             return { success:true , value: new PaginatedListDto(logs, cnt[0]?.total ?? 0, page, limit) };
         } catch (err) {
             this.logger.error("AuditRepository", "findAll failed", err);
-            return { success:true , value: new PaginatedListDto([], 0, page, limit)};
+            return { success: false, error: "DB_ERROR" };
         } finally { res.conn.release(); }
     }
 
-    async create(log: AuditLog): Promise<Result<AuditLog, "FAILOVER" | "DB_ERROR">> {
+    async create(log: AuditLog): Promise<Result<AuditLog, "DB_ERROR" | "FAILOVER">> {
         const res = await this.db.getWriteConnection();
-        if (!res.success)
-        {
+        if (!res.success) {
             if(res.message === "MASTER_FAILOVER")
             {
-                return { success: false, error: "FAILOVER" }
+                return { success: false, error: "FAILOVER" };
             }
-            return { success: false, error: "DB_ERROR" };       
-        } 
+            return { success: false, error: "DB_ERROR" };
+        }      
 
         try {
             const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO audits (USER_ID, ACTION, ENTITY, ENTITY_ID, META, IP_ADDRESS) VALUES (?, ?, ?, ?, ?, ?)`, [log.userId ?? null, log.action, log.entity, log.entityId, log.meta, log.ipAddress]);

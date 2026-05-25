@@ -12,6 +12,7 @@ import { ITaskRepository } from "../../Domain/repositories/tasks/ITaskRepository
 import { IProjectTagRepository } from "../../Domain/repositories/projects/IProjectTagRepository";
 import { IProjectWatcherRepository } from "../../Domain/repositories/projects/IProjectWatcherRepository";
 import { Result } from "../../Domain/types/Result";
+import { TeamMember } from "../../Domain/models/TeamMember";
 
 export class ProjectService implements IProjectService {
   public constructor(
@@ -26,16 +27,17 @@ export class ProjectService implements IProjectService {
     return new ProjectDto(p.id, p.teamId, p.name, p.description, p.deadline, p.status, p.priority);
   }
 
-  async getByTeamId(teamId: number): Promise<ProjectDto[]>{
+  async getByTeamId(teamId: number): Promise<Result<ProjectDto[] | "DB_ERROR">>{
     const projects = await this.projectRepo.findByTeamId(teamId);
-    return projects.map((p) => this.toDto(p));
+    if(!projects.success) return { success: projects.success, error: projects.error };
+    return { success: true, value: projects.value.map((p) => this.toDto(p)) };
   }
 
-  async getById(id: number): Promise<[ProjectDto, TaskDto[], TagDto[], ProjectWatcherDto[]]> {
+  async getById(id: number): Promise<Result<[ProjectDto, TaskDto[], TagDto[], ProjectWatcherDto[]], "DB_ERROR" | "NOT_FOUND">> {
     const project = await this.projectRepo.findById(id);
     
-    if(project.id === 0) return [new ProjectDto(), [], [], []];
-    const projectDto = new ProjectDto(project.id, project.teamId, project.name, project.description, project.deadline, project.status, project.priority);
+    if(!project.success) return { success: false, error: project.error };
+    const projectDto = new ProjectDto(project.value.id, project.value.teamId, project.value.name, project.value.description, project.value.deadline, project.value.status, project.value.priority);
     
     const tasks = await this.taskRepo.getAll(id);
     const taskDtos = tasks.map((t) => new TaskDto(t.id, t.creatorId, t.projectId, t.title, t.description, t.priority, t.deadline, t.status, t.estimatedHours));
@@ -46,7 +48,7 @@ export class ProjectService implements IProjectService {
     const watchers = await this.projectWatcherRepo.findByProjectId(id);
     const watcherDtos = watchers.map((w) => new ProjectWatcherDto(w.projectId, w.userId, w.username));
 
-    return [projectDto, taskDtos, tagDtos, watcherDtos];
+    return { success: true, value: [projectDto, taskDtos, tagDtos, watcherDtos]};
   }
 
   async createProject(dto: CreateProjectDto): Promise<Result<ProjectDto, "FAILOVER" | "DB_ERROR">> {
@@ -60,21 +62,24 @@ export class ProjectService implements IProjectService {
 
   async update(id: number, fields: Partial<ProjectDto>, userId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOTHING_CHANGED" | "FORBIDDEN" | "NOT_FOUND">> {
     const members = await this.teamMemberRepo.findByTeamId(fields.teamId!);
+    if(!members.success) return { success: false, error: members.error };
 
-    const isOwner = members.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
+    const isOwner = members.value.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
     if(!isOwner) return {success: false, error: "FORBIDDEN"};
 
     const project = await this.projectRepo.findById(id);
-    if(project.id === 0) return {success: false, error: "NOT_FOUND"};
+    if(!project.success) return {success: false, error: "NOT_FOUND"};
 
     return this.projectRepo.update(id, fields);
   }
 
   async delete(id: number, userId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOTHING_CHANGED" | "FORBIDDEN" | "NOT_FOUND">> {
     const project = await this.projectRepo.findById(id);
-    if(project.id === 0) return {success: false, error: "NOT_FOUND"};
+    if(!project.success) return {success: false, error: "NOT_FOUND"};
     
-    const members = await this.teamMemberRepo.findByTeamId(project.teamId!);
+    const result = await this.teamMemberRepo.findByTeamId(project.value.teamId!);
+    if(!result.success) return { success: false, error: result.error };
+    const members: TeamMember[] = result.value;
     const isOwner = members.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
     if(!isOwner) return {success: false, error: "FORBIDDEN"};
 

@@ -17,17 +17,17 @@ export class TeamMemberRepository implements ITeamMemberRepository {
       return new TeamMember(r.TEAM_ID, r.USER_ID, r.ROLE as TeamMemberRole, r.USERNAME, r.EMAIL, new Date(r.JOINED_AT));
     }
 
-    async findByTeamId(teamId: number): Promise<TeamMember[]>{
+    async findByTeamId(teamId: number): Promise<Result<TeamMember[], "DB_ERROR">>{
       const res = await this.db.getReadConnection();
-      if(!res.success) return [];
+      if(!res.success) return {success: false, error: "DB_ERROR"};
 
       try {
           const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM team_members WHERE TEAM_ID = ?`, [teamId]);
           const members: TeamMember[] = rows.map((r) => this.map(r));
-          return members;
+          return { success: true,  value: members };
       } catch (err) {
           this.logger.error("TeamMemberRepository", "findByTeamId failed", err);
-          return [];
+          return {success: false, error: "DB_ERROR"};
       } finally { res.conn.release(); }
     }
 
