@@ -3,6 +3,7 @@ import { teamApi, fileToBase64 } from "../../api_services/teams/TeamApiService";
 import { useAuth } from "../../hooks/auth/useAuthHook";
 import { MAX_SIZE_BYTES, MAX_SIZE_MB } from "../../models/constants/FileSize";
 import type { CreateTeamProps } from "../../models/team/CreateTeamProps";
+import { TeamDto } from '../../../../server/src/Domain/DTOs/teams/TeamDto';
 
 export function CreateTeamModal({ onClose }: CreateTeamProps) {
   const [ teamName, setTeamName ] = useState("");
@@ -33,8 +34,9 @@ export function CreateTeamModal({ onClose }: CreateTeamProps) {
     setError("");
     const res = await teamApi.createTeam(teamName, teamDescription, image);
     if (!res.success) { setError(res.message ?? "Invalid credentials"); return; }
-
-    onClose(true, [{ id: 0, name: teamName, description: teamDescription, image: (await fileToBase64(image!)).substring(23)}, [{id: user!.id, username: user!.username, email: "", isActive: 1, role: user!.role, userId: user!.id, teamId: 0, joinedAt: new Date(0)}],]);
+    const team: TeamDto = res.data!;
+    team.image =  (await fileToBase64(image!)).substring(23);
+    onClose(true, [team, [{id: user!.id, username: user!.username, email: "", isActive: 1, role: user!.role, userId: user!.id, teamId: 0, joinedAt: new Date(0)}],]);
   }
 
   return (

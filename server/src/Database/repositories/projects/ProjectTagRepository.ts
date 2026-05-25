@@ -15,7 +15,7 @@ export class ProjectTagRepository implements IProjectTagRepository {
       const res = await this.db.getReadConnection();
       if (!res) return [];
       try {
-        const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM project_tags WHERE PROJECT_ID = ? ORDER BY id DESC`, [projectId]);
+        const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM project_tags WHERE PROJECT_ID = ? ORDER BY TAG_ID DESC`, [projectId]);
         if(rows.length < 0) return [];
         return rows.map((r) => new ProjectTag(projectId, r.TAG_ID, r.NAME, r.ADDED_AT));
       } catch (err) {
@@ -34,7 +34,7 @@ export class ProjectTagRepository implements IProjectTagRepository {
         }
 
         try {
-          const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO project_tags (PROJECT_ID, TAG_ID) VALUES (?, ?)`, [tag.projectId, tag.tagId]);
+          const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO project_tags (PROJECT_ID, TAG_ID, NAME) VALUES (?, ?)`, [tag.projectId, tag.tagId]);
           if(result.affectedRows === 0) return { success: false, error: "DB_ERROR" };
           return { success: true, value: tag };
         } catch (err) {

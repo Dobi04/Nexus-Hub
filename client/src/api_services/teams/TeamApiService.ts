@@ -3,7 +3,7 @@ import type { ITeamApiService, ApiResponse } from "./ITeamAPIService";
 import type { TeamDto } from "../../models/team/TeamType";
 import type { UserDto } from "../../models/user/UserTypes";
 import { readItem } from "../../helpers/local_storage";
-import type { MemberDto } from "../../models/user/MemberType";
+import type { MemberDto } from "../../models/member/MemberType";
 
 const BASE = import.meta.env.VITE_API_URL + "teams";
 
