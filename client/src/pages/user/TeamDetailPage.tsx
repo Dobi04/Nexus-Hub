@@ -129,8 +129,8 @@ export default function TeamDetailPage() {
         }
     };
 
-    const handleProjectClose = async (addedProject: ProjectDto|null) => {
-        if (addedProject) {
+    const handleProjectClose = async (addedProject: ProjectDto) => {
+        if (addedProject.id!==0) {
             setProjects(prev => [...prev, addedProject]);
         } 
     };
@@ -206,7 +206,7 @@ export default function TeamDetailPage() {
                         + Add project
                     </button>
                 }/>
-                {showFormProject && <AddProjectModal onClose={(member: ProjectDto | null) => {handleProjectClose(member!); setShowFormProject(false);}} idTeam={(Number)(id!)} />}
+                {showFormProject && <AddProjectModal onClose={(member: ProjectDto) => {handleProjectClose(member!); setShowFormProject(false);}} idTeam={(Number)(id!)} />}
 
 
                 <div className="flex flex-col gap-2">

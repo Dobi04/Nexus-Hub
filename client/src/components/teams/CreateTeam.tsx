@@ -3,7 +3,7 @@ import { teamApi, fileToBase64 } from "../../api_services/teams/TeamApiService";
 import { useAuth } from "../../hooks/auth/useAuthHook";
 import { MAX_SIZE_BYTES, MAX_SIZE_MB } from "../../models/constants/FileSize";
 import type { CreateTeamProps } from "../../models/team/CreateTeamProps";
-import { TeamDto } from '../../../../server/src/Domain/DTOs/teams/TeamDto';
+import type { TeamDto } from "../../models/team/TeamType";
 
 export function CreateTeamModal({ onClose }: CreateTeamProps) {
   const [ teamName, setTeamName ] = useState("");
@@ -40,7 +40,7 @@ export function CreateTeamModal({ onClose }: CreateTeamProps) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => onClose(false,[ { id: 0, name: "", description: "", image: null}, [],])}>
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => onClose(false,[ { id: 0, name: "", description: "", image: ""}, [],])}>
       <div className="bg-[#0d0d0d] border border-white/10 rounded-2xl p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
         
         <h2 className="text-white font-semibold text-base mb-6">Create a team</h2>
@@ -87,7 +87,7 @@ export function CreateTeamModal({ onClose }: CreateTeamProps) {
         </div>
 
         <div className="flex gap-3 mt-6">
-          <button onClick={() => onClose(false, [ { id: 0, name: "", description: "", image: null}, [],])} className="flex-1 py-3 rounded-xl border border-white/10 text-white/40 text-sm hover:border-white/20 hover:text-white/60 transition-colors">
+          <button onClick={() => onClose(false, [ { id: 0, name: "", description: "", image: ""}, [],])} className="flex-1 py-3 rounded-xl border border-white/10 text-white/40 text-sm hover:border-white/20 hover:text-white/60 transition-colors">
             Cancel
           </button>
           <button onClick={ handleCreateTeam } className="flex-1 py-3 bg-[#8B8FE8] hover:bg-[#7a7bd6] rounded-xl text-black text-sm font-semibold transition-colors">

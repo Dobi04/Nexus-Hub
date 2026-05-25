@@ -1,7 +1,7 @@
 import type { TeamDto } from "../../models/team/TeamType";
 import type { UserDto } from "../../models/user/UserTypes";
 import { MemberRole } from "../../models/member/MemberRole";
-import type { MemberDto } from "../../models/member/MemberType";
+import type { MemberDto } from "../../models/user/MemberType"; 
 
 export type ApiResponse<T> = { success: boolean; message: string; data?: T };
 

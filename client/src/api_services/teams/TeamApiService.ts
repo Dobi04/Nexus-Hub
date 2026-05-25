@@ -3,7 +3,7 @@ import type { ITeamApiService, ApiResponse } from "./ITeamAPIService";
 import type { TeamDto } from "../../models/team/TeamType";
 import type { UserDto } from "../../models/user/UserTypes";
 import { readItem } from "../../helpers/local_storage";
-import type { MemberDto } from "../../models/member/MemberType";
+import type { MemberDto } from "../../models/user/MemberType";
 
 const BASE = import.meta.env.VITE_API_URL + "teams";
 
@@ -55,7 +55,7 @@ export const teamApi: ITeamApiService = {
       .then(r => r.data).catch(e => err(e, "Failed to get teams"));
   },
   async createTeam(name, desc, img) {
-    let imageBase64: string | null = null;
+    let imageBase64: string= "";
 
     if (img) {
       imageBase64 = await fileToBase64(img);

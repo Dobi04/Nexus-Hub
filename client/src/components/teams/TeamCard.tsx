@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 export function TeamCard({ team, onClick, taskNum, imgStretch }: { team: [TeamDto,UserDto[]]; taskNum: number;onClick: () => void, imgStretch: boolean }) {
 
-  const imageUrl = team[0].image? `data:image/png;base64,${team[0].image}`: null;
+  const imageUrl = team[0].image? `data:image/png;base64,${team[0].image}`: "";
 
 
   useEffect(() => { 
@@ -37,7 +37,7 @@ export function TeamCard({ team, onClick, taskNum, imgStretch }: { team: [TeamDt
         {/* prikaz slika u redu */}
         {!imgStretch && (
           <div className="flex items-center w-xl justify-end">
-            {imageUrl ? (
+            {(imageUrl.trim().length>0) ? (
               <img
                 src={imageUrl}
                 alt="team"
