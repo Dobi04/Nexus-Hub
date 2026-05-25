@@ -17,7 +17,7 @@ export class UserRepository implements IUserRepository {
 
   async create(user: User): Promise<User> {
     const res = await this.db.getWriteConnection();
-    if (!res) return new User();
+    if (!res.success) return new User();
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(
         `INSERT INTO users (username, email, role, passwordHash) VALUES (?, ?, ?, ?)`,
@@ -33,7 +33,7 @@ export class UserRepository implements IUserRepository {
 
   async findById(id: number): Promise<User> {
     const res = await this.db.getReadConnection();
-    if (!res) return new User();
+    if (!res.success) return new User();
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM users WHERE id = ?`, [id]);
       return rows.length > 0 ? this.map(rows[0]) : new User();
@@ -45,7 +45,7 @@ export class UserRepository implements IUserRepository {
 
   async findByUsername(username: string): Promise<User> {
     const res = await this.db.getReadConnection();
-    if (!res) return new User();
+    if (!res.success) return new User();
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM users WHERE username = ?`, [username]);
       return rows.length > 0 ? this.map(rows[0]) : new User();
@@ -57,7 +57,7 @@ export class UserRepository implements IUserRepository {
 
   async findByEmail(email: string): Promise<User> {
     const res = await this.db.getReadConnection();
-    if (!res) return new User();
+    if (!res.success) return new User();
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM users WHERE email = ?`, [email]);
       return rows.length > 0 ? this.map(rows[0]) : new User();
@@ -69,7 +69,7 @@ export class UserRepository implements IUserRepository {
 
   async findAll(): Promise<User[]> {
     const res = await this.db.getReadConnection();
-    if (!res) return [];
+    if (!res.success) return [];
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM users ORDER BY id ASC`);
       return rows.map((r) => this.map(r));
@@ -81,7 +81,7 @@ export class UserRepository implements IUserRepository {
 
   async update(user: User): Promise<boolean> {
     const res = await this.db.getWriteConnection();
-    if (!res) return false;
+    if (!res.success) return false;
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(
         `UPDATE users SET username = ?, email = ?, role = ?, isActive = ? WHERE id = ?`,
@@ -96,7 +96,7 @@ export class UserRepository implements IUserRepository {
 
   async deactivate(id: number): Promise<boolean> {
     const res = await this.db.getWriteConnection();
-    if (!res) return false;
+    if (!res.success) return false;
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(
         `UPDATE users SET isActive = 0 WHERE id = ?`, [id]
@@ -110,7 +110,7 @@ export class UserRepository implements IUserRepository {
 
   async exists(id: number): Promise<boolean> {
     const res = await this.db.getReadConnection();
-    if (!res) return false;
+    if (!res.success) return false;
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(
         `SELECT COUNT(*) as cnt FROM users WHERE id = ?`, [id]

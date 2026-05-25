@@ -13,7 +13,7 @@ export class ProjectTagRepository implements IProjectTagRepository {
 
     async findByProjectId(projectId: number): Promise<ProjectTag[]> {
       const res = await this.db.getReadConnection();
-      if (!res) return [];
+      if (!res.success) return [];
       try {
         const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM project_tags WHERE PROJECT_ID = ? ORDER BY TAG_ID DESC`, [projectId]);
         if(rows.length < 0) return [];
@@ -26,7 +26,7 @@ export class ProjectTagRepository implements IProjectTagRepository {
 
     async addTag(tag: ProjectTag): Promise<Result<ProjectTag, "FAILOVER" | "DB_ERROR">> {
         const res = await this.db.getWriteConnection();
-        if (!res){
+        if (!res.success){
           if(this.db.isSystemPromoting()) {
             return { success: false, error: "FAILOVER" };
           }
@@ -45,7 +45,7 @@ export class ProjectTagRepository implements IProjectTagRepository {
 
     async removeTag(projectId: number, tagId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">> {
         const res = await this.db.getWriteConnection();
-        if (!res){
+        if (!res.success){
           if(this.db.isSystemPromoting()) {
             return { success: false, error: "FAILOVER" };
           }

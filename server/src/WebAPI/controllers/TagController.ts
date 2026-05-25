@@ -17,7 +17,7 @@ export class TagController {
     private async getAllTags(req: Request, res: Response): Promise<void> {
       try {
         const tags = await this.tagService.getAll();
-        res.status(200).json({ success: true, data: tags });
+        res.status(200).json({ success: true, data: tags.values });
       } catch (err) {
         console.error("Get all tags error: ", err);
         res.status(500).json({ success: false, message: "Internal server error" });
@@ -46,7 +46,7 @@ export class TagController {
               return;
           }
         }
-        res.status(201).json({ success: true, message: "Tag added", data: result });
+        res.status(201).json({ success: true, message: "Tag added", data: result.value });
       } catch (err) {
         console.error("Add tag error: ", err);
         res.status(500).json({ success: false, message: "Internal server error" });

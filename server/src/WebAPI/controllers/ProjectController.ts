@@ -37,6 +37,10 @@ export class ProjectController {
       const teamId = parseInt(req.params.teamId as string);
       if (isNaN(teamId)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
       const result = await this.projectService.getByTeamId(teamId);
+      if(!result.success) { 
+          res.status(404).json({success: false, message: "Project not found"}); 
+          return;
+      }
       res.status(200).json({ success: true, data: result });
     } catch (err) {
       console.error("Get by team id error: ", err);
@@ -48,7 +52,6 @@ export class ProjectController {
     try {
       const newProject: CreateProjectDto = req.body;
 
-      //Validacija
       if(newProject.name.trim() === "" || newProject.name.length < 2 || newProject.name.length > 120 ) {
         res.status(400).json({ success: false, message:"Naziv projekta je obavezan"} );
         return;
@@ -158,7 +161,7 @@ export class ProjectController {
       const id = Number(req.params.id);
       if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
       const result = await this.projectService.getById(id);
-      if(result[0].id === 0) { res.status(404).json({success: false, message: "Project not found"}); return; }
+      if(!result.success) { res.status(404).json({success: false, message: "Project not found"}); return; }
       res.status(200).json({success: true, data: result});
     } catch (err) {
       console.error("Get project details error: ", err);

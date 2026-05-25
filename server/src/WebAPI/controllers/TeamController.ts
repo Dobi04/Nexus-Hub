@@ -33,6 +33,10 @@ export class TeamController {
     private async getUserTeams(req: Request, res: Response): Promise<void> {
         try {
           const teams = await this.teamService.getByUserId(req.user!.id);
+          if(!teams.success) {
+            res.status(400).json({ success: false, message: "Failed to get users' teams" });
+            return;
+          }
           res.status(200).json({ success: true, data: teams });
         } catch (err) {
           console.error("Get user teams error: ", err);
@@ -43,6 +47,10 @@ export class TeamController {
     private async getAllTeams(req: Request, res: Response): Promise<void> {
       try {
         const teams = await this.teamService.getAll();
+        if(!teams.success) {
+          res.status(400).json({ success: false, message: "Failed to get all teams" });
+          return;
+        }
         res.status(200).json({ success: true, data: teams});
       } catch (err) {
         console.error("Get all teams error: ", err);
@@ -87,8 +95,13 @@ export class TeamController {
       try {
         const id = parseInt(req.params.id as string);
         if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return;}
+
         const result = await this.teamService.getById(id);
-        if(!result) { res.status(404).json({success: false, message: "Team not found"}); return;}
+        if(!result.success) { 
+          res.status(404).json({success: false, message: "Team not found"}); 
+          return;
+        }
+
         res.status(200).json({success: true, data: result});
       } catch (err) {
         console.error("Get team by id error: ", err);
@@ -115,7 +128,6 @@ export class TeamController {
               res.status(403).json({ success: false, message: "You do not have permission to update this team" });
               return;
             case "NOTHING_CHANGED":
-              // 200 jer podaci jesu u bazi, samo nepromenjeni
               res.status(200).json({ success: true, message: "No fields were changed" });
               return;
             case "NOT_FOUND":

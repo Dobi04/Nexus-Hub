@@ -16,14 +16,15 @@ export class TeamMemberService implements ITeamMemberService {
 
     async addTeamMember(dto: CreateTeamMemberDto, currentUserId: number): Promise<Result<TeamMemberDto, "FAILOVER" | "DB_ERROR" | "FORBIDDEN" | "NOT_FOUND" | "ALREADY_MEMBER">> {
         const members = await this.teamMemberRepo.findByTeamId(dto.teamId);
+        if(!members.success) return { success: members.success, error: members.error};
 
-        const isOwner = members.some((m) => m.userId === currentUserId && m.role === TeamMemberRole.OWNER);
+        const isOwner = members.value.some((m) => m.userId === currentUserId && m.role === TeamMemberRole.OWNER);
         if(!isOwner) return { success: false, error: "FORBIDDEN"};
 
         const user = await this.userRepo.findByUsername(dto.username);
         if(!user) return { success: false, error: "NOT_FOUND"};
 
-        const alreadyMember = members.some((m) => m.userId === dto.userId);
+        const alreadyMember = members.value.some((m) => m.userId === dto.userId);
         if(alreadyMember) return { success: false, error: "ALREADY_MEMBER"};
 
         const member = new TeamMember(dto.teamId, user.id, TeamMemberRole.MEMBER, user.username, user.email);
@@ -34,12 +35,12 @@ export class TeamMemberService implements ITeamMemberService {
 
     async updateMemberRole(memberRole: TeamMemberRole, teamId: number, userId: number, currentUserId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOT_A_MEMBER" | "FORBIDDEN">> {
         const member = await this.teamMemberRepo.findByTeamId(teamId);
-        if (member.length === 0) return { success: false, error: "NOT_A_MEMBER" };
+        if (!member.success) return { success: false, error: "NOT_A_MEMBER" };
 
-        const targetMember = member.find((m) => m.userId === userId);
+        const targetMember = member.value.find((m) => m.userId === userId);
         if (!targetMember) return { success: false, error: "NOT_A_MEMBER" };
 
-        const caller = member.find((m) => m.userId === currentUserId);
+        const caller = member.value.find((m) => m.userId === currentUserId);
         if (!caller || caller.role !== TeamMemberRole.OWNER) return { success: false, error: "FORBIDDEN" };
 
         if (userId === currentUserId) return { success: false, error: "FORBIDDEN" };
@@ -53,8 +54,9 @@ export class TeamMemberService implements ITeamMemberService {
 
     async deleteMember(teamId: number, userId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOT_A_MEMBER" | "FORBIDDEN">> {
         const member = await this.teamMemberRepo.findByTeamId(teamId);
+        if (!member.success) return { success: member.success, error: member.error };
         
-        const isMember = member.find((m) => m.userId === userId);
+        const isMember = member.value.find((m) => m.userId === userId);
         if(!isMember) return { success: false, error: "NOT_A_MEMBER"};
         if(isMember.role === TeamMemberRole.OWNER) return { success: false, error: "FORBIDDEN"};
 
