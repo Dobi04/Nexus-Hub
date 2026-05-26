@@ -9,7 +9,7 @@ export class AuditService implements IAuditService {
     public constructor(private readonly auditRepo: IAuditRepository) {}
 
     private toDto(log: AuditLog): AuditLogDto {
-        return new AuditLogDto(log.id, log.userId, log.action, log.entity, log.entityId, log.meta, log.ipAddress, log.createdAt);
+        return new AuditLogDto(log.id, log.userId, log.action, log.entity, log.entityId, log.ipAddress);
     }
 
     async getAllLogs(page: number, limit: number): Promise<Result<PaginatedListDto<AuditLogDto>, "DB_ERROR">> {
@@ -31,7 +31,7 @@ export class AuditService implements IAuditService {
         
         return { 
             success: true, 
-            value: new AuditLogDto(newLog.value.id, newLog.value.userId, newLog.value.action, newLog.value.entity, newLog.value.entityId, newLog.value.meta, newLog.value.ipAddress, newLog.value.createdAt) 
+            value: new AuditLogDto(newLog.value.id, newLog.value.userId, newLog.value.action, newLog.value.entity, newLog.value.entityId, newLog.value.ipAddress) 
         };
     }
 }

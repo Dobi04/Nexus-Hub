@@ -13,6 +13,7 @@ import { IProjectTagRepository } from "../../Domain/repositories/projects/IProje
 import { IProjectWatcherRepository } from "../../Domain/repositories/projects/IProjectWatcherRepository";
 import { Result } from "../../Domain/types/Result";
 import { TeamMember } from "../../Domain/models/TeamMember";
+import { IAuditService } from "../../Domain/services/audits/IAuditService";
 
 export class ProjectService implements IProjectService {
   public constructor(
@@ -20,7 +21,8 @@ export class ProjectService implements IProjectService {
     private readonly teamMemberRepo: ITeamMemberRepository,
     private readonly taskRepo: ITaskRepository,
     private readonly projectTagRepo: IProjectTagRepository,
-    private readonly projectWatcherRepo: IProjectWatcherRepository
+    private readonly projectWatcherRepo: IProjectWatcherRepository,
+    private readonly auditService: IAuditService
   ) {}
 
   private toDto(p: Project): ProjectDto {
@@ -29,7 +31,7 @@ export class ProjectService implements IProjectService {
 
   async getByTeamId(teamId: number): Promise<Result<ProjectDto[] | "DB_ERROR">>{
     const projects = await this.projectRepo.findByTeamId(teamId);
-    if(!projects.success) return { success: projects.success, error: projects.error };
+    if(!projects.success) return projects;
 
     return { success: true, value: projects.value.map((p) => this.toDto(p)) };
   }
@@ -37,18 +39,18 @@ export class ProjectService implements IProjectService {
   async getById(id: number): Promise<Result<[ProjectDto, TaskDto[], TagDto[], ProjectWatcherDto[]], "DB_ERROR" | "NOT_FOUND">> {
     const project = await this.projectRepo.findById(id);
     
-    if(!project.success) return { success: false, error: project.error };
+    if(!project.success) return project;
     const projectDto = new ProjectDto(project.value.id, project.value.teamId, project.value.name, project.value.description, project.value.deadline, project.value.status, project.value.priority);
     
     const tasks = await this.taskRepo.getAll(id);
     const taskDtos = tasks.map((t) => new TaskDto(t.id, t.creatorId, t.projectId, t.title, t.description, t.priority, t.deadline, t.status, t.estimatedHours));
     
     const tags = await this.projectTagRepo.findByProjectId(id);
-    if(!tags.success) return { success: tags.success, error: tags.error };
+    if(!tags.success) return tags;
     const tagDtos = tags.value.map((t) => new TagDto(t.tagId, t.name));
 
     const watchers = await this.projectWatcherRepo.findByProjectId(id);
-    if(!watchers.success) return { success: watchers.success, error: watchers.error };
+    if(!watchers.success) return watchers;
     const watcherDtos = watchers.value.map((w) => new ProjectWatcherDto(w.projectId, w.userId, w.username));
 
     return { success: true, value: [projectDto, taskDtos, tagDtos, watcherDtos]};
@@ -60,33 +62,66 @@ export class ProjectService implements IProjectService {
     const created = await this.projectRepo.create(project);
     if (!created.success) return created;
 
+    await this.auditService.log({ 
+      userId: null,
+      action: "PROJECT_CREATE",
+      entity: project.name,
+      entityId: created.value.id,
+      ipAddress: ''                  
+     });
+
     return {success: true, value: this.toDto(created.value)};
   }
 
   async update(id: number, fields: Partial<ProjectDto>, userId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOTHING_CHANGED" | "FORBIDDEN" | "NOT_FOUND">> {
     const members = await this.teamMemberRepo.findByTeamId(fields.teamId!);
-    if(!members.success) return { success: false, error: members.error };
+    if(!members.success) return members;
 
     const isOwner = members.value.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
     if(!isOwner) return {success: false, error: "FORBIDDEN"};
 
     const project = await this.projectRepo.findById(id);
-    if(!project.success) return {success: false, error: "NOT_FOUND"};
+    if(!project.success) return project;
 
-    return this.projectRepo.update(id, fields);
+    const updated = await this.projectRepo.update(id, fields);
+    if(updated.success) {
+      await this.auditService.log({ 
+      userId: null,
+      action: "PROJECT_UPDATE",
+      entity: project.value.name,
+      entityId: project.value.id,
+      ipAddress: ''                  
+      });
+      return { success: updated.success, value: updated.value };
+    }
+
+    return { success: false, error: "NOTHING_CHANGED"};
   }
 
   async delete(id: number, userId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOTHING_CHANGED" | "FORBIDDEN" | "NOT_FOUND">> {
     const project = await this.projectRepo.findById(id);
-    if(!project.success) return {success: false, error: "NOT_FOUND"};
+    if(!project.success) return project;
     
     const result = await this.teamMemberRepo.findByTeamId(project.value.teamId!);
-    if(!result.success) return { success: false, error: result.error };
+    if(!result.success) return result;
     
     const members: TeamMember[] = result.value;
     const isOwner = members.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
     if(!isOwner) return {success: false, error: "FORBIDDEN"};
 
-    return this.projectRepo.delete(id);
+    const deleted = await this.projectRepo.delete(id);
+
+    if(deleted.success) {
+      await this.auditService.log({ 
+      userId: null,
+      action: "PROJECT_UPDATE",
+      entity: project.value.name,
+      entityId: project.value.id,
+      ipAddress: ''                  
+      });
+      return { success: deleted.success, value: deleted.value };
+    }
+
+    return deleted;
   }
 }

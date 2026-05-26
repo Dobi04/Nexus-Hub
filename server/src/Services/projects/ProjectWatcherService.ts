@@ -1,11 +1,15 @@
 import { ProjectWatcherDto } from "../../Domain/DTOs/projects/ProjectWatchersDto";
 import { ProjectWatcher } from "../../Domain/models/ProjectWatcher";
 import { IProjectWatcherRepository } from "../../Domain/repositories/projects/IProjectWatcherRepository";
+import { IAuditService } from "../../Domain/services/audits/IAuditService";
 import { IProjectWatcherService } from "../../Domain/services/project/IProjectWatcherService";
 import { Result } from '../../Domain/types/Result';
 
 export class ProjectWatcherService implements IProjectWatcherService {
-    public constructor(private readonly projectWatcherRepo: IProjectWatcherRepository) {}
+    public constructor(
+        private readonly projectWatcherRepo: IProjectWatcherRepository,
+        private readonly auditService: IAuditService
+    ) {}
 
     private toDto(projectW: ProjectWatcher): ProjectWatcherDto {
         return new ProjectWatcherDto(projectW.projectId, projectW.userId, projectW.username);
@@ -23,6 +27,14 @@ export class ProjectWatcherService implements IProjectWatcherService {
         const result = await this.projectWatcherRepo.addWatcher(projectW);
         if(!result.success) return result;
         
+        await this.auditService.log({
+            userId: null,
+            action: "PROJECT_WATCHER_ADD",
+            entity: result.value.username,
+            entityId: result.value.projectId,
+            ipAddress:  "",
+        });
+
         return {success: true, value: this.toDto(result.value)}
     }
 
@@ -35,6 +47,18 @@ export class ProjectWatcherService implements IProjectWatcherService {
         const exists = watchers.value.some((w) => w.projectId === dto.projectId && w.userId === dto.userId);
         if(!exists) return { success: false, error: "NOT_FOUND" };
         
-        return this.projectWatcherRepo.removeWatcher(projectW);
+        const removed = await this.projectWatcherRepo.removeWatcher(projectW);
+
+        if(removed.success) {
+            await this.auditService.log({
+                userId: null,
+                action: "PROJECT_WATCHER_REMOVE",
+                entity: projectW.username,
+                entityId: projectW.projectId,
+                ipAddress:  "",
+            });
+        }
+
+        return removed;
     }
 }
