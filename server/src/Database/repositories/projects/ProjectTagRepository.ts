@@ -15,7 +15,10 @@ export class ProjectTagRepository implements IProjectTagRepository {
       const res = await this.db.getReadConnection();
       if (!res.success) return [];
       try {
-        const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM project_tags WHERE PROJECT_ID = ? ORDER BY TAG_ID DESC`, [projectId]);
+        // ovo smo kometarisali sa Petrom valjda moze jedan join ovde, 
+        // ako stvarno hoces dodaj funkciju da se tagovi dobijaju po indeksu pa u servisu kad dobijes sve indekse idi foreach i pridruzi i imena onda 
+        // ali mislim da je ovako dobro
+        const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT TAG_ID, NAME FROM project_tags inner join tags on tags.id = project_tags.tag_id WHERE PROJECT_ID = ? ORDER BY TAG_ID DESC`, [projectId]);
         if(rows.length < 0) return [];
         return rows.map((r) => new ProjectTag(projectId, r.TAG_ID, r.NAME, r.ADDED_AT));
       } catch (err) {
@@ -34,7 +37,7 @@ export class ProjectTagRepository implements IProjectTagRepository {
         }
 
         try {
-          const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO project_tags (PROJECT_ID, TAG_ID, NAME) VALUES (?, ?)`, [tag.projectId, tag.tagId]);
+          const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO project_tags (PROJECT_ID, TAG_ID) VALUES (?, ?)`, [tag.projectId, tag.tagId]);
           if(result.affectedRows === 0) return { success: false, error: "DB_ERROR" };
           return { success: true, value: tag };
         } catch (err) {

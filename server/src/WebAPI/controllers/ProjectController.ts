@@ -41,7 +41,7 @@ export class ProjectController {
           res.status(404).json({success: false, message: "Project not found"}); 
           return;
       }
-      res.status(200).json({ success: true, data: result });
+      res.status(200).json({ success: true, data: result.value });
     } catch (err) {
       console.error("Get by team id error: ", err);
       res.status(500).json({ success: false, message: "Internal server error" });
@@ -162,7 +162,7 @@ export class ProjectController {
       if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
       const result = await this.projectService.getById(id);
       if(!result.success) { res.status(404).json({success: false, message: "Project not found"}); return; }
-      res.status(200).json({success: true, data: result});
+      res.status(200).json({success: true, data: result.value});
     } catch (err) {
       console.error("Get project details error: ", err);
       res.status(500).json({ success: false, message: "Internal server error" });
@@ -193,7 +193,7 @@ export class ProjectController {
             return;
         } 
       }
-      res.status(201).json({ success: true, message: "Project watcher added", data: result });
+      res.status(201).json({ success: true, message: "Project watcher added", data: result.value });
     } catch (err) {
       console.error("Start watching error: ", err);
       res.status(500).json({ success: false, message: "Internal server error" });
@@ -236,7 +236,8 @@ export class ProjectController {
       const id = parseInt(req.params.id as string);
       if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
 
-      const dto: ProjectTagDto = req.body;
+      var dto: ProjectTagDto = req.body;
+      dto.projectId = id;
       const result = await this.projectTagService.addTag(dto);
       
       if(!result.success) { 
@@ -256,7 +257,7 @@ export class ProjectController {
         }
       }
 
-      res.status(201).json({ success: true, message: "Tag added", data: result });
+      res.status(201).json({ success: true, message: "Tag added", data: result.value });
     } catch (err) {
       console.error("Add tag: ", err);
       res.status(500).json({ success: false, message: "Internal server error" });

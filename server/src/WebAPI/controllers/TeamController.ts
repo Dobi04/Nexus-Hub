@@ -37,7 +37,7 @@ export class TeamController {
             res.status(400).json({ success: false, message: "Failed to get users' teams" });
             return;
           }
-          res.status(200).json({ success: true, data: teams });
+          res.status(200).json({ success: true, data: teams.value });
         } catch (err) {
           console.error("Get user teams error: ", err);
           res.status(500).json({ success: false, message: "Internal server error" });
@@ -51,7 +51,7 @@ export class TeamController {
           res.status(400).json({ success: false, message: "Failed to get all teams" });
           return;
         }
-        res.status(200).json({ success: true, data: teams});
+        res.status(200).json({ success: true, data: teams.value});
       } catch (err) {
         console.error("Get all teams error: ", err);
         res.status(500).json({ success: false, message: "Internal server error" });
@@ -102,7 +102,7 @@ export class TeamController {
           return;
         }
 
-        res.status(200).json({success: true, data: result});
+        res.status(200).json({success: true, data: result.value});
       } catch (err) {
         console.error("Get team by id error: ", err);
         res.status(500).json({ success: false, message: "Internal server error" });
