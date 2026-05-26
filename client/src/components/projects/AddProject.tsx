@@ -27,6 +27,11 @@ export function AddProjectModal({ onClose, idTeam}: AddProjectProps) {
       setError("Project must have a deadline.");
       return;
     }
+    if((new Date(deadline).getTime() < (new Date()).getTime()))
+    {
+      setError("Deadline must be in the future");
+      return;
+    } 
     projectApi.add(idTeam, {id:0, teamId: idTeam, name: ProjectName, description: description, deadline: new Date(deadline), status: ProjectStatus.PLANNING, priority: priority as ProjectPriority}
     ).then( res=>{
         if(!res.success) setError(res.message);

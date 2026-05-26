@@ -10,6 +10,7 @@ import { TeamRepository } from "./Database/repositories/teams/TeamRepository";
 import { TeamMemberRepository } from "./Database/repositories/teams/TeamMemberRepository";
 import { ProjectRepository } from "./Database/repositories/projects/ProjectRepository";
 import { ProjectWatcherRepository } from "./Database/repositories/projects/ProjectWatcherRepository";
+import { AuditRepository } from "./Database/repositories/audits/AuditRepository";
 
 import { AuthService }   from "./Services/auth/AuthService";
 import { UserService }   from "./Services/users/UserService";
@@ -17,6 +18,7 @@ import { TeamService } from "./Services/teams/TeamService";
 import { TeamMemberService } from "./Services/teams/TeamMemberService";
 import { ProjectService } from './Services/projects/ProjectService';
 import { ProjectWatcherService } from "./Services/projects/ProjectWatcherService";
+import { AuditService } from "./Services/audits/AuditService";
 
 import { AuthController }   from "./WebAPI/controllers/AuthController";
 import { UserController }   from "./WebAPI/controllers/UserController";
@@ -49,16 +51,18 @@ const tagRepo        = new TagRepository(db, logger);
 const taskRepo       = new TaskRepository(db, logger);
 const commentRepo   = new CommentRepository(db, logger);
 const taskAsigneeRepo = new TaskAsigneeRepository(db, logger);
+const auditRepo      = new AuditRepository(db,logger);
 
 // Services
 const authService       = new AuthService(userRepo);
 const userService       = new UserService(userRepo);
-const teamService       = new TeamService(teamRepo, teamMemberRepo, userRepo);
-const teamMemberService = new TeamMemberService(teamMemberRepo, userRepo);
-const projectService    = new ProjectService(projectRepo, teamMemberRepo, taskRepo, projectTagRepo, projectWatcherRepo);
-const projectWatcherService = new ProjectWatcherService(projectWatcherRepo);
-const projectTagService = new ProjectTagService(tagRepo, projectTagRepo)
-const tagService        = new TagService(tagRepo);
+const auditService      = new AuditService(auditRepo);
+const teamService       = new TeamService(teamRepo, teamMemberRepo, userRepo, auditService);
+const teamMemberService = new TeamMemberService(teamMemberRepo, userRepo, auditService);
+const projectService    = new ProjectService(projectRepo, teamMemberRepo, taskRepo, projectTagRepo, projectWatcherRepo, auditService);
+const projectWatcherService = new ProjectWatcherService(projectWatcherRepo, auditService);
+const projectTagService = new ProjectTagService(tagRepo, projectTagRepo, auditService)
+const tagService        = new TagService(tagRepo, auditService);
 const taskService       = new TaskService(taskRepo, commentRepo, taskAsigneeRepo);
 const taskAsigneeService = new TaskAsigneeService(taskAsigneeRepo);
 const taskCommentService = new TaskCommentService(commentRepo); 
