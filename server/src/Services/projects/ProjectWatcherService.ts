@@ -15,13 +15,14 @@ export class ProjectWatcherService implements IProjectWatcherService {
         const projectW = new ProjectWatcher(dto.projectId, dto.userId, username);
 
         const watchers = await this.projectWatcherRepo.findByProjectId(dto.projectId);
-        const exists = watchers.some((w) => w.projectId === dto.projectId && w.userId === dto.userId);
+        if(!watchers.success) return { success: watchers.success, error: watchers.error };
+
+        const exists = watchers.value.some((w) => w.projectId === dto.projectId && w.userId === dto.userId);
         if(exists) return { success: false,  error: "DUPLICATE"};
 
         const result = await this.projectWatcherRepo.addWatcher(projectW);
         if(!result.success) return result;
         
-
         return {success: true, value: this.toDto(result.value)}
     }
 
@@ -29,7 +30,9 @@ export class ProjectWatcherService implements IProjectWatcherService {
         const projectW = new ProjectWatcher(dto.projectId, dto.userId);
 
         const watchers = await this.projectWatcherRepo.findByProjectId(dto.projectId);
-        const exists = watchers.some((w) => w.projectId === dto.projectId && w.userId === dto.userId);
+        if(!watchers.success) return { success: watchers.success, error: watchers.error };
+
+        const exists = watchers.value.some((w) => w.projectId === dto.projectId && w.userId === dto.userId);
         if(!exists) return { success: false, error: "NOT_FOUND" };
         
         return this.projectWatcherRepo.removeWatcher(projectW);

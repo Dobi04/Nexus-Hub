@@ -38,7 +38,7 @@ export class ProjectController {
       if (isNaN(teamId)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
       const result = await this.projectService.getByTeamId(teamId);
       if(!result.success) { 
-          res.status(404).json({success: false, message: "Project not found"}); 
+          res.status(400).json({success: false, message: "Failed to get projects by team id"}); 
           return;
       }
       res.status(200).json({ success: true, data: result.value });

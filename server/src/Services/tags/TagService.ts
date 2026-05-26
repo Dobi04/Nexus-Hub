@@ -1,3 +1,4 @@
+import { error } from "node:console";
 import { CreateTagDto } from "../../Domain/DTOs/tags/CreateTagDto";
 import { TagDto } from "../../Domain/DTOs/tags/TagDto";
 import { Tag } from "../../Domain/models/Tag";
@@ -12,14 +13,17 @@ export class TagService implements ITagService{
         return new TagDto(t.id, t.name);
     }
 
-    async getAll(): Promise<TagDto[]> {
+    async getAll(): Promise<Result<TagDto[], "DB_ERROR">> {
         const tags = await this.tagRepo.getAll();
-        return tags.map((t) => this.toDto(t));
+        if(!tags.success) return { success: tags.success, error: tags.error };
+        return { success: true, value: tags.value.map((t) => this.toDto(t)) };
     }
 
     async addTag(dto: CreateTagDto): Promise<Result<TagDto, "FAILOVER" | "DB_ERROR" | "ALREADY_EXISTS">> {
         const tags = await this.tagRepo.getAll();
-        const exists = tags.some((t) => t.name === dto.name);
+        if(!tags.success) return { success: tags.success, error: tags.error };
+
+        const exists = tags.value.some((t) => t.name === dto.name);
         if(exists) return { success: false, error: "ALREADY_EXISTS" };
 
         const tag = new Tag(0, dto.name);
@@ -30,7 +34,9 @@ export class TagService implements ITagService{
 
     async deleteTag(id: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOT_FOUND">> {
         const tags = await this.tagRepo.getAll();
-        const exists = tags.some((t) => t.id === id);
+        if(!tags.success) return { success: tags.success, error: tags.error };
+
+        const exists = tags.value.some((t) => t.id === id);
         if(!exists) return { success: false, error: "NOT_FOUND"};
         return this.tagRepo.deleteTag(id);
     }

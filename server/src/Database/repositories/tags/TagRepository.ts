@@ -15,16 +15,16 @@ export class TagRepository implements ITagRepository {
         return new Tag(r.ID, r.NAME, r.CREATED_AT);
     }
 
-    async getAll(): Promise<Tag[]> {
+    async getAll(): Promise<Result<Tag[], "DB_ERROR">> {
         const res = await this.db.getReadConnection();
-        if (!res.success) return [];
+        if (!res.success) return {success: false, error: "DB_ERROR"};
 
         try {
             const [result] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM tags`);
-            return result.map((r) => this.map(r)); 
+            return { success:true, value: result.map((r) => this.map(r))}; 
         } catch(err) {
             this.logger.error("TagRepository", "getAll failed", err);
-            return [];
+            return {success: false, error: "DB_ERROR"};
         } finally { res.conn.release(); }
     }
 

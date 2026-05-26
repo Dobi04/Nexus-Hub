@@ -280,7 +280,7 @@ export class TeamController {
           }
         }
 
-        res.status(200).json({success: true, message: "Updated team member role"});
+        res.status(200).json({success: true, message: "Removed team member"});
       } catch (err) {
         console.error("Delete team member error: ", err);
         res.status(500).json({ success: false, message: "Internal server error" });

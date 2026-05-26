@@ -30,6 +30,7 @@ export class ProjectService implements IProjectService {
   async getByTeamId(teamId: number): Promise<Result<ProjectDto[] | "DB_ERROR">>{
     const projects = await this.projectRepo.findByTeamId(teamId);
     if(!projects.success) return { success: projects.success, error: projects.error };
+
     return { success: true, value: projects.value.map((p) => this.toDto(p)) };
   }
 
@@ -43,10 +44,12 @@ export class ProjectService implements IProjectService {
     const taskDtos = tasks.map((t) => new TaskDto(t.id, t.creatorId, t.projectId, t.title, t.description, t.priority, t.deadline, t.status, t.estimatedHours));
     
     const tags = await this.projectTagRepo.findByProjectId(id);
-    const tagDtos = tags.map((t) => new TagDto(t.tagId, t.name));
+    if(!tags.success) return { success: tags.success, error: tags.error };
+    const tagDtos = tags.value.map((t) => new TagDto(t.tagId, t.name));
 
     const watchers = await this.projectWatcherRepo.findByProjectId(id);
-    const watcherDtos = watchers.map((w) => new ProjectWatcherDto(w.projectId, w.userId, w.username));
+    if(!watchers.success) return { success: watchers.success, error: watchers.error };
+    const watcherDtos = watchers.value.map((w) => new ProjectWatcherDto(w.projectId, w.userId, w.username));
 
     return { success: true, value: [projectDto, taskDtos, tagDtos, watcherDtos]};
   }
@@ -79,6 +82,7 @@ export class ProjectService implements IProjectService {
     
     const result = await this.teamMemberRepo.findByTeamId(project.value.teamId!);
     if(!result.success) return { success: false, error: result.error };
+    
     const members: TeamMember[] = result.value;
     const isOwner = members.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
     if(!isOwner) return {success: false, error: "FORBIDDEN"};
