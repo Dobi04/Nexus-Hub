@@ -13,8 +13,7 @@ export class AuditRepository implements IAuditRepository {
     ) {}
 
     private map(r: RowDataPacket): AuditLog {
-        return new AuditLog(r.ID, r.USER_ID ?? null, r.ACTION, r.ENTITY, r.ENTITY_ID, r.META, r.IP_ADDRESS, new Date(r.CREATED_AT)
-        );
+        return new AuditLog(r.ID, r.USER_ID ?? null, r.ACTION, r.ENTITY, r.ENTITY_ID, r.META, r.IP_ADDRESS);
     }
 
     async findAll(page: number, limit: number): Promise<Result<PaginatedListDto<AuditLog>, "DB_ERROR">> {
@@ -45,9 +44,9 @@ export class AuditRepository implements IAuditRepository {
         }      
 
         try {
-            const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO audits (USER_ID, ACTION, ENTITY, ENTITY_ID, META, IP_ADDRESS) VALUES (?, ?, ?, ?, ?, ?)`, [log.userId ?? null, log.action, log.entity, log.entityId, log.meta, log.ipAddress]);
+            const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO audits (USER_ID, ACTION, ENTITY, ENTITY_ID, IP_ADDRESS) VALUES (?, ?, ?, ?, ?)`, [log.userId ?? null, log.action, log.entity, log.entityId, log.ipAddress]);
             if (result.insertId === 0) return { success: false, error: "DB_ERROR" };
-            return { success: true, value: new AuditLog(result.insertId, log.userId, log.action, log.entity, log.entityId, log.meta, log.ipAddress) }
+            return { success: true, value: new AuditLog(result.insertId, log.userId, log.action, log.entity, log.entityId, log.ipAddress) }
         } catch(err) {
             this.logger.error("AuditRepository", "create failed", err);
             return { success: false, error: "DB_ERROR" };

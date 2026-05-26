@@ -17,7 +17,7 @@ export class HealthService implements IHealthService {
         await this.db.runHealthCheck();
     }
 
-    async failover(slaveIndex: number): Promise<void> {
-        await this.db.promoteSlaveToMaster(slaveIndex);
+    async failover(slaveIndex: number): Promise<boolean> {
+        return await this.db.promoteSlaveToMaster(slaveIndex);
     }
 }

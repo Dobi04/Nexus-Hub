@@ -186,9 +186,12 @@ export class DbManager {
     this.healthTimer = setInterval(async () => { await this.runHealthCheck(); }, interval);
   }
 
-  public async promoteSlaveToMaster(slaveIndex: number): Promise<void> {
+  public async promoteSlaveToMaster(slaveIndex: number): Promise<boolean> {
     const newMasterCandidate = this.slaves[slaveIndex];
-    if(!newMasterCandidate) { this.logger.error("FAILOVER", `Cannot promote slave at index ${slaveIndex} - Not found`); return; }
+    if(!newMasterCandidate) { 
+      this.logger.error("FAILOVER", `Cannot promote slave at index ${slaveIndex} - Not found`); 
+      return false; 
+    }
     
     this.isPromoting = true;
     this.logger.warn("FAILOVER", `Starting promotion of ${newMasterCandidate.name} to Master...`);
@@ -197,8 +200,8 @@ export class DbManager {
       const rootConn = await mysql.createConnection({
         host: newMasterCandidate.node.host,
         port: newMasterCandidate.node.port,
-        user: process.env.DB_SLAVE1_USER ?? "root",
-        password: process.env.DB_SLAVE1_PASSWORD ?? "root1234",
+        user: process.env.DB_MASTER_USER ?? "root",
+        password: process.env.DB_MASTER_PASSWORD ?? "root1234",
       });
       await rootConn.query("SET GLOBAL read_only = 0");
       await rootConn.end();
@@ -207,8 +210,10 @@ export class DbManager {
       this.slaves.splice(slaveIndex, 1);
       
       this.logger.info("FAILOVER", `Successfully promoted ${newMasterCandidate.name} to Master.`);
+      return true; 
     } catch (err) {
       this.logger.error("FAILOVER", "Critical error during promotion!", err);
+      return false; 
     } finally { this.isPromoting = false; }
   }
 

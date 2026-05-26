@@ -11,19 +11,16 @@ export class ProjectTagRepository implements IProjectTagRepository {
         private readonly logger: ILoggerService,
     ) {}
 
-    async findByProjectId(projectId: number): Promise<ProjectTag[]> {
+    async findByProjectId(projectId: number): Promise<Result<ProjectTag[], "DB_ERROR">> {
       const res = await this.db.getReadConnection();
-      if (!res.success) return [];
+      if (!res.success) return { success: false, error: "DB_ERROR" };
       try {
-        // ovo smo kometarisali sa Petrom valjda moze jedan join ovde, 
-        // ako stvarno hoces dodaj funkciju da se tagovi dobijaju po indeksu pa u servisu kad dobijes sve indekse idi foreach i pridruzi i imena onda 
-        // ali mislim da je ovako dobro
         const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT TAG_ID, NAME FROM project_tags inner join tags on tags.id = project_tags.tag_id WHERE PROJECT_ID = ? ORDER BY TAG_ID DESC`, [projectId]);
-        if(rows.length < 0) return [];
-        return rows.map((r) => new ProjectTag(projectId, r.TAG_ID, r.NAME, r.ADDED_AT));
+        if(rows.length < 0) return { success: false, error: "DB_ERROR" };
+        return { success:true, value: rows.map((r) => new ProjectTag(projectId, r.TAG_ID, r.NAME, r.ADDED_AT))};
       } catch (err) {
         this.logger.error("ProjectTagRepository", "findByTeamId failed", err);
-        return [];
+        return { success: false, error: "DB_ERROR" };
       } finally { res.conn.release(); }
     }
 
