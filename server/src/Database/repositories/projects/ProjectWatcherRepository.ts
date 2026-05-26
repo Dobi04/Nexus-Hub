@@ -11,15 +11,15 @@ export class ProjectWatcherRepository implements IProjectWatcherRepository {
         private readonly logger: ILoggerService,
       ) {}
 
-    async findByProjectId(projectId: number): Promise<ProjectWatcher[]> {
+    async findByProjectId(projectId: number): Promise<Result<ProjectWatcher[], "DB_ERROR">> {
       const res = await this.db.getReadConnection();
-      if (!res.success) return [];
+      if (!res.success) return { success: false, error: "DB_ERROR" };
       try {
         const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM project_watchers WHERE PROJECT_ID = ? ORDER BY id DESC`, [projectId]);
-        return rows.map((r) => new ProjectWatcher(projectId, r.USER_ID, r.WATCHING_SINCE));
+        return { success: true, value: rows.map((r) => new ProjectWatcher(projectId, r.USER_ID, r.WATCHING_SINCE))};
       } catch (err) {
         this.logger.error("ProjectWatcherRepository", "findById failed", err);
-        return [];
+        return { success: false, error: "DB_ERROR" };
       } finally { res.conn.release(); }
     }
 

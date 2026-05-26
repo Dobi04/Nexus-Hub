@@ -9,13 +9,14 @@ import { TeamMemberDto } from '../../Domain/DTOs/teams/TeamMemberDto';
 import { TeamMember } from "../../Domain/models/TeamMember";
 import { IUserRepository } from "../../Domain/repositories/users/IUserRepository";
 import { Result } from '../../Domain/types/Result';
+import { IAuditService } from "../../Domain/services/audits/IAuditService";
 
 export class TeamService implements ITeamService {
     public constructor(
         private readonly teamRepo : ITeamRepository,
         private readonly teamMemberRepo: ITeamMemberRepository,
-        private readonly userRepo: IUserRepository
-        //private readonly audits : IAuditService TO-DO
+        private readonly userRepo: IUserRepository,
+        private readonly auditService : IAuditService
     ){}
 
     private toDto(t: Team): TeamDto {
@@ -34,21 +35,25 @@ export class TeamService implements ITeamService {
 
     async getAll(): Promise<Result<TeamDto[], "DB_ERROR">> {
         const teams = await this.teamRepo.findAll();
-        if(!teams.success) return { success: teams.success, error: teams.error }
+        if(!teams.success) return teams;
+
         return { success: teams.success, value: teams.value.map((t) => this.toDto(t))}
     }
 
     async getById(id: number): Promise<Result<[TeamDto, TeamMemberDto[]], "DB_ERROR">> {
         const team = await this.teamRepo.findById(id);
-        if(!team.success) return {success: team.success, error: team.error};
+        if(!team.success) return team;
+
         const members = await this.teamMemberRepo.findByTeamId(id);
-        if(!members.success) return {success: members.success, error: members.error};
+        if(!members.success) return members;
+
         return { success: true, value: [this.toDto(team.value), members.value.map((m) => this.toMemberDto(m))]};
     }
 
     async getByUserId(userId: number): Promise<Result<TeamDto[], "DB_ERROR">>{
         const teams = await this.teamRepo.findByUserId(userId);
-        if(!teams.success) return { success: teams.success, error: teams.error }
+        if(!teams.success) return teams;
+
         return { success: teams.success, value: teams.value.map((t) => this.toDto(t))}
     }
 
@@ -70,8 +75,16 @@ export class TeamService implements ITeamService {
 
         const ok = await this.teamMemberRepo.addMember(new TeamMember(team.id, userId, TeamMemberRole.OWNER, user.username, user.email, new Date()));
         if(team.id === 0) return { success: false, error: "NOT_FOUND" };
-        if(!ok) return { success: false, error: "MEMBER_ERROR" };
+        if(!ok.success) return { success: false, error: "MEMBER_ERROR" };
 
+        await this.auditService.log({
+            userId: null,
+            action: "PROJECT_WATCHER_ADD",
+            entity: ok.value.username,
+            entityId: ok.value.teamId,
+            ipAddress:  "",
+        });
+        
         const teamDto = new TeamDto(team.id, dto.name, dto.description, dto.image, new Date());
         return { success: true, value: teamDto };
     }
@@ -93,12 +106,35 @@ export class TeamService implements ITeamService {
         if(!exists.success) return { success: false, error: "NOT_FOUND"};
 
         const result = await this.teamRepo.update(teamId, {name: dto.name, description: dto.description, image: imageBuffer});
+
+        if(result.success) {
+            await this.auditService.log({
+                userId: null,
+                action: "PROJECT_WATCHER_ADD",
+                entity: dto.name,
+                entityId: teamId,
+                ipAddress:  "",
+            });
+        }
+
         return result;
     }
 
     async delete(id: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOT_FOUND">> {
         const exists = await this.teamRepo.findById(id);
         if(!exists.success) return { success: false, error: "NOT_FOUND"};
-        return this.teamRepo.delete(id);
+        
+        const result = await this.teamRepo.delete(id);
+        if(result.success) {
+            await this.auditService.log({
+                userId: null,
+                action: "PROJECT_WATCHER_ADD",
+                entity: exists.value.name,
+                entityId: id,
+                ipAddress:  "",
+            });
+        }
+
+        return result;
     }
 }

@@ -34,7 +34,11 @@ export class HealthController {
                 return;
             }
             
-            await this.healthService.failover(slaveIndex);
+            const result = await this.healthService.failover(slaveIndex);
+            if(!result) {
+                res.status(400).json({ success: false, message: "Promoting slave to master failed" });
+                return
+            }
             res.status(200).json({ success: true, message: `Slave ${slaveIndex} promoted to master` });
         } catch (err) {
             console.error("Failover error: ", err);

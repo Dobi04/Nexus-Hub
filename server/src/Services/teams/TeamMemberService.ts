@@ -6,12 +6,13 @@ import { TeamMember } from "../../Domain/models/TeamMember";
 import { IUserRepository } from "../../Domain/repositories/users/IUserRepository";
 import { TeamMemberDto } from "../../Domain/DTOs/teams/TeamMemberDto";
 import { Result } from "../../Domain/types/Result";
+import { IAuditService } from "../../Domain/services/audits/IAuditService";
 
 export class TeamMemberService implements ITeamMemberService {
     public constructor(
         private readonly teamMemberRepo: ITeamMemberRepository,
-        private readonly userRepo: IUserRepository
-       //private readonly audits : IAuditService TO-DO
+        private readonly userRepo: IUserRepository,
+        private readonly auditService : IAuditService
     ){}
 
     async addTeamMember(dto: CreateTeamMemberDto, currentUserId: number): Promise<Result<TeamMemberDto, "FAILOVER" | "DB_ERROR" | "FORBIDDEN" | "NOT_FOUND" | "ALREADY_MEMBER">> {
@@ -29,6 +30,16 @@ export class TeamMemberService implements ITeamMemberService {
 
         const member = new TeamMember(dto.teamId, user.id, TeamMemberRole.MEMBER, user.username, user.email);
         const result = await this.teamMemberRepo.addMember(member);
+        
+        if(result.success) {
+            await this.auditService.log({
+                userId: null,
+                action: "PROJECT_WATCHER_ADD",
+                entity: result.value.username,
+                entityId: result.value.teamId,
+                ipAddress:  "",
+            })
+        }
 
         return result;
     }
@@ -49,7 +60,20 @@ export class TeamMemberService implements ITeamMemberService {
             if (targetMember.role === TeamMemberRole.OWNER) return { success: true, value: true };
             return await this.teamMemberRepo.transferOwnership(teamId, userId, currentUserId);
         }
-        return await this.teamMemberRepo.updateMemberRole(memberRole, teamId, userId);
+
+        const result = await this.teamMemberRepo.updateMemberRole(memberRole, teamId, userId);
+
+        if(result.success) {
+            await this.auditService.log({
+                userId: null,
+                action: "PROJECT_WATCHER_ADD",
+                entity: targetMember.username,
+                entityId: targetMember.teamId,
+                ipAddress:  "",
+            })
+        }
+
+        return result;
     }
 
     async deleteMember(teamId: number, userId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOT_A_MEMBER" | "FORBIDDEN">> {
@@ -60,6 +84,18 @@ export class TeamMemberService implements ITeamMemberService {
         if(!isMember) return { success: false, error: "NOT_A_MEMBER"};
         if(isMember.role === TeamMemberRole.OWNER) return { success: false, error: "FORBIDDEN"};
 
-        return await this.teamMemberRepo.deleteMember(userId, teamId);
+        const result = await this.teamMemberRepo.deleteMember(userId, teamId);
+
+        if(result.success) {
+            await this.auditService.log({
+                userId: null,
+                action: "PROJECT_WATCHER_ADD",
+                entity: isMember.username,
+                entityId: isMember.teamId,
+                ipAddress:  "",
+            })
+        }
+
+        return result;
     }
 }

@@ -17,7 +17,11 @@ export class TagController {
     private async getAllTags(req: Request, res: Response): Promise<void> {
       try {
         const tags = await this.tagService.getAll();
-        res.status(200).json({ success: true, data: tags.values });
+        if(tags.success) {
+          res.status(400).json({ success: false, message: "Failed to get all tags" });
+          return;
+        }
+        res.status(200).json({ success: true, data: tags });
       } catch (err) {
         console.error("Get all tags error: ", err);
         res.status(500).json({ success: false, message: "Internal server error" });
