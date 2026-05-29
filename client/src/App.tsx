@@ -11,7 +11,7 @@ import AdminDashboard from "./pages/admin/AdminDashboard";
 import UsersPage      from "./pages/admin/UsersPage";
 import TeamDetailPage from "./pages/user/TeamDetailPage";
 import ProjectDetailPage from "./pages/user/ProjectDetailPage";
-import { AdminTeamsPage } from "./pages/admin/AdminTeamsPage";
+import AdminTeamsPage from "./pages/admin/AdminTeamsPage";
 
 export default function App() {
   return (
