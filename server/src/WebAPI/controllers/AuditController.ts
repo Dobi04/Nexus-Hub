@@ -15,7 +15,7 @@ export class AuditController {
         try {
             const limit = req.query.limit ? parseInt(req.query.limit as string) : 100;
             const offset = req.query.offset ? parseInt(req.query.offset as string) : 0;
-            const logs = await this.auditService.getAllLogs(limit, offset);
+            const logs = await this.auditService.getAllLogs(offset, limit);
             if(!logs.success) {
                 res.status(400).json({ success: false, message: "Failed to get all logs" });
                 return;

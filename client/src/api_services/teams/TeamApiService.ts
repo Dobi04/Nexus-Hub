@@ -104,5 +104,5 @@ export const teamApi: ITeamApiService = {
     } catch (e) {
       return err(e,"Failed to load teams and their members ");
     }
-  }
+  },
 };

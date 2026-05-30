@@ -23,7 +23,7 @@ export class AuditRepository implements IAuditRepository {
         const offset = Math.max(0, Math.floor((page - 1)* limit));
         const lim = Math.max(1, Math.floor(limit));
         try {
-            const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM audits ORDER BY CREATED_AT DECS LIMIT ? OFFSET ?`, [lim, offset]);
+            const [rows] = await res.conn.execute<RowDataPacket[]>( `SELECT * FROM audits ORDER BY CREATED_AT DESC LIMIT ${lim} OFFSET ${offset}`);
             const logs: AuditLog[] = rows.map((r) => this.map(r));
             const [cnt] = await res.conn.execute<RowDataPacket[]>(`SELECT COUNT(*) as total FROM audits`);
             return { success:true , value: new PaginatedListDto(logs, cnt[0]?.total ?? 0, page, limit) };

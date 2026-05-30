@@ -12,6 +12,9 @@ const adminNav = [
   { to: "/admin",       label: "Dashboard", icon: "⬡" },
   { to: "/admin/users", label: "Users",     icon: "👤︎" },
   { to: "/admin/teams", label: "Teams",     icon: "Ⓣ" },
+  { to: "/admin/health", label: "Health",   icon: "✚" },
+  { to: "/admin/tags", label: "Tags",       icon: "🏷︎" },
+  { to: "/admin/audit", label: "Audit Log", icon: "🗎︎" },
   // add more admin routes here
 ];
 

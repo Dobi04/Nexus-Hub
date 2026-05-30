@@ -1,10 +1,34 @@
-import { PageHeader, StatCard } from "../../components/ui/UI";
+import { useEffect, useState } from "react";
+import { auditApi } from "../../api_services/audit/AuditApiService";
+import { ErrorBox, PageHeader, Spinner, StatCard } from "../../components/ui/UI";
+import { useNavigate } from "react-router-dom";
+import type { AuditLogDto } from "../../models/audit/AuditLogType";
 
 // TODO: Replace with your domain-specific admin dashboard content
 export default function AdminDashboard() {
+  const navigate = useNavigate();
+  const [auditLogs, setAuditLogs] = useState<AuditLogDto[]>([]);
+      const [Loading, setLoading] = useState(true);
+      const [error, setError] = useState("");
+  
+      useEffect(() => {
+          auditApi.getAuditLog()
+              .then(res => {
+                  if (!res.success || !res.data) { setError(res.message); return; }
+                  setAuditLogs(res.data.items ?? []);
+              })
+              .catch((e) => {
+                  console.log(e);
+                  setError("Failed to load audit logs");
+              })
+              .finally(() => setLoading(false));
+      }, []);
   return (
     <div>
       <PageHeader eyebrow="Admin" title="Dashboard" />
+      {Loading && <div className="flex justify-center items-center"><Spinner size={24} /></div>}
+      {error && <ErrorBox message={error} />}
+      {!Loading && !error && auditLogs.length === 0 && <p className="text-sm text-white/25">No audit logs found.</p>}
 
       {/* Stat Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
@@ -59,50 +83,40 @@ export default function AdminDashboard() {
         </div>
       </div>
 
+
+      {/*Here will onlu be last 5-10 actions, with pagination to see more.*/}
       {/* Recent Activity */}
       {/* emerald-400/70 = CREATE akcije
           red-400/70 = DELETE akcije
           yellow-400/70 = UPDATE akcije
           sky-400/70 = ADD akcije 
       */}
-      <div className="rounded-2xl border border-white/8 bg-white/2 p-6">
-        <p className="text-md text-white/25 font-mono uppercase tracking-widest mb-4">Recent Activity</p>
-         <div className="flex flex-col gap-2">
+      <div className="rounded-2xl border border-white/8 bg-white/2 p-6 hover:border-white/10 transition-colors">
+                <p className="text-md text-white/25 font-mono uppercase tracking-widest mb-4" onClick={() => navigate('/admin/audit-logs')}>Recent Activity</p>
+                <div className="flex flex-col gap-2">
 
-          <div className="flex items-center gap-4 px-4 py-3 rounded-xl bg-white/2 border border-white/5">
-            <span className="text-white/20 text-xs font-mono w-32 shrink-0">2024-05-21 10:30</span>
-            <span className="text-emerald-400/70 text-xs font-mono w-28 shrink-0">CREATE_TEAM</span>
-            <span className="text-white/40 text-xs w-20 shrink-0">teams</span>
-            <span className="text-white/20 text-xs font-mono">#5</span>
-            <span className="text-white/25 text-xs ml-auto">aleksa</span>
-          </div>
+                    {auditLogs.slice(0, 5).map((log) => (
+                        <div key={log.id} className="flex items-center gap-4 px-4 py-3 rounded-xl bg-white/2 border border-white/5 hover:border-white/10 transition-colors" >
+                            <span className="text-white/20 text-xs font-mono w-45 shrink-0">
+                            {new Date(log.createdAt).toLocaleString()}
+                            </span>
+                            <span className={`text-xs font-mono w-36 shrink-0 ${
+                            log.action.includes("CREATE") ? "text-emerald-400/70" :
+                            log.action.includes("DELETE") ? "text-red-400/70" :
+                            log.action.includes("UPDATE") ? "text-yellow-400/70" :
+                            log.action.includes("ADD")    ? "text-sky-400/70" :
+                            "text-white/40"
+                            }`}>
+                            {log.action}
+                            </span>
+                            <span className="text-white/40 text-xs w-20 shrink-0">{log.entity}</span>
+                            <span className="text-white/20 text-xs font-mono">#{log.entityId}</span>
+                            <span className="text-white/25 text-xs ml-auto">{log.userId === 0 ? "System" : log.userId}</span>
+                        </div>
+                    ))}
 
-          <div className="flex items-center gap-4 px-4 py-3 rounded-xl bg-white/2 border border-white/5">
-            <span className="text-white/20 text-xs font-mono w-32 shrink-0">2024-05-21 11:00</span>
-            <span className="text-red-400/70 text-xs font-mono w-28 shrink-0">DELETE_MEMBER</span>
-            <span className="text-white/40 text-xs w-20 shrink-0">teams</span>
-            <span className="text-white/20 text-xs font-mono">#5</span>
-            <span className="text-white/25 text-xs ml-auto">jovana</span>
-          </div>
-
-          <div className="flex items-center gap-4 px-4 py-3 rounded-xl bg-white/2 border border-white/5">
-            <span className="text-white/20 text-xs font-mono w-32 shrink-0">2024-05-21 12:15</span>
-            <span className="text-yellow-400/70 text-xs font-mono w-28 shrink-0">UPDATE_STATUS</span>
-            <span className="text-white/40 text-xs w-20 shrink-0">tasks</span>
-            <span className="text-white/20 text-xs font-mono">#12</span>
-            <span className="text-white/25 text-xs ml-auto">marko</span>
-          </div>
-
-          <div className="flex items-center gap-4 px-4 py-3 rounded-xl bg-white/2 border border-white/5">
-            <span className="text-white/20 text-xs font-mono w-32 shrink-0">2024-05-21 13:00</span>
-            <span className="text-sky-400/70 text-xs font-mono w-28 shrink-0">ADD_MEMBER</span>
-            <span className="text-white/40 text-xs w-20 shrink-0">teams</span>
-            <span className="text-white/20 text-xs font-mono">#5</span>
-            <span className="text-white/25 text-xs ml-auto">aleksa</span>
-          </div>
-
-        </div>  
-      </div>
+                </div>  
+            </div>
     </div>
   );
 }
