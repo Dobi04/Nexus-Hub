@@ -33,11 +33,11 @@ export class TeamController {
     private async getUserTeams(req: Request, res: Response): Promise<void> {
         try {
           const teams = await this.teamService.getByUserId(req.user!.id);
-          if(!teams.success) {
+          if(teams.isErr) {
             res.status(400).json({ success: false, message: "Failed to get users' teams" });
             return;
           }
-          res.status(200).json({ success: true, data: teams.value });
+          res.status(200).json({ success: true, data: teams.getValue()! });
         } catch (err) {
           console.error("Get user teams error: ", err);
           res.status(500).json({ success: false, message: "Internal server error" });
@@ -47,11 +47,11 @@ export class TeamController {
     private async getAllTeams(req: Request, res: Response): Promise<void> {
       try {
         const teams = await this.teamService.getAll();
-        if(!teams.success) {
+        if(teams.isErr) {
           res.status(400).json({ success: false, message: "Failed to get all teams" });
           return;
         }
-        res.status(200).json({ success: true, data: teams.value});
+        res.status(200).json({ success: true, data: teams.getValue()! });
       } catch (err) {
         console.error("Get all teams error: ", err);
         res.status(500).json({ success: false, message: "Internal server error" });
@@ -67,15 +67,15 @@ export class TeamController {
         }
 
         const result = await this.teamService.create(dto, req.user!.id);
-        if(!result.success) {
-          switch (result.error) {
+        if(result.isErr) {
+          switch (result.getError()!.message) {
             case "FAILOVER":
               res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
               return;
             case "DB_ERROR":
               res.status(400).json({ success: false, message: "Team creation failed" });
               return;
-            case "MEMBER_ERROR":
+            case "ADD_MEMBER_DATABASE_ERROR":
               res.status(400).json({ success: false, message: "Failed to add owner" });
               return;
             default:
@@ -84,7 +84,7 @@ export class TeamController {
           }
         }
 
-        res.status(201).json({ success: true, data: result.value });
+        res.status(201).json({ success: true, data: result.getValue()! });
       } catch (err) {
         console.error("Create team error: ", err);
         res.status(500).json({ success: false, message: "Internal server error" });
@@ -97,12 +97,12 @@ export class TeamController {
         if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return;}
 
         const result = await this.teamService.getById(id);
-        if(!result.success) { 
+        if(result.isErr) { 
           res.status(404).json({success: false, message: "Team not found"}); 
           return;
         }
 
-        res.status(200).json({success: true, data: result.value});
+        res.status(200).json({success: true, data: result.getValue()! });
       } catch (err) {
         console.error("Get team by id error: ", err);
         res.status(500).json({ success: false, message: "Internal server error" });
@@ -116,8 +116,8 @@ export class TeamController {
 
         const dto: CreateTeamDto = req.body;
         const ok = await this.teamService.update(id, dto, req.user!.id);
-        if(!ok.success) {
-          switch(ok.error) {
+        if(ok.isErr) {
+          switch(ok.getError()!.message) {
             case "FAILOVER":
               res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
               return;
@@ -152,8 +152,8 @@ export class TeamController {
         if(isNaN(id)) { res.status(400).json({success: false, message: "Invalid ID"}); return; }
 
         const ok = await this.teamService.delete(id);
-        if(!ok.success){
-          switch (ok.error) {
+        if(ok.isErr){
+          switch (ok.getError()!.message) {
             case "DB_ERROR":
               res.status(400).json({ success: false, message: "Team deletion failed" });
               return;
@@ -187,8 +187,8 @@ export class TeamController {
         
         const result = await this.teamMemberService.addTeamMember(dto, req.user!.id);
         
-        if(!result.success) { 
-          switch (result.error){
+        if(result.isErr) { 
+          switch (result.getError()!.message){
             case "FAILOVER":
               res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
               return;
@@ -201,7 +201,7 @@ export class TeamController {
             case "NOT_FOUND":
               res.status(404).json({ success: false, message: "User not found" });
               return;
-            case "ALREADY_MEMBER":
+            case "DUPLICATE":
               res.status(409).json({ success: false, message: "User is already a member of this team" });
               return;
             default:
@@ -209,7 +209,7 @@ export class TeamController {
               return;
           }
         }
-        res.status(201).json({ success: true, message:"Added team member", data: result.value });
+        res.status(201).json({ success: true, message:"Added team member", data: result.getValue()! });
       } catch (err) {
         console.error("Add team member error: ", err);
         res.status(500).json({ success: false, message: "Internal server error" });
@@ -226,8 +226,8 @@ export class TeamController {
         if(!Object.values(TeamMemberRole).includes(role)) { res.status(400).json({ success: false, message:"Invalid role"}); }
 
         const ok = await this.teamMemberService.updateMemberRole(role, id, userId, req.user!.id);
-        if(!ok.success) { 
-          switch(ok.error){
+        if(ok.isErr) { 
+          switch(ok.getError()!.message){
             case "FAILOVER":
               res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
               return;
@@ -260,8 +260,8 @@ export class TeamController {
         if(isNaN(id) || isNaN(userId)) { res.status(400).json({ success: false, message: "Invalid ID" }); return;}
 
         const ok = await this.teamMemberService.deleteMember(id, userId);
-        if(!ok.success) { 
-          switch (ok.error) {
+        if(ok.isErr) { 
+          switch (ok.getError()!.message) {
             case "FAILOVER":
               res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
               return;
