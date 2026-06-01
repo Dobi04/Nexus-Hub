@@ -1,46 +1,63 @@
 import { PageHeader } from '../../components/ui/UI';
 import { useState, useEffect } from "react";
-import { IconPicker } from '../../components/teams/IconPicker';
+import { IconPicker } from '../icon/IconPicker';
 import type { TeamDto } from '../../models/team/TeamType';
-import type { MemberDto } from '../../models/member/MemberType';
+import type { MemberDto } from '../../models/user/MemberType'; 
 import { useAuth } from '../../hooks/auth/useAuthHook';
+import { UpdateTeamModal } from './UpdateTeamModal';
 
 type DevTeamProps = {
   team: TeamDto;
   members: MemberDto[];
   onDeleteMember: (memberid: number, leave: boolean) => void;
   onTransferOwnership: (memberid: number) => void;
+  onUpdate: (updated: TeamDto) => void;
 };
 
-export function DevTeam({ team, members, onDeleteMember, onTransferOwnership }: DevTeamProps) {
+export function DevTeam({ team, members, onDeleteMember, onTransferOwnership, onUpdate }: DevTeamProps) {
     const [showIconPicker, setShowIconPicker] = useState(false);
     const [icon, setIcon] = useState("☕︎");
     const { user } = useAuth();
+    const [showTeamUpdate, setShowFormTeamUpdate] = useState(false);
     const teamOwner = members.some(m => m.userId === user?.id && m.role === "OWNER");
 
     useEffect (()=>{
     },[]);
 
+    const handleTeamUpdateClose = async (update: TeamDto) => {
+            if (update.id !== -1) {
+                onUpdate(update);
+            } 
+        };  
+
   return (
     <div className="rounded-2xl border border-white/8 bg-white/2 p-6">
-        <div className="flex items-center gap-3">
-            <div onClick={() => setShowIconPicker(true)} className="w-13 h-13 rounded-xl bg-white/6 border border-white/10 flex items-center justify-center">
-                <span className="text-white/60 text-3xl font-bold" style={ {color: "#8B8FE8"} }>{icon}</span>
+        <div onClick={()=>{setShowFormTeamUpdate(true)}}>
+            <div className="flex items-center gap-3">
+                <div onClick={(e) => { e.stopPropagation();
+                                    setShowIconPicker(true);}} 
+                                    className="w-13 h-13 rounded-xl bg-white/6 border border-white/10 flex items-center justify-center">
+                    <span className="text-white/60 text-3xl font-bold" style={ {color: "#8B8FE8"} }>{icon}</span>
+                </div>
+                {showIconPicker && (
+                <IconPicker
+                    current={icon}
+                    onSelect={setIcon}
+                    onClose={() => setShowIconPicker(false)}
+                />
+                )}
+                    <PageHeader title={team?.name} eyebrow={`Team ID: ${team?.id}`}/>
             </div>
-            {showIconPicker && (
-            <IconPicker
-                current={icon}
-                onSelect={setIcon}
-                onClose={() => setShowIconPicker(false)}
-            />
-            )}
-                <PageHeader title={team?.name} eyebrow={`Team ID: ${team?.id}`}/>
-        </div>
 
-        <div>
-            <p className="text-white/70 text-sm font-medium">Team Description:</p>
-            <p className="text-white/30 text-xs">{team?.description}</p>
+            <div>
+                <p className="text-white/70 text-sm font-medium">Team Description:</p>
+                <p className="text-white/30 text-xs">{team?.description}</p>
+            </div>
         </div>
+        
+        {showTeamUpdate && (
+            <UpdateTeamModal team = {team} onClose = {(update: TeamDto)=>{handleTeamUpdateClose(update); setShowFormTeamUpdate(false)}}/>
+        )}
 
         <div className={'${members.length > 4 ? "h-48" : "h-auto"} mt-5 mb-2'} style={{overflowY: "auto"}} >
             { 

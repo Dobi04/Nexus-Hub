@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { createProjectDto, type ProjectDto } from "../../models/project/ProjectType";
 import { projectApi } from "../../api_services/projects/ProjectApiService";
 import { ProjectStatus } from "../../models/project/ProjectStatus";
@@ -16,10 +16,6 @@ export function UpdateProjectModal({ onClose, project}: UpdateProjectProps) {
   const [ status, setStatus ] = useState(project.status);
   const [ deadline, setDeadline ] = useState(new Date(project.deadline).toISOString().split("T")[0]);
   const [ endError, setError ] = useState("");
-
-  useEffect(()=>{
-    console.log(deadline);
-  },[]);
 
   const handleAddProject = async () => {
     setError("");

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { IconPicker } from "../teams/IconPicker";
+import { IconPicker } from "../icon/IconPicker";
 import type { ProjectDto } from "../../models/project/ProjectType";
 import { useParams } from "react-router-dom";
 import { projectApi } from "../../api_services/projects/ProjectApiService";
