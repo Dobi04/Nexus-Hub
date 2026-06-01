@@ -19,7 +19,7 @@ export class CommentRepository implements ITaskCommentRepository
     async getByTaskId(taskId: number): Promise<TaskComment[]>
     {
         const res = await this.db.getReadConnection();
-        if (!res) return [];
+        if (!res.success) return [];
 
         try
         {
@@ -37,7 +37,7 @@ export class CommentRepository implements ITaskCommentRepository
     async getById(taskId: number, commentId: number): Promise<TaskComment>
     {
         const res = await this.db.getReadConnection();
-        if (!res) return new TaskComment();
+        if (!res.success) return new TaskComment();
 
         try
         {
@@ -56,7 +56,7 @@ export class CommentRepository implements ITaskCommentRepository
     async create(comment: TaskComment): Promise<TaskComment>
     {
         const res = await this.db.getWriteConnection();
-        if (!res) return new TaskComment();
+        if (!res.success) return new TaskComment();
 
         try 
         {
@@ -74,7 +74,7 @@ export class CommentRepository implements ITaskCommentRepository
     async delete(taskId: number, commentId: number): Promise<boolean>
     {
         const res = await this.db.getWriteConnection();
-        if (!res) return false;
+        if (!res.success) return false;
 
         try 
         {

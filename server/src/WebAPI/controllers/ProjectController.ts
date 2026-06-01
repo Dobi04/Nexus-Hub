@@ -37,7 +37,11 @@ export class ProjectController {
       const teamId = parseInt(req.params.teamId as string);
       if (isNaN(teamId)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
       const result = await this.projectService.getByTeamId(teamId);
-      res.status(200).json({ success: true, data: result });
+      if(!result.success) { 
+          res.status(400).json({success: false, message: "Failed to get projects by team id"}); 
+          return;
+      }
+      res.status(200).json({ success: true, data: result.value });
     } catch (err) {
       console.error("Get by team id error: ", err);
       res.status(500).json({ success: false, message: "Internal server error" });
@@ -48,7 +52,6 @@ export class ProjectController {
     try {
       const newProject: CreateProjectDto = req.body;
 
-      //Validacija
       if(newProject.name.trim() === "" || newProject.name.length < 2 || newProject.name.length > 120 ) {
         res.status(400).json({ success: false, message:"Naziv projekta je obavezan"} );
         return;
@@ -158,8 +161,8 @@ export class ProjectController {
       const id = Number(req.params.id);
       if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
       const result = await this.projectService.getById(id);
-      if(result[0].id === 0) { res.status(404).json({success: false, message: "Project not found"}); return; }
-      res.status(200).json({success: true, data: result});
+      if(!result.success) { res.status(404).json({success: false, message: "Project not found"}); return; }
+      res.status(200).json({success: true, data: result.value});
     } catch (err) {
       console.error("Get project details error: ", err);
       res.status(500).json({ success: false, message: "Internal server error" });
@@ -190,7 +193,7 @@ export class ProjectController {
             return;
         } 
       }
-      res.status(201).json({ success: true, message: "Project watcher added", data: result });
+      res.status(201).json({ success: true, message: "Project watcher added", data: result.value });
     } catch (err) {
       console.error("Start watching error: ", err);
       res.status(500).json({ success: false, message: "Internal server error" });
@@ -233,7 +236,8 @@ export class ProjectController {
       const id = parseInt(req.params.id as string);
       if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
 
-      const dto: ProjectTagDto = req.body;
+      var dto: ProjectTagDto = req.body;
+      dto.projectId = id;
       const result = await this.projectTagService.addTag(dto);
       
       if(!result.success) { 
@@ -253,7 +257,7 @@ export class ProjectController {
         }
       }
 
-      res.status(201).json({ success: true, message: "Tag added", data: result });
+      res.status(201).json({ success: true, message: "Tag added", data: result.value });
     } catch (err) {
       console.error("Add tag: ", err);
       res.status(500).json({ success: false, message: "Internal server error" });

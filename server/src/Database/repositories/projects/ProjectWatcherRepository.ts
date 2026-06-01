@@ -11,21 +11,21 @@ export class ProjectWatcherRepository implements IProjectWatcherRepository {
         private readonly logger: ILoggerService,
       ) {}
 
-    async findByProjectId(projectId: number): Promise<ProjectWatcher[]> {
+    async findByProjectId(projectId: number): Promise<Result<ProjectWatcher[], "DB_ERROR">> {
       const res = await this.db.getReadConnection();
-      if (!res) return [];
+      if (!res.success) return { success: false, error: "DB_ERROR" };
       try {
-        const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM project_watchers WHERE PROJECT_ID = ? ORDER BY id DESC`, [projectId]);
-        return rows.map((r) => new ProjectWatcher(projectId, r.USER_ID, r.WATCHING_SINCE));
+        const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM project_watchers WHERE PROJECT_ID = ? ORDER BY PROJECT_ID DESC`, [projectId]);
+        return { success: true, value: rows.map((r) => new ProjectWatcher(projectId, r.USER_ID, r.WATCHING_SINCE))};
       } catch (err) {
         this.logger.error("ProjectWatcherRepository", "findById failed", err);
-        return [];
+        return { success: false, error: "DB_ERROR" };
       } finally { res.conn.release(); }
     }
 
     async addWatcher(projectW: ProjectWatcher): Promise<Result<ProjectWatcher, "FAILOVER" | "DB_ERROR">> {
         const res = await this.db.getWriteConnection();
-        if (!res) {
+        if (!res.success) {
           if(this.db.isSystemPromoting()) {
             return { success: false, error: "FAILOVER" };
           }
@@ -44,7 +44,7 @@ export class ProjectWatcherRepository implements IProjectWatcherRepository {
 
     async removeWatcher(projectW: ProjectWatcher): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">> {
         const res = await this.db.getWriteConnection();
-        if (!res) {
+        if (!res.success) {
           if(this.db.isSystemPromoting()) {
             return { success: false, error: "FAILOVER" };
           }

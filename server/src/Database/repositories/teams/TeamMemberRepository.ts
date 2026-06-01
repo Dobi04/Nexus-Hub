@@ -17,23 +17,23 @@ export class TeamMemberRepository implements ITeamMemberRepository {
       return new TeamMember(r.TEAM_ID, r.USER_ID, r.ROLE as TeamMemberRole, r.USERNAME, r.EMAIL, new Date(r.JOINED_AT));
     }
 
-    async findByTeamId(teamId: number): Promise<TeamMember[]>{
+    async findByTeamId(teamId: number): Promise<Result<TeamMember[], "DB_ERROR">>{
       const res = await this.db.getReadConnection();
-      if(!res) return [];
+      if(!res.success) return {success: false, error: "DB_ERROR"};
 
       try {
           const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM team_members WHERE TEAM_ID = ?`, [teamId]);
           const members: TeamMember[] = rows.map((r) => this.map(r));
-          return members;
+          return { success: true,  value: members };
       } catch (err) {
           this.logger.error("TeamMemberRepository", "findByTeamId failed", err);
-          return [];
+          return {success: false, error: "DB_ERROR"};
       } finally { res.conn.release(); }
     }
 
     async addMember(member: TeamMember): Promise<Result<TeamMember, "FAILOVER" | "DB_ERROR">> {
       const res = await this.db.getWriteConnection();
-      if (!res) {
+      if (!res.success) {
           if(this.db.isSystemPromoting()) {
               return { success: false, error: "FAILOVER" }
           }
@@ -53,7 +53,7 @@ export class TeamMemberRepository implements ITeamMemberRepository {
 
     async updateMemberRole(memberRole: TeamMemberRole, userId: number, teamId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">> {
       const res = await this.db.getWriteConnection();
-      if (!res) {
+      if (!res.success) {
           if(this.db.isSystemPromoting()) {
               return { success: false, error: "FAILOVER" }
           }
@@ -72,7 +72,7 @@ export class TeamMemberRepository implements ITeamMemberRepository {
 
     async transferOwnership(teamId: number, newOwnerId: number, oldOwnerId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">> {
       const res = await this.db.getWriteConnection();
-      if (!res) {
+      if (!res.success) {
         if (this.db.isSystemPromoting()) return { success: false, error: "FAILOVER" };
         return { success: false, error: "DB_ERROR" };
       }
@@ -90,7 +90,7 @@ export class TeamMemberRepository implements ITeamMemberRepository {
 
     async deleteMember(userId: number, teamId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">> {
       const res = await this.db.getWriteConnection();
-      if (!res) {
+      if (!res.success) {
           if(this.db.isSystemPromoting()) {
               return { success: false, error: "FAILOVER" }
           }

@@ -96,32 +96,32 @@ export class DbManager {
   }
 
   /** All writes (INSERT/UPDATE/DELETE) → Master only */
-  public async getWriteConnection(): Promise<{ conn: PoolConnection; nodeName: string } | null> {
+  public async getWriteConnection(): Promise<{ success: true, conn: PoolConnection; nodeName: string } | {success: false, message: 'MASTER_FAILOVER' | 'MASTER_OFFLINE' | 'CONNECTION_FAILED'}> {
     if (this.isPromoting) {
         this.logger.warn("DB", "Write blocked: Failover in progress");
-        return null;
+        return {success: false, message: 'MASTER_FAILOVER'};
     }
 
     if (this.master.node.status === NodeStatus.OFFLINE) {
       this.logger.error("DB", "Master is OFFLINE — write not possible");
-      return null;
+      return {success: false, message: 'MASTER_OFFLINE'};
     }
     try {
       const conn = await this.master.pool.getConnection();
       this.master.node.successfulWrites++;
-      return { conn, nodeName: this.master.name };
+      return { success: true, conn, nodeName: this.master.name };
     } catch (err) {
       this.master.node.status = NodeStatus.OFFLINE;
       this.master.node.failedWrites++;
       this.logger.error("DB", "Failed to connect to master", err);
       this.triggerAutomaticFailover();
-      return null;
+      return {success: false, message: 'CONNECTION_FAILED'};
     }
   }
 
   /** All reads (SELECT) → Round-Robin slaves, fallback to Master */
   //Ovo se moralo malo promeniti zbog jer se degraded cvorovi nisu uzeli u obzir
-  public async getReadConnection(): Promise<{ conn: PoolConnection; nodeName: string } | null> {
+  public async getReadConnection(): Promise<{ success: true, conn: PoolConnection; nodeName: string } | {success: false, message: 'MASTER_FAILOVER' | 'MASTER_OFFLINE' | 'CONNECTION_FAILED'}> {
     const n = this.slaves.length;
     
     //Prvo se proveravaju samo healthy cvorovi
@@ -135,7 +135,7 @@ export class DbManager {
           const conn = await info.pool.getConnection();
           this.slaveRrIndex = (idx + 1) % n;
           info.node.successfulWrites++;
-          return { conn, nodeName: info.name };
+          return { success: true, conn, nodeName: info.name };
         } catch (err) {
           info.node.status = NodeStatus.OFFLINE;
           info.node.failedWrites++;
@@ -155,7 +155,7 @@ export class DbManager {
           this.slaveRrIndex = (idx + 1) % n;
           info.node.successfulWrites++;
           this.logger.warn("DB", `Using slave ${info.name} as last resort.`);
-          return { conn, nodeName: info.name };
+          return { success: true, conn, nodeName: info.name };
         } catch (err) {
           info.node.status = NodeStatus.OFFLINE;
           info.node.failedWrites++;
@@ -168,16 +168,16 @@ export class DbManager {
     this.logger.warn("DB", "All slaves offline — falling back to master for read");
     if (this.master.node.status === NodeStatus.OFFLINE) {
       this.logger.error("DB", "Master also offline — read not possible");
-      return null;
+      return {success: false, message: 'MASTER_OFFLINE'};
     }
     try {
       const conn = await this.master.pool.getConnection();
       this.master.node.successfulWrites++;
-      return { conn, nodeName: this.master.name };
+      return { success: true, conn, nodeName: this.master.name };
     } catch (err) {
       this.master.node.status = NodeStatus.OFFLINE;
       this.logger.error("DB", "Failed to connect to master for fallback read", err);
-      return null;
+      return {success: false, message: 'CONNECTION_FAILED'};
     }
   }
 
@@ -186,22 +186,34 @@ export class DbManager {
     this.healthTimer = setInterval(async () => { await this.runHealthCheck(); }, interval);
   }
 
-  public async promoteSlaveToMaster(slaveIndex: number): Promise<void> {
+  public async promoteSlaveToMaster(slaveIndex: number): Promise<boolean> {
     const newMasterCandidate = this.slaves[slaveIndex];
-    if(!newMasterCandidate) { this.logger.error("FAILOVER", `Cannot promote slave at index ${slaveIndex} - Not found`); return; }
+    if(!newMasterCandidate) { 
+      this.logger.error("FAILOVER", `Cannot promote slave at index ${slaveIndex} - Not found`); 
+      return false; 
+    }
+    
     this.isPromoting = true;
     this.logger.warn("FAILOVER", `Starting promotion of ${newMasterCandidate.name} to Master...`);
+    
     try {
-      const conn = await newMasterCandidate.pool.getConnection();
-      await conn.query("SET GLOBAL read_only = 0");
-      conn.release();
+      const rootConn = await mysql.createConnection({
+        host: newMasterCandidate.node.host,
+        port: newMasterCandidate.node.port,
+        user: process.env.DB_MASTER_USER ?? "root",
+        password: process.env.DB_MASTER_PASSWORD ?? "root1234",
+      });
+      await rootConn.query("SET GLOBAL read_only = 0");
+      await rootConn.end();
 
       this.master = { name: "master", pool: newMasterCandidate.pool, node: newMasterCandidate.node };
       this.slaves.splice(slaveIndex, 1);
       
       this.logger.info("FAILOVER", `Successfully promoted ${newMasterCandidate.name} to Master.`);
+      return true; 
     } catch (err) {
       this.logger.error("FAILOVER", "Critical error during promotion!", err);
+      return false; 
     } finally { this.isPromoting = false; }
   }
 

@@ -13,11 +13,11 @@ export class HealthController {
         this.router.post("/health/failover", authenticate, authorize(UserRole.ADMIN), this.failover.bind(this));
     }
 
-    private ping(req: Request, res: Response): void {
+    private ping(_req: Request, res: Response): void {
         res.status(200).json({ success: true, message: "Server is running", data: new Date() });
     }
 
-    private dbStatus(req: Request, res: Response): void {
+    private dbStatus(_req: Request, res: Response): void {
         try {
             res.status(200).json({ success: true, data: this.healthService.getDbStatus() });
         } catch (err) {
@@ -34,7 +34,11 @@ export class HealthController {
                 return;
             }
             
-            await this.healthService.failover(slaveIndex);
+            const result = await this.healthService.failover(slaveIndex);
+            if(!result) {
+                res.status(400).json({ success: false, message: "Promoting slave to master failed" });
+                return
+            }
             res.status(200).json({ success: true, message: `Slave ${slaveIndex} promoted to master` });
         } catch (err) {
             console.error("Failover error: ", err);

@@ -7,8 +7,8 @@ import { Result } from "../../types/Result";
 
 
 export interface IProjectService {
-  getById(id: number): Promise<[ProjectDto, TaskDto[], TagDto[], ProjectWatcherDto[]]>;
-  getByTeamId(teamId: number): Promise<ProjectDto[]>;
+  getById(id: number): Promise<Result<[ProjectDto, TaskDto[], TagDto[], ProjectWatcherDto[]], "DB_ERROR" | "NOT_FOUND">>;
+  getByTeamId(teamId: number): Promise<Result<ProjectDto[] | "DB_ERROR">>;
   createProject(dto: CreateProjectDto): Promise<Result<ProjectDto, "FAILOVER" | "DB_ERROR">>;
   update(id: number, fields: Partial<ProjectDto>, userId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOTHING_CHANGED" | "FORBIDDEN" | "NOT_FOUND">>;
   delete(id: number, userId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOTHING_CHANGED" | "FORBIDDEN" | "NOT_FOUND">>;

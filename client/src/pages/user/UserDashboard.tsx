@@ -23,7 +23,7 @@ export default function UserDashboard() {
           }
           setTeamsDetails(res.data);
         })
-        .catch(() => setError("Failed to load users"));
+        .catch(() => setError("Failed to load teams"));
     }, []);
 
   useEffect(() => { pullData(); }, [pullData]);
