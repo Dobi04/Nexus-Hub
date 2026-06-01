@@ -32,7 +32,7 @@ export class ProjectService implements IProjectService {
   async getByTeamId(teamId: number): Promise<Result<ProjectDto[]>>{
     const projects = await this.projectRepo.findByTeamId(teamId);
     if(projects.isErr) 
-      return Result.err(projects.getError() ?? new Error("GET_BY_TEAMID_PROJECTS_ERROR"));
+      return Result.err(projects.getError() ?? new Error("FIND_BY_TEAMID_PROJECT_DATABASE_ERROR"));
 
     return Result.ok(projects.getValue()!.map((p) => this.toDto(p)));
   }
@@ -41,7 +41,7 @@ export class ProjectService implements IProjectService {
     const project = await this.projectRepo.findById(id);
     
     if(project.isErr) 
-      return Result.err(project.getError() ?? new Error("GET_PROJECT_BY_ID_ERROR"));
+      return Result.err(project.getError() ?? new Error("FIND_PROJECT_DATABASE_ERROR"));
 
     const projectValue = project.getValue()!;
     const projectDto = new ProjectDto(project.getValue()!.id, projectValue.teamId, projectValue.name, projectValue.description, projectValue.deadline, projectValue.status, projectValue.priority);
@@ -51,7 +51,7 @@ export class ProjectService implements IProjectService {
     
     const tags = await this.projectTagRepo.findByProjectId(id);
     if(tags.isErr) 
-      return Result.err(tags.getError() ?? new Error("GET_PROJECT_BY_ID_ERROR"));
+      return Result.err(tags.getError() ?? new Error("FIND_TAGS_DATABASE_ERROR"));
 
     const tagDtos = tags.getValue()!.map((t) => new TagDto(t.tagId, t.name));
 
@@ -84,15 +84,15 @@ export class ProjectService implements IProjectService {
   async update(id: number, fields: Partial<ProjectDto>, userId: number): Promise<Result<boolean>> {
     const members = await this.teamMemberRepo.findByTeamId(fields.teamId!);
     if(members.isErr) 
-      return Result.err(members.getError() ?? new Error("UPDATE_PROJECT_ERROR"));
+      return Result.err(members.getError() ?? new Error("FIND_MEMBERS_DATABASE_ERROR"));
 
     const isOwner = members.getValue()!.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
     if(!isOwner) 
-      return Result.err(members.getError() ?? new Error("FORBIDDEN"));
+      return Result.err(new Error("FORBIDDEN"));
 
     const project = await this.projectRepo.findById(id);
     if(project.isErr) 
-      return Result.err(project.getError() ?? new Error("UPDATE_PROJECT_ERROR"));
+      return Result.err(project.getError() ?? new Error("FIND_PROJECT_DATABASE_ERROR"));
 
     const updated = await this.projectRepo.update(id, fields);
     if(updated.isOk) {
@@ -112,16 +112,16 @@ export class ProjectService implements IProjectService {
   async delete(id: number, userId: number): Promise<Result<boolean>> {
     const project = await this.projectRepo.findById(id);
     if(project.isErr) 
-      return Result.err(project.getError() ?? new Error("DELETE_PROJECT_ERROR"));
+      return Result.err(project.getError() ?? new Error("FIND_PROJECT_DATABASE_ERROR"));
     
     const result = await this.teamMemberRepo.findByTeamId(project.getValue()!.teamId!);
     if(result.isErr) 
-      return Result.err(result.getError() ?? new Error("DELETE_PROJECT_ERROR"));
+      return Result.err(result.getError() ?? new Error("FIND_MEMBERS_DATABASE_ERROR"));
     
     const members: TeamMember[] = result.getValue()!;
     const isOwner = members.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
     if(!isOwner) 
-      return Result.err(project.getError() ?? new Error("FORBIDDEN"));
+      return Result.err(new Error("FORBIDDEN"));
 
     const deleted = await this.projectRepo.delete(id);
 
