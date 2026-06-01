@@ -11,54 +11,56 @@ export class ProjectTagRepository implements IProjectTagRepository {
         private readonly logger: ILoggerService,
     ) {}
 
-    async findByProjectId(projectId: number): Promise<Result<ProjectTag[], "DB_ERROR">> {
+    async findByProjectId(projectId: number): Promise<Result<ProjectTag[]>> {
       const res = await this.db.getReadConnection();
-      if (!res.success) return { success: false, error: "DB_ERROR" };
+      if (!res.success) 
+        return Result.err(new Error("DB_ERROR"));
       try {
         const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT TAG_ID, NAME FROM project_tags inner join tags on tags.id = project_tags.tag_id WHERE PROJECT_ID = ? ORDER BY TAG_ID DESC`, [projectId]);
-        if(rows.length < 0) return { success: false, error: "DB_ERROR" };
-        return { success:true, value: rows.map((r) => new ProjectTag(projectId, r.TAG_ID, r.NAME, r.ADDED_AT))};
+        if(rows.length < 0) return Result.err(new Error("DB_ERROR"));
+        return Result.ok(rows.map((r) => new ProjectTag(projectId, r.TAG_ID, r.NAME, r.ADDED_AT)))
       } catch (err) {
         this.logger.error("ProjectTagRepository", "findByTeamId failed", err);
-        return { success: false, error: "DB_ERROR" };
+        return Result.err(new Error("DB_ERROR"));
       } finally { res.conn.release(); }
     }
 
-    async addTag(tag: ProjectTag): Promise<Result<ProjectTag, "FAILOVER" | "DB_ERROR">> {
-        const res = await this.db.getWriteConnection();
-        if (!res.success){
-          if(this.db.isSystemPromoting()) {
-            return { success: false, error: "FAILOVER" };
-          }
-          return { success: false, error: "DB_ERROR" };
+    async addTag(tag: ProjectTag): Promise<Result<ProjectTag>> {
+      const res = await this.db.getWriteConnection();
+      if (!res.success){
+        if(this.db.isSystemPromoting()) {
+          return Result.err(new Error("FAILOVER"));
         }
+        return Result.err(new Error("DB_ERROR"));
+      }
 
-        try {
-          const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO project_tags (PROJECT_ID, TAG_ID) VALUES (?, ?)`, [tag.projectId, tag.tagId]);
-          if(result.affectedRows === 0) return { success: false, error: "DB_ERROR" };
-          return { success: true, value: tag };
-        } catch (err) {
-          this.logger.error("ProjectTagRepository", "addTag failed", err);
-          return { success: false, error: "DB_ERROR" };
-        } finally { res.conn.release(); }
+      try {
+        const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO project_tags (PROJECT_ID, TAG_ID) VALUES (?, ?)`, [tag.projectId, tag.tagId]);
+        if(result.affectedRows === 0) 
+          return Result.err(new Error("DB_ERROR"));
+        return Result.ok(tag);
+      } catch (err) {
+        this.logger.error("ProjectTagRepository", "addTag failed", err);
+        return Result.err(new Error("DB_ERROR"));
+      } finally { res.conn.release(); }
     }
 
-    async removeTag(projectId: number, tagId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">> {
-        const res = await this.db.getWriteConnection();
-        if (!res.success){
-          if(this.db.isSystemPromoting()) {
-            return { success: false, error: "FAILOVER" };
-          }
-          return { success: false, error: "DB_ERROR" };
-        }     
+    async removeTag(projectId: number, tagId: number): Promise<Result<boolean>> {
+      const res = await this.db.getWriteConnection();
+      if (!res.success){
+        if(this.db.isSystemPromoting()) {
+          return Result.err(new Error("FAILOVER"));
+        }
+        return Result.err(new Error("DB_ERROR"));
+      }    
 
-        try {
-          const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM project_tags WHERE PROJECT_ID = ? AND TAG_ID = ?`, [projectId, tagId]);
-          if(result.affectedRows === 0) return { success: false, error: "DB_ERROR" };
-          return { success: true, value: true};
-        } catch (err) {
-          this.logger.error("ProjectTagRepository", "removeTag failed", err);
-          return { success: false, error: "DB_ERROR" };
-        } finally { res.conn.release(); }
+      try {
+        const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM project_tags WHERE PROJECT_ID = ? AND TAG_ID = ?`, [projectId, tagId]);
+        if(result.affectedRows === 0) return Result.err(new Error("DB_ERROR"));
+        return Result.ok(true);
+      } catch (err) {
+        this.logger.error("ProjectTagRepository", "removeTag failed", err);
+        return Result.err(new Error("DB_ERROR"));
+      } finally { res.conn.release(); }
     }
 }
