@@ -15,7 +15,7 @@ export class AuditService implements IAuditService {
     async getAllLogs(page: number, limit: number): Promise<Result<PaginatedListDto<AuditLogDto>>> {
         const logsList = await this.auditRepo.findAll(page, limit);
         if(logsList.isErr) 
-            return Result.err(logsList.getError() ?? new Error("FETCH_LOGS_ERROR"));
+            return Result.err(logsList.getError() ?? new Error("GET_ALL_LOGS_ERROR"));
         
         const listData = logsList.getValue()!;
         const logs: AuditLogDto[] =  logsList.getValue()!.items.map((i) => this.toDto(i));

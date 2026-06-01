@@ -29,97 +29,111 @@ export class ProjectService implements IProjectService {
     return new ProjectDto(p.id, p.teamId, p.name, p.description, p.deadline, p.status, p.priority);
   }
 
-  async getByTeamId(teamId: number): Promise<Result<ProjectDto[] | "DB_ERROR">>{
+  async getByTeamId(teamId: number): Promise<Result<ProjectDto[]>>{
     const projects = await this.projectRepo.findByTeamId(teamId);
-    if(!projects.success) return projects;
+    if(projects.isErr) 
+      return Result.err(projects.getError() ?? new Error("GET_BY_TEAMID_PROJECTS_ERROR"));
 
-    return { success: true, value: projects.value.map((p) => this.toDto(p)) };
+    return Result.ok(projects.getValue()!.map((p) => this.toDto(p)));
   }
 
-  async getById(id: number): Promise<Result<[ProjectDto, TaskDto[], TagDto[], ProjectWatcherDto[]], "DB_ERROR" | "NOT_FOUND">> {
+  async getById(id: number): Promise<Result<[ProjectDto, TaskDto[], TagDto[], ProjectWatcherDto[]]>> {
     const project = await this.projectRepo.findById(id);
     
-    if(!project.success) return project;
-    const projectDto = new ProjectDto(project.value.id, project.value.teamId, project.value.name, project.value.description, project.value.deadline, project.value.status, project.value.priority);
+    if(project.isErr) 
+      return Result.err(project.getError() ?? new Error("GET_PROJECT_BY_ID_ERROR"));
+
+    const projectValue = project.getValue()!;
+    const projectDto = new ProjectDto(project.getValue()!.id, projectValue.teamId, projectValue.name, projectValue.description, projectValue.deadline, projectValue.status, projectValue.priority);
     
     const tasks = await this.taskRepo.getAll(id);
     const taskDtos = tasks.map((t) => new TaskDto(t.id, t.creatorId, t.projectId, t.title, t.description, t.priority, t.deadline, t.status, t.estimatedHours));
     
     const tags = await this.projectTagRepo.findByProjectId(id);
-    if(!tags.success) return tags;
-    const tagDtos = tags.value.map((t) => new TagDto(t.tagId, t.name));
+    if(tags.isErr) 
+      return Result.err(tags.getError() ?? new Error("GET_PROJECT_BY_ID_ERROR"));
+
+    const tagDtos = tags.getValue()!.map((t) => new TagDto(t.tagId, t.name));
 
     const watchers = await this.projectWatcherRepo.findByProjectId(id);
-    if(!watchers.success) return watchers;
-    const watcherDtos = watchers.value.map((w) => new ProjectWatcherDto(w.projectId, w.userId, w.username));
+    if(watchers.isErr) 
+      return Result.err(tags.getError() ?? new Error("GET_PROJECT_BY_ID_ERROR"));
+    const watcherDtos = watchers.getValue()!.map((w) => new ProjectWatcherDto(w.projectId, w.userId, w.username));
 
-    return { success: true, value: [projectDto, taskDtos, tagDtos, watcherDtos]};
+    return Result.ok([projectDto, taskDtos, tagDtos, watcherDtos]);
   }
 
-  async createProject(dto: CreateProjectDto): Promise<Result<ProjectDto, "FAILOVER" | "DB_ERROR">> {
+  async createProject(dto: CreateProjectDto): Promise<Result<ProjectDto>> {
     const project = new Project(0, dto.teamId, dto.name, dto.description, dto.deadline, dto.status, dto.priority);
 
     const created = await this.projectRepo.create(project);
-    if (!created.success) return created;
+    if (created.isErr) 
+      return Result.err(created.getError() ?? new Error("CREATE_PROJECT_ERROR"));
 
     await this.auditService.log({ 
       userId: null,
       action: "PROJECT_CREATE",
       entity: project.name,
-      entityId: created.value.id,
+      entityId: created.getValue()!.id,
       ipAddress: ''                  
      });
 
-    return {success: true, value: this.toDto(created.value)};
+    return Result.ok(this.toDto(created.getValue()!));
   }
 
-  async update(id: number, fields: Partial<ProjectDto>, userId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOTHING_CHANGED" | "FORBIDDEN" | "NOT_FOUND">> {
+  async update(id: number, fields: Partial<ProjectDto>, userId: number): Promise<Result<boolean>> {
     const members = await this.teamMemberRepo.findByTeamId(fields.teamId!);
-    if(!members.success) return members;
+    if(members.isErr) 
+      return Result.err(members.getError() ?? new Error("UPDATE_PROJECT_ERROR"));
 
-    const isOwner = members.value.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
-    if(!isOwner) return {success: false, error: "FORBIDDEN"};
+    const isOwner = members.getValue()!.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
+    if(!isOwner) 
+      return Result.err(members.getError() ?? new Error("FORBIDDEN"));
 
     const project = await this.projectRepo.findById(id);
-    if(!project.success) return project;
+    if(project.isErr) 
+      return Result.err(project.getError() ?? new Error("UPDATE_PROJECT_ERROR"));
 
     const updated = await this.projectRepo.update(id, fields);
-    if(updated.success) {
+    if(updated.isOk) {
       await this.auditService.log({ 
       userId: null,
       action: "PROJECT_UPDATE",
-      entity: project.value.name,
-      entityId: project.value.id,
+      entity: project.getValue()!.name,
+      entityId: project.getValue()!.id,
       ipAddress: ''                  
       });
-      return { success: updated.success, value: updated.value };
+      return Result.ok(updated.getValue()!);
     }
 
-    return { success: false, error: "NOTHING_CHANGED"};
+    return Result.err(new Error("NOTHING_CHANGED"));
   }
 
-  async delete(id: number, userId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOTHING_CHANGED" | "FORBIDDEN" | "NOT_FOUND">> {
+  async delete(id: number, userId: number): Promise<Result<boolean>> {
     const project = await this.projectRepo.findById(id);
-    if(!project.success) return project;
+    if(project.isErr) 
+      return Result.err(project.getError() ?? new Error("DELETE_PROJECT_ERROR"));
     
-    const result = await this.teamMemberRepo.findByTeamId(project.value.teamId!);
-    if(!result.success) return result;
+    const result = await this.teamMemberRepo.findByTeamId(project.getValue()!.teamId!);
+    if(result.isErr) 
+      return Result.err(result.getError() ?? new Error("DELETE_PROJECT_ERROR"));
     
-    const members: TeamMember[] = result.value;
+    const members: TeamMember[] = result.getValue()!;
     const isOwner = members.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
-    if(!isOwner) return {success: false, error: "FORBIDDEN"};
+    if(!isOwner) 
+      return Result.err(project.getError() ?? new Error("FORBIDDEN"));
 
     const deleted = await this.projectRepo.delete(id);
 
-    if(deleted.success) {
+    if(deleted.isErr) {
       await this.auditService.log({ 
       userId: null,
       action: "PROJECT_UPDATE",
-      entity: project.value.name,
-      entityId: project.value.id,
+      entity: project.getValue()!.name,
+      entityId: project.getValue()!.id,
       ipAddress: ''                  
       });
-      return { success: deleted.success, value: deleted.value };
+      return Result.ok(true);
     }
 
     return deleted;
