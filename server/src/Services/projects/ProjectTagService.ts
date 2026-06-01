@@ -14,51 +14,57 @@ export class ProjectTagService implements IProjectTagService {
         private readonly auditService: IAuditService
     ){}
 
-    async addTag(dto: ProjectTagDto): Promise<Result<ProjectTagDto, "FAILOVER" | "DB_ERROR" | "DUPLICATE">> {
+    async addTag(dto: ProjectTagDto): Promise<Result<ProjectTagDto>> {
         const tags = await this.tagRepo.getAll();
         var tag: TagDto;
-        if(!tags.success) return tags;
+        if(tags.isErr) 
+            return Result.err(tags.getError() ?? new Error("GET_TAGS_ERROR"));
         
-        const exist = tags.value.filter((t) => t.name === dto.name);
+        const exist = tags.getValue()!.filter((t) => t.name === dto.name);
 
         if(exist.length === 0){ 
             const res = await this.tagRepo.addTag({id: 0, name: dto.name, createdAt: new Date()});
-            if(!res.success) return { success: false, error: res.error }
-            tag = res.value;
+            if(res.isErr) 
+                return Result.err(tags.getError() ?? new Error("ADD_TAG_DATABASE_ERROR"));
+            tag = res.getValue()!;
         }else tag = exist[0];
 
         const newProjTag = new ProjectTag(dto.projectId, tag.id);
         const result = await this.projectTagRepo.addTag(newProjTag);
 
-        if(!result.success) return result;
+        if(result.isErr) 
+            return Result.err(tags.getError() ?? new Error("ADD_PROJECT_TAG_ERROR"));
 
         await this.auditService.log({ 
             userId: null,
             action: "PROJECT_TAG_ADD",
-            entity: result.value.name,
-            entityId: result.value.projectId,
+            entity: result.getValue()!.name,
+            entityId: result.getValue()!.projectId,
             ipAddress: ''                  
         });
-        return {success: true, value: dto};
+        return Result.ok(result.getValue()!);
     }
 
-    async removeTag(id: number, tagId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOT_FOUND">> {
+    async removeTag(id: number, tagId: number): Promise<Result<boolean>> {
         const tags = await this.projectTagRepo.findByProjectId(id);
-        if(!tags.success) return tags;
+        if(tags.isErr) 
+            return Result.err(tags.getError() ?? new Error("GET_TAGS_ERROR"));
 
-        const exists = tags.value.some((t) => t.tagId === tagId && t.projectId != 0);
-        if(!exists) return { success: false, error: "NOT_FOUND" };
+        const exists = tags.getValue()!.some((t) => t.tagId === tagId && t.projectId != 0);
+        if(!exists) 
+            return Result.err(new Error("NOT_FOUND"));
 
         const removed = await this.projectTagRepo.removeTag(id, tagId);
-        if(!removed.success) removed;
+        if(removed.isErr) 
+            Result.err(removed.getError() ?? new Error("REMOVE_TAG_DATABASE_ERROR"));
 
         await this.auditService.log({ 
             userId: null,
             action: "PROJECT_TAG_REMOVE",
-            entity: tags.value[0].name,
+            entity: tags.getValue()![0].name,
             entityId: id,
             ipAddress: ''                  
         });
-        return { success: true, value: true }
+        return Result.ok(true);
     }
 }
