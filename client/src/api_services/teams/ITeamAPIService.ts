@@ -11,7 +11,7 @@ export interface ITeamApiService {
   getUserTeams(): Promise<ApiResponse<TeamDto[]>>;
   createTeam(name: string,desc: string, img: File | null): Promise<ApiResponse<void>>;
   getTeamDetails(id: number): Promise<ApiResponse<[TeamDto,UserDto[]]>>;
-  updateTeam(idTeam: number, name: string, description: string, image: string): Promise<ApiResponse<void>>;
+  updateTeam(team: TeamDto): Promise<ApiResponse<void>>;
   deleteTeam(idTeam: number): Promise<ApiResponse<void>>;
   addTeamMember(username: string, idTeam: number): Promise<ApiResponse<MemberDto>>;
   changeMemberRole(idUser: number, idTeam: number, role: MemberRole): Promise<ApiResponse<void>>;

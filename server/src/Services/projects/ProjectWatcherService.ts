@@ -4,10 +4,13 @@ import { IProjectWatcherRepository } from "../../Domain/repositories/projects/IP
 import { IAuditService } from "../../Domain/services/audits/IAuditService";
 import { IProjectWatcherService } from "../../Domain/services/project/IProjectWatcherService";
 import { Result } from '../../Domain/types/Result';
+import { UserRepository } from '../../Database/repositories/users/UserRepository';
+import { IUserRepository } from "../../Domain/repositories/users/IUserRepository";
 
 export class ProjectWatcherService implements IProjectWatcherService {
     public constructor(
         private readonly projectWatcherRepo: IProjectWatcherRepository,
+        private readonly userRepository: IUserRepository,
         private readonly auditService: IAuditService
     ) {}
 
@@ -25,6 +28,11 @@ export class ProjectWatcherService implements IProjectWatcherService {
         const exists = watchers.getValue()!.some((w) => w.projectId === dto.projectId && w.userId === dto.userId);
         if(exists) 
             return Result.err(new Error("DUPLICATE"))
+
+        const users = await this.userRepository.findByUsername(dto.username);
+        if(users.id === 0) return { success: false, error: "DB_ERROR" }
+
+        projectW.userId = users.id;
 
         const result = await this.projectWatcherRepo.addWatcher(projectW);
         if(result.isErr) 
@@ -48,10 +56,14 @@ export class ProjectWatcherService implements IProjectWatcherService {
         if(watchers.isErr) 
             return Result.err(watchers.getError() ?? new Error("FIND_WATCHERS_DATABASE_ERROR"));
 
-        const exists = watchers.getValue()!.some((w) => w.projectId === dto.projectId && w.userId === dto.userId);
-        if(!exists) 
-            return Result.err(new Error("DUPLICATE"));
+        const exists = watchers.getValue()!.some((w) => w.projectId === dto.projectId && w.username === dto.username);
+        if(!exists) return Result.err(new Error("NOT_FOUND"));
         
+        const user = await this.userRepository.findByUsername(dto.username);
+        if(user.id === 0) return { success: false, error: "NOT_FOUND" }
+
+        projectW.userId = user.id;
+
         const removed = await this.projectWatcherRepo.removeWatcher(projectW);
 
         if(removed.isOk) {

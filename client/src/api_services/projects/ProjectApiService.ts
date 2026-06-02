@@ -53,7 +53,7 @@ export const projectApi: IProjectApiService = {
     },
 
     async addProjectTag(id, name){
-        return axios.post<ApiResponse<TagDto>>(`${BASE}/${id}/tags`,{ name: name }, { headers: authHeader() })
+        return axios.post<ApiResponse<TagDto>>(`${BASE}/${id}/tags`,{ username: name }, { headers: authHeader() })
         .then(r => r.data).catch(e => err(e, "Failed to add project tag"));
     },
 
@@ -68,7 +68,7 @@ export const projectApi: IProjectApiService = {
     },
     
     async  deleteWatcher(id, username){
-        return axios.delete<ApiResponse<void>>(`${BASE}/${id}/watch`,{ headers: authHeader(), params: username })
-        .then(r => r.data).catch(e => err(e, "Failed to remove project watcher"));
+        return axios.delete<ApiResponse<void>>(`${BASE}/${id}/watch`,{ headers: authHeader(), params: { username: username } })
+        .then(r => r.data).catch(e => err(e, "Failed to remove project watcher! " + e));
     },
 }
