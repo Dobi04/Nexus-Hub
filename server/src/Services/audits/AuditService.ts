@@ -12,26 +12,23 @@ export class AuditService implements IAuditService {
         return new AuditLogDto(log.id, log.userId, log.action, log.entity, log.entityId, log.ipAddress);
     }
 
-    async getAllLogs(page: number, limit: number): Promise<Result<PaginatedListDto<AuditLogDto>, "DB_ERROR">> {
+    async getAllLogs(page: number, limit: number): Promise<Result<PaginatedListDto<AuditLogDto>>> {
         const logsList = await this.auditRepo.findAll(page, limit);
-        if(!logsList.success) return { success: logsList.success, error: logsList.error }
+        if(logsList.isErr) 
+            return Result.err(logsList.getError() ?? new Error("GET_ALL_LOGS_ERROR"));
         
-        const logs: AuditLogDto[] =  logsList.value.items.map((i) => this.toDto(i))
-        return { 
-            success: true, 
-            value:  new PaginatedListDto(logs, logsList.value.total, logsList.value.pageSize, logsList.value.pageSize)
-        };
+        const listData = logsList.getValue()!;
+        const logs: AuditLogDto[] =  logsList.getValue()!.items.map((i) => this.toDto(i));
+        return Result.ok(new PaginatedListDto(logs, listData.total, listData.pageSize, listData.pageSize));
     }
     
-    async log(params: Omit<AuditLogDto, 'id' | 'createdAt'>): Promise<Result<AuditLog, "DB_ERROR" | "FAILOVER">> {
+    async log(params: Omit<AuditLogDto, 'id' | 'createdAt'>): Promise<Result<AuditLog>> {
         const entry = new AuditLog(0, params.userId, params.action, params.entity, params.entityId, params.ipAddress);
         const newLog = await this.auditRepo.create(entry);
 
-        if(!newLog.success) return { success: newLog.success, error: newLog.error };
+        if (newLog.isErr)
+            return Result.err(newLog.getError() ?? new Error("CREATE_LOG_ERROR"));
         
-        return { 
-            success: true, 
-            value: new AuditLogDto(newLog.value.id, newLog.value.userId, newLog.value.action, newLog.value.entity, newLog.value.entityId, newLog.value.ipAddress) 
-        };
+        return Result.ok(new AuditLogDto(newLog.getValue()!.id, newLog.getValue()!.userId,newLog.getValue()!.action, newLog.getValue()!.entity, newLog.getValue()!.entityId, newLog.getValue()!.ipAddress)) 
     }
 }

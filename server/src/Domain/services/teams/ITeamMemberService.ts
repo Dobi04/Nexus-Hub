@@ -4,7 +4,7 @@ import { TeamMemberRole } from "../../enums/TeamMemberRole";
 import { Result } from "../../types/Result";
 
 export interface ITeamMemberService {
-    addTeamMember(dto: CreateTeamMemberDto, userId: number): Promise<Result<TeamMemberDto, "FAILOVER" | "DB_ERROR" | "FORBIDDEN" | "NOT_FOUND" | "ALREADY_MEMBER">>;
-    updateMemberRole(memberRole: TeamMemberRole, teamId: number, userId: number, currentUserId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOT_A_MEMBER" | "FORBIDDEN">>;
-    deleteMember(teamId: number, userId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOT_A_MEMBER" | "FORBIDDEN">>;
+    addTeamMember(dto: CreateTeamMemberDto, userId: number): Promise<Result<TeamMemberDto>>;
+    updateMemberRole(memberRole: TeamMemberRole, teamId: number, userId: number, currentUserId: number): Promise<Result<boolean>>;
+    deleteMember(teamId: number, userId: number): Promise<Result<boolean>>;
 }
