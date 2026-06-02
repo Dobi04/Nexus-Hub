@@ -9,6 +9,8 @@ import { PageHeader } from "../ui/UI";
 import { UpdateProjectModal } from "./UpdateProjec";
 import { AddTagModal } from "../tags/AddTagModal"; 
 import type { TagDto } from "../../models/tags/TagType";
+import type { WatcherDto } from "../../models/watchers/WatcherType";
+import { AddWatcherModal } from "../watchers/AddWatcherModal";
 
 export function ProjectDetailCard() {
     const { projectId } = useParams();
@@ -16,15 +18,19 @@ export function ProjectDetailCard() {
     const [showIconPicker, setShowIconPicker] = useState(false);
     const [project, setProject] = useState<ProjectDto>();
     const [tags, setTags] = useState<TagDto[]>([]);
+    const [watchers, setWatchers] = useState<WatcherDto[]>([]);
     const [error, setError] = useState("");
     const [showUpdate, setShowUpdate] = useState(false);
     const [addTagForm, setAddTagForm] = useState(false);
+    const [addWatcherForm, setAddWatcherForm] = useState(false);
 
     useEffect(() =>{
         projectApi.getProjectDetails((Number)(projectId!)).then( res => {
+            setError("");
             if(!res.success) setError(res.message);
             else{
                 setProject(res.data![0]);
+                setWatchers(res.data![3]);
                 setTags(res.data![2]);
             }
         }).catch(()=>{ setError("Failed to get project details") });
@@ -42,12 +48,26 @@ export function ProjectDetailCard() {
                 setTags(prev=> [...prev, added])
             } 
     }; 
+    const handleWatcherClose = async (added: WatcherDto) => {
+            if (added.projectId !== -1) {
+                setWatchers(prev=> [...prev, added])
+            } 
+    }; 
 
     const handleTagDelete = async (idTag: number) => {
         projectApi.deleteTag((Number)(projectId), idTag).then( res => {
+            setError("");
             if(!res.success) setError(res.message);
             else setTags(prev => prev.filter(m => m.id !== idTag));
         }).catch(()=>{setError("Failed to remove tag")});
+    }; 
+
+    const handleWatcherRemove = async (watcherUsername: string) => {
+        projectApi.deleteWatcher((Number)(projectId), watcherUsername).then( res => {
+            setError("");
+            if(!res.success) setError(res.message);
+            else setWatchers(prev => prev.filter(m => m.username !== watcherUsername));
+        }).catch((e)=>{setError("Failed to remove watcher! " + e)});
     }; 
 
   return (
@@ -117,7 +137,7 @@ export function ProjectDetailCard() {
             </div>
         </div>
 
-
+        {/* tags */}
         <div className="rounded-2xl border border-white/8 bg-white/2 p-3 pl-6 mt-2 overflow-x-auto flex flex-nowrap">
             <p className="text-white/70 text-md font-medium mb-2 mr-2">Project Tags:</p>
         
@@ -143,6 +163,34 @@ export function ProjectDetailCard() {
                     +
             </button>
             { addTagForm && <AddTagModal onClose={(add: TagDto) => {handleTagClose(add!); setAddTagForm(false);}} idProj={(Number)(projectId)}/> }
+        </div>
+        
+        {/* watchers */}
+        <div className="rounded-2xl border border-white/8 bg-white/2 p-3 pl-6 mt-2 overflow-x-auto flex flex-nowrap">
+            <p className="text-white/70 text-md font-medium mb-2 mr-2">Project Watchers:</p>
+        
+            <div className="flex flex-nowrap gap-2 w-max">
+                {watchers?.length===0?
+                    <p className="whitespace-nowrap px-3 py-1 rounded-lg  text-white/60 text-sm">No current watcher </p>
+                    :
+                    <div className="flex flex-nowrap gap-2 w-max">
+                        {watchers?.map(res=>(
+                            <p className="whitespace-nowrap px-3 py-1 rounded-lg bg-white/5 text-white/60 text-sm h-8"> {res.username}
+                            <button className=" ml-2" onClick={()=>{handleWatcherRemove(res.username)}}>
+                                ✖
+                            </button>
+                            </p>
+                        ))}
+                    </div>
+                }
+                    
+            </div>
+            <button
+                onClick={() => setAddWatcherForm(true)}
+                    className="px-2 py-1 rounded-xl pt-0 bg-[#8B8FE8] hover:bg-[#7a7bd6] text-black text-sm font-semibold transition-colors ml-auto h-8" style={ {color: "#251c2e", fontSize: 20} }>
+                    +
+            </button>
+            { addWatcherForm && <AddWatcherModal onClose={(add: WatcherDto) => {handleWatcherClose(add!); setAddWatcherForm(false);}} idProj={(Number)(projectId)}/> }
         </div>
     </div>
   );

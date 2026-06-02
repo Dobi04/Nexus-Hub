@@ -15,8 +15,8 @@ export class ProjectWatcherRepository implements IProjectWatcherRepository {
       const res = await this.db.getReadConnection();
       if (!res.success) return { success: false, error: "DB_ERROR" };
       try {
-        const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM project_watchers WHERE PROJECT_ID = ? ORDER BY PROJECT_ID DESC`, [projectId]);
-        return { success: true, value: rows.map((r) => new ProjectWatcher(projectId, r.USER_ID, r.WATCHING_SINCE))};
+        const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT USER_ID, users.USERNAME, WATCHING_SINCE FROM project_watchers INNER JOIN users ON users.ID = project_watchers.USER_ID WHERE PROJECT_ID = ? ORDER BY PROJECT_ID DESC`, [projectId]);
+        return { success: true, value: rows.map((r) => new ProjectWatcher(projectId, r.USER_ID, r.USERNAME, r.WATCHING_SINCE))};
       } catch (err) {
         this.logger.error("ProjectWatcherRepository", "findById failed", err);
         return { success: false, error: "DB_ERROR" };
