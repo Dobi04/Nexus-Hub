@@ -176,6 +176,7 @@ export class ProjectController {
       if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
 
       const dto: ProjectWatcherDto = req.body;
+      dto.projectId = id;
       const result = await this.projectWatcherService.addWatcher(dto, req.user!.username);
       if(result.isErr) { 
         switch (result.getError()!.message) {
@@ -204,8 +205,9 @@ export class ProjectController {
     try {
       const id = parseInt(req.params.id as string);
       if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
+      
+      const dto: ProjectWatcherDto = { projectId: id, userId: 0, username: req.query.username as string }
 
-      const dto: ProjectWatcherDto = req.body;
       const result = await this.projectWatcherService.removeMember(dto);
       if(result.isErr) { 
         switch(result.getError()!.message) {

@@ -56,8 +56,8 @@ export const teamApi: ITeamApiService = {
     return axios.get<ApiResponse<[TeamDto,UserDto[]]>>(`${BASE}/${id}`, { headers: authHeader() } )
       .then(r => r.data).catch(e => err(e, "Failed to get team detailsa"));
   },
-  async updateTeam(idTeam, name, description, image) {
-    return axios.put<ApiResponse<void>>(`${BASE}/${idTeam}`,{name, description, image},{ headers: authHeader() } )
+  async updateTeam(team) {
+    return axios.put<ApiResponse<void>>(`${BASE}/${team.id}`,{name: team.name, description: team.description, image: team.image},{ headers: authHeader() } )
       .then(r => r.data).catch(e => err(e, "Failed to update team"));
   },
   async deleteTeam(idTeam) {
