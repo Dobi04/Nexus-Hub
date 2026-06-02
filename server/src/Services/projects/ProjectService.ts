@@ -47,7 +47,9 @@ export class ProjectService implements IProjectService {
     const projectDto = new ProjectDto(project.getValue()!.id, projectValue.teamId, projectValue.name, projectValue.description, projectValue.deadline, projectValue.status, projectValue.priority);
     
     const tasks = await this.taskRepo.getAll(id);
-    const taskDtos = tasks.map((t) => new TaskDto(t.id, t.creatorId, t.projectId, t.title, t.description, t.priority, t.deadline, t.status, t.estimatedHours));
+    if(tasks.isErr) 
+      return Result.err(tasks.getError() ?? new Error("FIND_TASKS_DATABASE_ERROR"));
+    const taskDtos = tasks.getValue()!.map((t) => new TaskDto(t.id, t.creatorId, t.projectId, t.title, t.description, t.priority, t.deadline, t.status, t.estimatedHours));
     
     const tags = await this.projectTagRepo.findByProjectId(id);
     if(tags.isErr) 
@@ -57,7 +59,7 @@ export class ProjectService implements IProjectService {
 
     const watchers = await this.projectWatcherRepo.findByProjectId(id);
     if(watchers.isErr) 
-      return Result.err(tags.getError() ?? new Error("GET_PROJECT_BY_ID_ERROR"));
+      return Result.err(watchers.getError() ?? new Error("GET_PROJECT_BY_ID_ERROR"));
     const watcherDtos = watchers.getValue()!.map((w) => new ProjectWatcherDto(w.projectId, w.userId, w.username));
 
     return Result.ok([projectDto, taskDtos, tagDtos, watcherDtos]);
