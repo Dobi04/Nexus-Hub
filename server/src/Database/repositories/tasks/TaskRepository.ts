@@ -5,6 +5,7 @@ import {RowDataPacket, ResultSetHeader} from "mysql2";
 import {Task} from "../../../Domain/models/Task";
 import {TaskPriority} from "../../../Domain/enums/TaskPriority";
 import {TaskStatus} from "../../../Domain/enums/TaskStatus";
+import { Result } from '../../../Domain/types/Result';
 
 export class TaskRepository implements ITaskRepository
 {
@@ -18,110 +19,130 @@ export class TaskRepository implements ITaskRepository
         return new Task(r.ID, r.CREATOR_ID, r.PROJECT_ID, r.TITLE, r.DESCRIPTION, r.PRIORITY, r.DEADLINE, r.STATUS, r.ESTIMATED_HOURS);
     }
 
-    async getAll(projectId: number): Promise<Task[]>
+    async getAll(projectId: number): Promise<Result<Task[]>>
     {
         const res = await this.db.getReadConnection();
-        if (!res.success) return [];
+        if (!res.success) return Result.err(new Error("DB_ERROR"));
 
         try 
         {
           const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM tasks WHERE project_id = ? ORDER BY status ASC`, [projectId]);
-          return rows.map((r) => this.map(r));
+          return Result.ok(rows.map((r) => this.map(r)));
         } 
         catch (err) 
         {
           this.logger.error("TaskRepository", "getAll failed", err);
-          return [];
+          return Result.err(new Error("DB_ERROR"));
         } 
         finally { res.conn.release(); }
     }
 
-    async getById(id: number): Promise<Task>
+    async getById(id: number): Promise<Result<Task>>
     {
         const res = await this.db.getReadConnection();
-        if (!res.success) return new Task();
+        if (!res.success) return Result.err(new Error("DB_ERROR"));
 
         try 
         {
             const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM tasks WHERE id = ?`, [id]);
-            return rows.length > 0 ? this.map(rows[0]) : new Task();
+            if (rows.length === 0) return Result.err(new Error("TASK_NOT_FOUND"));
+            return Result.ok(this.map(rows[0]));
         } 
         catch (err) 
         {
-            this.logger.error("TaskRepository", "getById failed", err);
-            return new Task();
-        } 
+            this.logger.error("ProjectRepository", "findById failed", err);
+            return Result.err(new Error("DB_ERROR"));
+        }
         finally { res.conn.release(); }
     }
 
-    async create(task: Task): Promise<Task>
+    async create(task: Task): Promise<Result<Task>>
     {
         const res = await this.db.getWriteConnection();
-        if (!res.success) return new Task();
+        if (!res.success)
+        {
+            if(this.db.isSystemPromoting()) return Result.err(new Error("FAILOVER"));
+            return Result.err(new Error("DB_ERROR"));
+        }
 
         try 
         {
             const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO tasks (creator_id, project_id, title, description, priority, deadline, status, estimated_hours) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [task.creatorId, task.projectId, task.title, task.description, task.priority, task.deadline, task.status, task.estimatedHours]);
-            return new Task(result.insertId, task.creatorId, task.projectId, task.title, task.description, task.priority, task.deadline, task.status, task.estimatedHours);
+            return Result.ok(new Task(result.insertId, task.creatorId, task.projectId, task.title, task.description, task.priority, task.deadline, task.status, task.estimatedHours));
         } 
         catch (err) 
         {
             this.logger.error("TaskRepository", "create failed", err);
-            return new Task();
+            return Result.err(new Error("DB_ERROR"));
         } 
         finally { res.conn.release(); }
     }
 
-    async update(id: number, title: string, description: string, priority: TaskPriority, deadline: Date): Promise<boolean>
+    async update(id: number, title: string, description: string, priority: TaskPriority, deadline: Date): Promise<Result<boolean>>
     {
         const res = await this.db.getWriteConnection();
-        if (!res.success) return false;
-
+        if (!res.success)
+        {
+            if (this.db.isSystemPromoting()) return Result.err(new Error("FAILOVER"));
+            return Result.err(new Error("DB_ERROR"));
+        }
+      
         try 
         {
             const [result] = await res.conn.execute<ResultSetHeader>(`UPDATE tasks SET title = ?, description = ?, priority = ?, deadline = ? WHERE id = ?`,[title, description, priority, deadline, id]);
-            return result.affectedRows > 0;
+            if (result.affectedRows === 0) return Result.err(new Error("NOTHING_CHANGED"));
+            return Result.ok(true);
         } 
         catch (err) 
         {
             this.logger.error("TaskRepository", "update failed", err);
-            return false;
+            return Result.err(new Error("DB_ERROR"));
         } 
         finally { res.conn.release(); }
     }
 
-    async updateStatus(id: number, status: TaskStatus): Promise<boolean>
+    async updateStatus(id: number, status: TaskStatus): Promise<Result<boolean>>
     {
         const res = await this.db.getWriteConnection();
-        if (!res.success) return false;
+        if (!res.success)
+        {
+            if (this.db.isSystemPromoting()) return Result.err(new Error("FAILOVER"));
+            return Result.err(new Error("DB_ERROR"));
+        }
 
         try 
         {
             const [result] = await res.conn.execute<ResultSetHeader>(`UPDATE tasks SET status = ? WHERE id = ?`, [status, id]);
-            return result.affectedRows > 0;
+            if (result.affectedRows === 0) return Result.err(new Error("NOTHING_CHANGED"));
+            return Result.ok(true);
         } 
         catch (err) 
         {
             this.logger.error("TaskRepository", "updateStatus failed", err);
-            return false;
+            return Result.err(new Error("DB_ERROR"));
         } 
         finally { res.conn.release(); }
     }
 
-    async delete(id: number): Promise<boolean>
+    async delete(id: number): Promise<Result<boolean>>
     {
         const res = await this.db.getWriteConnection();
-        if (!res.success) return false;
+        if (!res.success)
+        {
+            if (this.db.isSystemPromoting()) return Result.err(new Error("FAILOVER"));
+            return Result.err(new Error("DB_ERROR"));
+        }
 
         try 
         {
           const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM tasks WHERE id = ?`, [id]);
-          return result.affectedRows > 0;
+          if (result.affectedRows === 0) return Result.err(new Error("NOTHING_CHANGED"));
+          return Result.ok(true);
         }
         catch (err) 
         {
           this.logger.error("TaskRepository", "delete failed", err);
-          return false;
+          return Result.err(new Error("DB_ERROR"));
         } 
         finally { res.conn.release(); }
     }
