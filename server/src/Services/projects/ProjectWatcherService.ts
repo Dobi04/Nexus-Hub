@@ -19,18 +19,17 @@ export class ProjectWatcherService implements IProjectWatcherService {
     }
 
     async addWatcher(dto: ProjectWatcherDto, username: string): Promise<Result<ProjectWatcherDto>> {
-        const projectW = new ProjectWatcher(dto.projectId, dto.userId, username);
-
+        const projectW = new ProjectWatcher(dto.projectId, dto.userId, dto.username);
         const watchers = await this.projectWatcherRepo.findByProjectId(dto.projectId);
         if(watchers.isErr) 
             return Result.err(watchers.getError() ?? new Error("FIND_WATCHERS_DATABASE_ERROR"));
 
-        const exists = watchers.getValue()!.some((w) => w.projectId === dto.projectId && w.userId === dto.userId);
+        const exists = watchers.getValue()!.some((w) => w.projectId === dto.projectId && w.username === dto.username);
         if(exists) 
             return Result.err(new Error("DUPLICATE"))
 
         const users = await this.userRepository.findByUsername(dto.username);
-        if(users.id === 0) return { success: false, error: "DB_ERROR" }
+        if(users.id === 0) return Result.err(new Error("DB_ERROR"));
 
         projectW.userId = users.id;
 
@@ -60,7 +59,7 @@ export class ProjectWatcherService implements IProjectWatcherService {
         if(!exists) return Result.err(new Error("NOT_FOUND"));
         
         const user = await this.userRepository.findByUsername(dto.username);
-        if(user.id === 0) return { success: false, error: "NOT_FOUND" }
+        if(user.id === 0) return Result.err(new Error("NOT_FOUND"));
 
         projectW.userId = user.id;
 

@@ -207,7 +207,7 @@ export class ProjectController {
       if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
       
       const dto: ProjectWatcherDto = { projectId: id, userId: 0, username: req.query.username as string }
-
+      
       const result = await this.projectWatcherService.removeMember(dto);
       if(result.isErr) { 
         switch(result.getError()!.message) {
