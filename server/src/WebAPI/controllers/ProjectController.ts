@@ -37,11 +37,11 @@ export class ProjectController {
       const teamId = parseInt(req.params.teamId as string);
       if (isNaN(teamId)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
       const result = await this.projectService.getByTeamId(teamId);
-      if(!result.success) { 
+      if(result.isErr) { 
           res.status(400).json({success: false, message: "Failed to get projects by team id"}); 
           return;
       }
-      res.status(200).json({ success: true, data: result.value });
+      res.status(200).json({ success: true, data: result.getValue()! });
     } catch (err) {
       console.error("Get by team id error: ", err);
       res.status(500).json({ success: false, message: "Internal server error" });
@@ -66,8 +66,8 @@ export class ProjectController {
       }
 
       const result = await this.projectService.createProject(newProject);
-      if(!result.success) { 
-        switch (result.error) {
+      if(result.isErr) { 
+        switch (result.getError()!.message) {
           case "FAILOVER":
             res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
             return;
@@ -79,7 +79,7 @@ export class ProjectController {
             return;
         } 
       }
-      res.status(201).json({ success: true, message: "Project created", data: result.value});
+      res.status(201).json({ success: true, message: "Project created", data: result.getValue()! });
     } catch (err) {
       console.error("Create project error: ", err);
       res.status(500).json({ success: false, message: "Internal server error" });
@@ -92,8 +92,8 @@ export class ProjectController {
       if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
 
       const ok = await this.projectService.update(id, req.body, req.user!.id);
-      if(!ok.success) { 
-        switch(ok.error) {
+      if(ok.isErr) { 
+        switch(ok.getError()!.message) {
           case "FAILOVER":
             res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
             return;
@@ -127,8 +127,8 @@ export class ProjectController {
       if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
 
       const ok = await this.projectService.delete(id, req.user!.id);
-      if(!ok.success) { 
-        switch (ok.error) {
+      if(ok.isErr) { 
+        switch (ok.getError()!.message) {
           case "FAILOVER":
             res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
             return;
@@ -161,8 +161,8 @@ export class ProjectController {
       const id = Number(req.params.id);
       if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
       const result = await this.projectService.getById(id);
-      if(!result.success) { res.status(404).json({success: false, message: "Project not found"}); return; }
-      res.status(200).json({success: true, data: result.value});
+      if(result.isErr) { res.status(404).json({success: false, message: "Project not found"}); return; }
+      res.status(200).json({success: true, data: result.getValue()!});
     } catch (err) {
       console.error("Get project details error: ", err);
       res.status(500).json({ success: false, message: "Internal server error" });
@@ -176,9 +176,10 @@ export class ProjectController {
       if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
 
       const dto: ProjectWatcherDto = req.body;
+      dto.projectId = id;
       const result = await this.projectWatcherService.addWatcher(dto, req.user!.username);
-      if(!result.success) { 
-        switch (result.error) {
+      if(result.isErr) { 
+        switch (result.getError()!.message) {
           case "FAILOVER":
             res.status(503).json({ success: false, message: "Master failover in progress, please wait"});
             return;
@@ -193,7 +194,7 @@ export class ProjectController {
             return;
         } 
       }
-      res.status(201).json({ success: true, message: "Project watcher added", data: result.value });
+      res.status(201).json({ success: true, message: "Project watcher added", data: result.getValue()! });
     } catch (err) {
       console.error("Start watching error: ", err);
       res.status(500).json({ success: false, message: "Internal server error" });
@@ -204,11 +205,12 @@ export class ProjectController {
     try {
       const id = parseInt(req.params.id as string);
       if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
+      
+      const dto: ProjectWatcherDto = { projectId: id, userId: 0, username: req.query.username as string }
 
-      const dto: ProjectWatcherDto = req.body;
       const result = await this.projectWatcherService.removeMember(dto);
-      if(!result.success) { 
-        switch(result.error) {
+      if(result.isErr) { 
+        switch(result.getError()!.message) {
           case "FAILOVER":
             res.status(503).json({ success: false, message: "Master failover in progress, please wait"});
             return;
@@ -240,8 +242,8 @@ export class ProjectController {
       dto.projectId = id;
       const result = await this.projectTagService.addTag(dto);
       
-      if(!result.success) { 
-        switch(result.error) {
+      if(result.isErr) { 
+        switch(result.getError()!.message) {
           case "FAILOVER":
             res.status(503).json({ success: false, message: "Master failover in progress, please wait"});
             return;
@@ -257,7 +259,7 @@ export class ProjectController {
         }
       }
 
-      res.status(201).json({ success: true, message: "Tag added", data: result.value });
+      res.status(201).json({ success: true, message: "Tag added", data: result.getValue()! });
     } catch (err) {
       console.error("Add tag: ", err);
       res.status(500).json({ success: false, message: "Internal server error" });
@@ -271,8 +273,8 @@ export class ProjectController {
       if(isNaN(id) || isNaN(tagId)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
 
       const ok = await this.projectTagService.removeTag(id, tagId);
-      if(!ok.success) { 
-        switch(ok.error) {
+      if(ok.isErr) { 
+        switch(ok.getError()!.message) {
           case "FAILOVER":
             res.status(503).json({ success: false, message: "Master failover in progress, please wait"});
             return;
@@ -288,7 +290,7 @@ export class ProjectController {
         }
       }
 
-      res.status(200).json({success: ok, message: "Tag removed"});
+      res.status(200).json({success: true, message: "Tag removed"});
     } catch (err) {
       console.error("Remove tag: ", err);
       res.status(500).json({ success: false, message: "Internal server error" });

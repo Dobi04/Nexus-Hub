@@ -36,6 +36,7 @@ import { TaskAsigneeRepository } from './Database/repositories/tasks/TaskAsignee
 import { TaskAsigneeService } from "./Services/tasks/TaskAsigneeService";
 import { TaskCommentService } from "./Services/tasks/TaskCommentService";
 import { TaskController } from "./WebAPI/controllers/TaskController";
+import { AuditController } from "./WebAPI/controllers/AuditController";
 
 export const logger = new ConsoleLoggerService();
 export const db     = new DbManager(logger);
@@ -60,7 +61,7 @@ const auditService      = new AuditService(auditRepo);
 const teamService       = new TeamService(teamRepo, teamMemberRepo, userRepo, auditService);
 const teamMemberService = new TeamMemberService(teamMemberRepo, userRepo, auditService);
 const projectService    = new ProjectService(projectRepo, teamMemberRepo, taskRepo, projectTagRepo, projectWatcherRepo, auditService);
-const projectWatcherService = new ProjectWatcherService(projectWatcherRepo, auditService);
+const projectWatcherService = new ProjectWatcherService(projectWatcherRepo, userRepo, auditService);
 const projectTagService = new ProjectTagService(tagRepo, projectTagRepo, auditService)
 const tagService        = new TagService(tagRepo, auditService);
 const taskService       = new TaskService(taskRepo, commentRepo, taskAsigneeRepo);
@@ -78,5 +79,6 @@ app.use("/api/v1", new TeamController(teamService, teamMemberService).getRouter(
 app.use("/api/v1", new ProjectController(projectService, projectWatcherService, projectTagService).getRouter());
 app.use("/api/v1", new TagController(tagService).getRouter());
 app.use("/api/v1", new TaskController(taskService, taskAsigneeService, taskCommentService).getRouter());
+app.use("/api/v1", new AuditController(auditService).getRouter());
 
 export default app;

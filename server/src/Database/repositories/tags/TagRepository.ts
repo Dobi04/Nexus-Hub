@@ -15,57 +15,58 @@ export class TagRepository implements ITagRepository {
         return new Tag(r.ID, r.NAME, r.CREATED_AT);
     }
 
-    async getAll(): Promise<Result<Tag[], "DB_ERROR">> {
+    async getAll(): Promise<Result<Tag[]>> {
         const res = await this.db.getReadConnection();
-        if (!res.success) return {success: false, error: "DB_ERROR"};
+        if (!res.success) 
+            return Result.err(new Error("DB_ERROR"));
 
         try {
             const [result] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM tags`);
-            return { success:true, value: result.map((r) => this.map(r))}; 
+            return Result.ok(result.map((r) => this.map(r)));
         } catch(err) {
             this.logger.error("TagRepository", "getAll failed", err);
-            return {success: false, error: "DB_ERROR"};
+            return Result.err(new Error("DB_ERROR"));
         } finally { res.conn.release(); }
     }
 
-    async addTag(tag: Tag): Promise<Result<Tag, "FAILOVER" | "DB_ERROR">> {
+    async addTag(tag: Tag): Promise<Result<Tag>> {
         const res = await this.db.getWriteConnection();
         if (!res.success){
             if(this.db.isSystemPromoting()) {
-                return { success: false, error: "FAILOVER"};
+                return Result.err(new Error("FAILOVER"));
             }
-            return { success: false, error: "DB_ERROR" };
+            return Result.err(new Error("DB_ERROR"));
         }
 
         try {
             const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO tags (NAME) VALUES (?)`, [tag.name]);
-            if(result.insertId === 0) return { success: false, error: "DB_ERROR" };
-            return {success: true, value: new Tag(result.insertId, tag.name, new Date())};
+            if(result.insertId === 0) return Result.err(new Error("DB_ERROR"));
+            return Result.ok(new Tag(result.insertId, tag.name, new Date()));
         } catch(err) {
             this.logger.error("TagRepository", "addTag failed", err);
-            return { success: false, error: "DB_ERROR" };
+            return Result.err(new Error("DB_ERROR"));
         } finally { res.conn.release(); }
     }
 
-    async deleteTag(id: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">> {
+    async deleteTag(id: number): Promise<Result<boolean>> {
         const res = await this.db.getWriteConnection();
         if (!res.success){
             if(this.db.isSystemPromoting()) {
-                return { success: false, error: "FAILOVER"};
+                return Result.err(new Error("FAILOVER"));
             }
-            return { success: false, error: "DB_ERROR" };
+            return Result.err(new Error("DB_ERROR"));
         }
 
         try {
             const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM tags WHERE ID = ?`, [id]);
             if(result.affectedRows === 0) {
-                return { success: false, error: "DB_ERROR" }
+                return Result.err(new Error("DB_ERROR"));
             }
 
-            return { success:true, value: true }
+            return Result.ok(true);
         } catch (err) {
           this.logger.error("TagRepository", "deleteTag failed", err);
-          return { success: false, error: "DB_ERROR" };
+          return Result.err(new Error("DB_ERROR"));
         } finally { res.conn.release(); }
     }
 }

@@ -15,28 +15,32 @@ export class TeamMemberService implements ITeamMemberService {
         private readonly auditService : IAuditService
     ){}
 
-    async addTeamMember(dto: CreateTeamMemberDto, currentUserId: number): Promise<Result<TeamMemberDto, "FAILOVER" | "DB_ERROR" | "FORBIDDEN" | "NOT_FOUND" | "ALREADY_MEMBER">> {
+    async addTeamMember(dto: CreateTeamMemberDto, currentUserId: number): Promise<Result<TeamMemberDto>> {
         const members = await this.teamMemberRepo.findByTeamId(dto.teamId);
-        if(!members.success) return { success: members.success, error: members.error};
+        if(members.isErr) 
+            return Result.err(members.getError() ?? new Error("FIND_MEMBERS_ERROR"));
 
-        const isOwner = members.value.some((m) => m.userId === currentUserId && m.role === TeamMemberRole.OWNER);
-        if(!isOwner) return { success: false, error: "FORBIDDEN"};
+        const isOwner = members.getValue()!.some((m) => m.userId === currentUserId && m.role === TeamMemberRole.OWNER);
+        if(!isOwner) 
+            return Result.err(new Error("FORBIDDEN"));
 
         const user = await this.userRepo.findByUsername(dto.username);
-        if(!user) return { success: false, error: "NOT_FOUND"};
+        if(!user) 
+            return Result.err(new Error("NOT_FOUND"));
 
-        const alreadyMember = members.value.some((m) => m.userId === dto.userId);
-        if(alreadyMember) return { success: false, error: "ALREADY_MEMBER"};
+        const alreadyMember = members.getValue()!.some((m) => m.userId === dto.userId);
+        if(alreadyMember) 
+            return Result.err(new Error("DUPLICATE"));
 
         const member = new TeamMember(dto.teamId, user.id, TeamMemberRole.MEMBER, user.username, user.email);
         const result = await this.teamMemberRepo.addMember(member);
         
-        if(result.success) {
+        if(result.isOk) {
             await this.auditService.log({
                 userId: null,
                 action: "PROJECT_WATCHER_ADD",
-                entity: result.value.username,
-                entityId: result.value.teamId,
+                entity: result.getValue()!.username,
+                entityId: result.getValue()!.teamId,
                 ipAddress:  "",
             })
         }
@@ -44,29 +48,34 @@ export class TeamMemberService implements ITeamMemberService {
         return result;
     }
 
-    async updateMemberRole(memberRole: TeamMemberRole, teamId: number, userId: number, currentUserId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOT_A_MEMBER" | "FORBIDDEN">> {
+    async updateMemberRole(memberRole: TeamMemberRole, teamId: number, userId: number, currentUserId: number): Promise<Result<boolean>> {
         const member = await this.teamMemberRepo.findByTeamId(teamId);
-        if (!member.success) return { success: false, error: "NOT_A_MEMBER" };
+        if(member.isErr) 
+            return Result.err(member.getError() ?? new Error("FIND_MEMBERS_ERROR"));
 
-        const targetMember = member.value.find((m) => m.userId === userId);
-        if (!targetMember) return { success: false, error: "NOT_A_MEMBER" };
+        const targetMember = member.getValue()!.find((m) => m.userId === userId);
+        if (!targetMember) 
+            return Result.err(new Error("NOT_A_MEMBER"));
 
-        const caller = member.value.find((m) => m.userId === currentUserId);
-        if (!caller || caller.role !== TeamMemberRole.OWNER) return { success: false, error: "FORBIDDEN" };
+        const caller = member.getValue()!.find((m) => m.userId === currentUserId);
+        if (!caller || caller.role !== TeamMemberRole.OWNER) 
+            return Result.err(new Error("FORBIDDEN"));
 
-        if (userId === currentUserId) return { success: false, error: "FORBIDDEN" };
+        if (userId === currentUserId) 
+            return Result.err(new Error("FORBIDDEN"));
 
         if (memberRole === TeamMemberRole.OWNER) {
-            if (targetMember.role === TeamMemberRole.OWNER) return { success: true, value: true };
+            if (targetMember.role === TeamMemberRole.OWNER) 
+                return Result.ok(true);
             return await this.teamMemberRepo.transferOwnership(teamId, userId, currentUserId);
         }
 
         const result = await this.teamMemberRepo.updateMemberRole(memberRole, teamId, userId);
 
-        if(result.success) {
+        if(result.isOk) {
             await this.auditService.log({
                 userId: null,
-                action: "PROJECT_WATCHER_ADD",
+                action: "PROJECT_WATCHER_UPDATE_ROLE",
                 entity: targetMember.username,
                 entityId: targetMember.teamId,
                 ipAddress:  "",
@@ -76,17 +85,20 @@ export class TeamMemberService implements ITeamMemberService {
         return result;
     }
 
-    async deleteMember(teamId: number, userId: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOT_A_MEMBER" | "FORBIDDEN">> {
+    async deleteMember(teamId: number, userId: number): Promise<Result<boolean>> {
         const member = await this.teamMemberRepo.findByTeamId(teamId);
-        if (!member.success) return { success: member.success, error: member.error };
+        if(member.isErr) 
+            return Result.err(member.getError() ?? new Error("FIND_MEMBERS_ERROR"));
         
-        const isMember = member.value.find((m) => m.userId === userId);
-        if(!isMember) return { success: false, error: "NOT_A_MEMBER"};
-        if(isMember.role === TeamMemberRole.OWNER) return { success: false, error: "FORBIDDEN"};
+        const isMember = member.getValue()!.find((m) => m.userId === userId);
+        if(!isMember) 
+            return Result.err(new Error("NOT_A_MEMBER"));
+        if(isMember.role === TeamMemberRole.OWNER) 
+            return Result.err(new Error("FORBIDDEN"));
 
         const result = await this.teamMemberRepo.deleteMember(userId, teamId);
 
-        if(result.success) {
+        if(result.isOk) {
             await this.auditService.log({
                 userId: null,
                 action: "PROJECT_WATCHER_ADD",

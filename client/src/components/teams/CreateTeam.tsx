@@ -9,7 +9,7 @@ export function CreateTeamModal({ onClose }: CreateTeamProps) {
   const [ teamName, setTeamName ] = useState("");
   const [ teamDescription, setTeamDescription ] = useState("");
   const [ endError, setError ] = useState("");
-  const [image, setImage] = useState<File | null>(null);
+  const [image, setImage] = useState<File>();
   const { user } = useAuth();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -32,7 +32,7 @@ export function CreateTeamModal({ onClose }: CreateTeamProps) {
       return;
     }
     setError("");
-    const res = await teamApi.createTeam(teamName, teamDescription, image);
+    const res = await teamApi.createTeam(teamName, teamDescription, image!);
     if (!res.success) { setError(res.message ?? "Invalid credentials"); return; }
     const team: TeamDto = res.data!;
     if (image != null)team.image =  (await fileToBase64(image!)).substring(23);

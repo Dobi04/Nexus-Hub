@@ -17,59 +17,61 @@ export class ProjectRepository implements IProjectRepository {
     return new Project(r.ID, r.TEAM_ID, r.NAME, r.DESCRIPTION, r.DEADLINE, r.STATUS as ProjectStatus, r.PRIORITY as ProjectPriority, new Date(r.CREATED_AT), new Date(r.UPDATE_AT));
   }
 
-  async findByTeamId(teamId: number): Promise<Result<Project[], "DB_ERROR">> {
+  async findByTeamId(teamId: number): Promise<Result<Project[]>> {
     const res = await this.db.getReadConnection();
-    if (!res.success) return { success: false, error: "DB_ERROR" };
+    if (!res.success) 
+      return Result.err(new Error("DB_ERROR"));
 
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM projects WHERE TEAM_ID = ? ORDER BY id DESC`, [teamId]);
-      return { success: true, value: rows.map((r) => this.map(r)) };
+      return Result.ok(rows.map((r) => this.map(r)))
     } catch (err) {
       this.logger.error("ProjectRepository", "findByTeamId failed", err);
-      return { success: false, error: "DB_ERROR" };
+      return Result.err(new Error("DB_ERROR"));
     } finally { res.conn.release(); }
   }
 
-  async findById(id: number): Promise<Result<Project, "DB_ERROR" | "NOT_FOUND">> {
+  async findById(id: number): Promise<Result<Project>> {
     const res = await this.db.getReadConnection();
-    if (!res.success) return { success: false, error: "DB_ERROR" };
+    if (!res.success) 
+      return Result.err(new Error("DB_ERROR"));
 
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM projects WHERE ID = ?`, [id]);
-      if(rows.length === 0) return { success: false, error: "NOT_FOUND" };;
-      return { success: true, value: this.map(rows[0])}
+      if(rows.length === 0) return Result.err(new Error("NOT_FOUND"));
+      return Result.ok(this.map(rows[0]));
     } catch (err) {
       this.logger.error("ProjectRepository", "findById failed", err);
-      return { success: false, error: "DB_ERROR" };
+      return Result.err(new Error("DB_ERROR"));
     } finally { res.conn.release(); }
   }
 
-  async create(project: Project): Promise<Result<Project, "FAILOVER" | "DB_ERROR">> {
+  async create(project: Project): Promise<Result<Project>> {
     const res = await this.db.getWriteConnection();
     if (!res.success){
       if(this.db.isSystemPromoting()) {
-        return { success: false, error: "FAILOVER" };
+        return Result.err(new Error("FAILOVER"));
       }
-      return { success: false, error: "DB_ERROR" };
+      return Result.err(new Error("DB_ERROR"));
     }
     console.log(project);
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO projects (TEAM_ID, NAME, DESCRIPTION, DEADLINE, STATUS, PRIORITY) VALUES (?,?,?,?,?,?)`, [project.teamId, project.name, project.description, project.deadline, project.status, project.priority]);
-      if (result.insertId === 0) return { success: false, error: "DB_ERROR" }
-      return {success: true, value: new Project(result.insertId, project.teamId, project.name, project.description, project.deadline, project.status, project.priority, new Date(), new Date())};
+      if (result.insertId === 0) return Result.err(new Error("DB_ERROR"));
+      return Result.ok(new Project(result.insertId, project.teamId, project.name, project.description, project.deadline, project.status, project.priority, new Date(), new Date()))
     } catch (err) {
       this.logger.error("ProjectRepository", "create failed", err);
-      return { success: false, error: "DB_ERROR" };
+      return Result.err(new Error("DB_ERROR"));
     } finally { res.conn.release(); }
   }
 
-  async update(id: number, fields: Partial<Project>): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOTHING_CHANGED">> {
+  async update(id: number, fields: Partial<Project>): Promise<Result<boolean>> {
     const res = await this.db.getWriteConnection();
     if (!res.success) {
       if(this.db.isSystemPromoting()) {
-        return { success: false, error: "FAILOVER" };
+        return Result.err(new Error("FAILOVER"));
       }
-      return { success: false, error: "DB_ERROR" };
+      return Result.err(new Error("DB_ERROR"));
     }
 
     try {
@@ -79,37 +81,37 @@ export class ProjectRepository implements IProjectRepository {
           k !== "id" &&
           k !== "teamId"
       );
-      if (entries.length === 0) return { success: false, error: "NOTHING_CHANGED" };
+      if (entries.length === 0) return Result.err(new Error("NOTHING_CHANGED"));
 
       const setClause = entries.map(([k]) => `${k} = ?`).join(", ");
       const values = entries.map(([, v]) => v);
       const [result] = await res.conn.execute<ResultSetHeader>(`UPDATE projects SET ${setClause} WHERE id = ?`, [...values, id]);
-      if (result.affectedRows === 0) return { success: false, error: "NOTHING_CHANGED" };
-      return { success: true, value: true }
+      if (result.affectedRows === 0) return Result.err(new Error("NOTHING_CHANGED"));
+      return Result.ok(true);
     } catch (err) {
       this.logger.error("ProjectRepository", "update failed", err);
-      return { success: false, error: "DB_ERROR" };
+      return Result.err(new Error("DB_ERROR"));
     } finally { res.conn.release(); }
   }
 
-  async delete(id: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR">> {
+  async delete(id: number): Promise<Result<boolean>> {
     const res = await this.db.getWriteConnection();
     if (!res.success) {
       if(this.db.isSystemPromoting()) {
-        return { success: false, error: "FAILOVER" };
+        return Result.err(new Error("FAILOVER"));
       }
-      return { success: false, error: "DB_ERROR" };
+      return Result.err(new Error("DB_ERROR"));
     }
 
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM projects WHERE id = ?`, [id]);
       if (result.affectedRows === 0) {
-        return { success: false, error: "DB_ERROR" };
+        return Result.err(new Error("DB_ERROR"));
       }
-      return { success: true, value: true }
+      return Result.ok(true);
     } catch (err) {
       this.logger.error("ProjectRepository", "delete failed", err);
-      return { success: false, error: "DB_ERROR" };
+      return Result.err(new Error("DB_ERROR"));
     } finally { res.conn.release(); }
   }
 }
