@@ -42,7 +42,7 @@ export class ProjectTagService implements IProjectTagService {
             entityId: result.getValue()!.projectId,
             ipAddress: ''                  
         });
-        return Result.ok(result.getValue()!);
+        return Result.ok(new ProjectTag(result.getValue()!.projectId,result.getValue()!.tagId, dto.name, result.getValue()!.addedAt));
     }
 
     async removeTag(id: number, tagId: number): Promise<Result<boolean>> {

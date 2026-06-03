@@ -241,7 +241,7 @@ export class ProjectController {
       var dto: ProjectTagDto = req.body;
       dto.projectId = id;
       const result = await this.projectTagService.addTag(dto);
-      
+      console.log(result);
       if(result.isErr) { 
         switch(result.getError()!.message) {
           case "FAILOVER":

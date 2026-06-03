@@ -1,22 +1,11 @@
-import axios from "axios";
+import { api, err } from "../../api_client/apiClientWrap";
 import type { IProjectApiService, ApiResponse } from "./IProjectApiService";
-import { readItem } from "../../helpers/local_storage";
 import type { ProjectDto } from "../../models/project/ProjectType";
 import type { TaskDto } from "../../models/tasks/TaskType";
 import type { TagDto } from "../../models/tags/TagType";
 import type { WatcherDto } from "../../models/watchers/WatcherType";
 
-const BASE = import.meta.env.VITE_API_URL + "projects";
-
-const authHeader = () => {
-  const token = readItem("authToken");
-  return token ? { Authorization: `Bearer ${token}` } : {};
-};
-
-const err = <T>(e: unknown, fallback: string): ApiResponse<T> => ({
-  success: false,
-  message: axios.isAxiosError(e) ? (e.response?.data as { message?: string })?.message ?? fallback : fallback,
-});
+const BASE = "projects";
 
 const formatForMySQL = (date: Date) => {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -28,47 +17,47 @@ const formatForMySQL = (date: Date) => {
 export const projectApi: IProjectApiService = {
 
     async getAll(id){
-        return axios.get<ApiResponse<ProjectDto[]>>(`${BASE}/team/${id}`, { headers: authHeader() })
+        return api.get<ApiResponse<ProjectDto[]>>(`${BASE}/team/${id}`)
         .then(r => { console.log(r.data);  return r.data; }).catch(e => err(e, "Failed to load projects"));
     },
 
     async add(idTeam, project){
-        return axios.post<ApiResponse<ProjectDto>>(`${BASE}`,{ teamId: idTeam, name: project.name, description: project.description, deadline: formatForMySQL(project.deadline),status: project.status.toLowerCase(), priority: project.priority  },{ headers: authHeader() })
+        return api.post<ApiResponse<ProjectDto>>(`${BASE}`,{ teamId: idTeam, name: project.name, description: project.description, deadline: formatForMySQL(project.deadline),status: project.status.toLowerCase(), priority: project.priority  })
         .then(r => r.data).catch(e => err(e, "Failed to add project"));
     },
 
     async getProjectDetails(id){
-        return axios.get<ApiResponse<[ProjectDto, TaskDto[], TagDto[], WatcherDto[]]>>(`${BASE}/${id}`, { headers: authHeader() })
+        return api.get<ApiResponse<[ProjectDto, TaskDto[], TagDto[], WatcherDto[]]>>(`${BASE}/${id}`)
         .then(r => r.data).catch(e => err(e, "Failed to get project details"));
     },
     
     async updateProject(project){
-        return axios.put<ApiResponse<void>>(`${BASE}/${project.id}`,{id: project.id, teamId: project.teamId, name: project.name, description: project.description,  deadline: formatForMySQL(project.deadline), status: project.status, priority: project.priority},{ headers: authHeader() })
+        return api.put<ApiResponse<void>>(`${BASE}/${project.id}`,{id: project.id, teamId: project.teamId, name: project.name, description: project.description,  deadline: formatForMySQL(project.deadline), status: project.status, priority: project.priority})
         .then(r => r.data).catch(e => err(e, "Failed to add project"));
     },
 
     async  deleteProject(id){
-        return axios.delete<ApiResponse<void>>(`${BASE}/${id}`, { headers: authHeader() })
+        return api.delete<ApiResponse<void>>(`${BASE}/${id}`)
         .then(r => r.data).catch(e => err(e, "Failed to delete project"));
     },
 
     async addProjectTag(id, name){
-        return axios.post<ApiResponse<TagDto>>(`${BASE}/${id}/tags`,{ username: name }, { headers: authHeader() })
+        return api.post<ApiResponse<TagDto>>(`${BASE}/${id}/tags`,{ name: name })
         .then(r => r.data).catch(e => err(e, "Failed to add project tag"));
     },
 
     async deleteTag(idProj, idTag){
-        return axios.delete<ApiResponse<void>>(`${BASE}/${idProj}/tags/${idTag}`, { headers: authHeader() })
+        return api.delete<ApiResponse<void>>(`${BASE}/${idProj}/tags/${idTag}`)
         .then(r => r.data).catch(e => err(e, "Failed to add project"));
     },
 
     async addWatcher(id, username){
-        return axios.post<ApiResponse<WatcherDto>>(`${BASE}/${id}/watch`,{ username: username}, { headers: authHeader() })
+        return api.post<ApiResponse<WatcherDto>>(`${BASE}/${id}/watch`,{ username: username})
         .then(r => r.data).catch(e => err(e, "Failed to add project watcher"));
     },
     
     async  deleteWatcher(id, username){
-        return axios.delete<ApiResponse<void>>(`${BASE}/${id}/watch`,{ headers: authHeader(), params: { username: username } })
+        return api.delete<ApiResponse<void>>(`${BASE}/${id}/watch`,{ params: { username: username } })
         .then(r => r.data).catch(e => err(e, "Failed to remove project watcher! " + e));
     },
 }
