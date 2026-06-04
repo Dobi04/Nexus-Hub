@@ -16,43 +16,49 @@ export class TagService implements ITagService{
         return new TagDto(t.id, t.name);
     }
 
-    async getAll(): Promise<Result<TagDto[], "DB_ERROR">> {
+    async getAll(): Promise<Result<TagDto[]>> {
         const tags = await this.tagRepo.getAll();
-        if(!tags.success) return tags;
-        return { success: true, value: tags.value.map((t) => this.toDto(t)) };
+        if(tags.isErr) 
+            return Result.err(tags.getError() ?? new Error("GET_TAGS_DATABASE_ERROR"));
+        return Result.ok(tags.getValue()!.map((t) => this.toDto(t)));
     }
 
-    async addTag(dto: CreateTagDto): Promise<Result<TagDto, "FAILOVER" | "DB_ERROR" | "ALREADY_EXISTS">> {
+    async addTag(dto: CreateTagDto): Promise<Result<TagDto>> {
         const tags = await this.tagRepo.getAll();
-        if(!tags.success) return tags;
+        if(tags.isErr) 
+            return Result.err(tags.getError() ?? new Error("GET_TAGS_DATABASE_ERROR"));
 
-        const exists = tags.value.some((t) => t.name === dto.name);
-        if(exists) return { success: false, error: "ALREADY_EXISTS" };
+        const exists = tags.getValue()!.some((t) => t.name === dto.name);
+        if(exists) 
+            return Result.err(new Error("DUPLICATE"));
 
         const tag = new Tag(0, dto.name);
         const result = await this.tagRepo.addTag(tag);
-        if(!result.success) return result;
+        if(result.isErr) 
+            return Result.err(result.getError() ?? new Error("ADD_TAG_DATABASE_ERROR"));
 
         await this.auditService.log({
             userId: null,
             action: "TAG_ADD",
-            entity: result.value.name,
-            entityId: result.value.id,
+            entity: result.getValue()!.name,
+            entityId: result.getValue()!.id,
             ipAddress: ''
         })
 
-        return { success:true, value: this.toDto(result.value) };  
+        return Result.ok(this.toDto(result.getValue()!));  
     }
 
-    async deleteTag(id: number): Promise<Result<boolean, "FAILOVER" | "DB_ERROR" | "NOT_FOUND">> {
+    async deleteTag(id: number): Promise<Result<boolean>> {
         const tags = await this.tagRepo.getAll();
-        if(!tags.success) return tags;
+        if(tags.isErr) 
+            return Result.err(tags.getError() ?? new Error("GET_TAGS_DATABASE_ERROR"));
 
-        const exists = tags.value.find((t) => t.id === id);
-        if(!exists) return { success: false, error: "NOT_FOUND"};
+        const exists = tags.getValue()!.find((t) => t.id === id);
+        if(!exists) 
+            return Result.err(new Error("NOT_FOUND"));
         const result = await this.tagRepo.deleteTag(id);
 
-        if(result.success) {
+        if(result.isOk) {
             await this.auditService.log({
                 userId: null,
                 action: "TAG_REMOVE",

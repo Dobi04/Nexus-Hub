@@ -17,11 +17,11 @@ export class TagController {
     private async getAllTags(req: Request, res: Response): Promise<void> {
       try {
         const tags = await this.tagService.getAll();
-        if(tags.success) {
+        if(tags.isErr) {
           res.status(400).json({ success: false, message: "Failed to get all tags" });
           return;
         }
-        res.status(200).json({ success: true, data: tags });
+        res.status(200).json({ success: true, data: tags.getValue()! });
       } catch (err) {
         console.error("Get all tags error: ", err);
         res.status(500).json({ success: false, message: "Internal server error" });
@@ -34,15 +34,15 @@ export class TagController {
         if(tag.name.trim() === "") { res.status(400).json({success: false, message:"Tag must have a name"}); return; }
 
         const result = await this.tagService.addTag(tag);
-        if(!result.success) { 
-          switch (result.error) {
+        if(result.isErr) { 
+          switch (result.getError()!.message) {
             case "FAILOVER":
               res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
               return;
             case "DB_ERROR":
               res.status(400).json({ success: false, message: "Failed to add tag" });
               return;
-            case "ALREADY_EXISTS":
+            case "DUPLICATE":
               res.status(409).json({ success: false, message: "Tag already exists" });
               return;
             default:
@@ -50,7 +50,7 @@ export class TagController {
               return;
           }
         }
-        res.status(201).json({ success: true, message: "Tag added", data: result.value });
+        res.status(201).json({ success: true, message: "Tag added", data: result.getValue()! });
       } catch (err) {
         console.error("Add tag error: ", err);
         res.status(500).json({ success: false, message: "Internal server error" });
@@ -63,8 +63,8 @@ export class TagController {
         if(isNaN(id)) { res.status(400).json({ success: false, message: "Invalid ID" }); return; }
 
         const ok = await this.tagService.deleteTag(id);
-        if(!ok.success) { 
-          switch (ok.error) {
+        if(ok.isErr) { 
+          switch (ok.getError()!.message) {
             case "FAILOVER":
               res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
               return;

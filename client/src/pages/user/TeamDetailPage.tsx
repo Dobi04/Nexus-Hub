@@ -1,7 +1,7 @@
 import { useParams } from 'react-router-dom';
 import { PageHeader } from '../../components/ui/UI';
 import { useState, useEffect, useCallback } from "react";
-import { AddMemberModal } from '../../components/teams/AddMember';
+import { AddMemberModal } from '../../components/members/AddMember';
 import { AddProjectModal } from '../../components/projects/AddProject';
 import { useNavigate } from 'react-router-dom';
 import { projectApi } from "../../api_services/projects/ProjectApiService";
@@ -134,7 +134,13 @@ export default function TeamDetailPage() {
             setProjects(prev => [...prev, addedProject]);
         } 
     };
-    
+
+    const handleTeamUpdateClose = async (update: TeamDto) => {
+            if (update.id !== -1) {
+                setTeam(update);
+            } 
+        }; 
+
     const pullData = useCallback(() => {
         projectApi.getAll(Number(id!)).then(async res => {
             setError("");
@@ -191,7 +197,7 @@ export default function TeamDetailPage() {
                 </div>
             )}
 
-            <DevTeam team={team!} members={members!} onDeleteMember={deleteMember} onTransferOwnership={transferOwner} />
+            <DevTeam team={team!} members={members!} onDeleteMember={deleteMember} onTransferOwnership={transferOwner} onUpdate={handleTeamUpdateClose} />
             
 
             <div style={{ marginTop: "40px" }} className="mt-6">
