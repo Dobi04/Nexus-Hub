@@ -44,6 +44,19 @@ export class ProjectRepository implements IProjectRepository {
     } finally { res.conn.release(); }
   }
 
+  async findAllProjects(): Promise<Result<Project[], "DB_ERROR">> {
+    const res = await this.db.getReadConnection();
+    if (!res.success) return { success: false, error: "DB_ERROR" };
+
+    try {
+      const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM projects`);
+      return { success: true, value: rows.map((r) => this.map(r)) };
+    } catch (err) {
+      this.logger.error("ProjectRepository", "findAll failed", err);
+      return { success: false, error: "DB_ERROR" };
+    } finally { res.conn.release(); }
+  }
+
   async create(project: Project): Promise<Result<Project, "FAILOVER" | "DB_ERROR">> {
     const res = await this.db.getWriteConnection();
     if (!res.success){

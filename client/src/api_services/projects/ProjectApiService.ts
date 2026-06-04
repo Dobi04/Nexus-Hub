@@ -32,6 +32,11 @@ export const projectApi: IProjectApiService = {
         .then(r => { console.log(r.data);  return r.data; }).catch(e => err(e, "Failed to load projects"));
     },
 
+    async getAllProjects(){
+        return axios.get<ApiResponse<ProjectDto[]>>(`${BASE}/all`, { headers: authHeader() })
+        .then(r => r.data).catch(e => err(e, "Failed to load projects"));
+    },
+
     async add(idTeam, project){
         return axios.post<ApiResponse<ProjectDto>>(`${BASE}`,{ teamId: idTeam, name: project.name, description: project.description, deadline: formatForMySQL(project.deadline),status: project.status.toLowerCase(), priority: project.priority  },{ headers: authHeader() })
         .then(r => r.data).catch(e => err(e, "Failed to add project"));

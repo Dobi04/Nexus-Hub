@@ -56,6 +56,14 @@ export class ProjectService implements IProjectService {
     return { success: true, value: [projectDto, taskDtos, tagDtos, watcherDtos]};
   }
 
+  async getAllProjects(): Promise<Result<ProjectDto[] | "DB_ERROR">> 
+  {
+    const projects = await this.projectRepo.findAllProjects();
+    if(!projects.success) return projects;
+
+    return { success: true, value: projects.value.map((p) => this.toDto(p)) };
+  }
+
   async createProject(dto: CreateProjectDto): Promise<Result<ProjectDto, "FAILOVER" | "DB_ERROR">> {
     const project = new Project(0, dto.teamId, dto.name, dto.description, dto.deadline, dto.status, dto.priority);
 

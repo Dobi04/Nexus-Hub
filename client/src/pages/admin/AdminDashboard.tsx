@@ -3,14 +3,45 @@ import { auditApi } from "../../api_services/audit/AuditApiService";
 import { ErrorBox, PageHeader, Spinner, StatCard } from "../../components/ui/UI";
 import { useNavigate } from "react-router-dom";
 import type { AuditLogDto } from "../../models/audit/AuditLogType";
+import { usersApi } from "../../api_services/users/UsersAPIService";
+import { teamApi } from "../../api_services/teams/TeamApiService";
+import { projectApi } from "../../api_services/projects/ProjectApiService";
 
 // TODO: Replace with your domain-specific admin dashboard content
 export default function AdminDashboard() {
   const navigate = useNavigate();
+  const [users, setUsers] = useState<number>(0);
+  const [teams, setTeams] = useState<number>(0);
   const [auditLogs, setAuditLogs] = useState<AuditLogDto[]>([]);
-      const [Loading, setLoading] = useState(true);
-      const [error, setError] = useState("");
+  const [projects, setProjects] = useState<number>(0);
   
+  const [Loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+      useEffect(() => {
+        usersApi.getAll()
+          .then(res => { if (res.success) setUsers(res.data?.length ?? 0); else setError(res.message); })
+          .catch(() => setError("Failed to load users"));
+      }, []);
+
+      useEffect(() => {
+        teamApi.getAllTeams()
+          .then(res => {
+            if (!res.success || !res.data) { setError(res.message); return; }
+            setTeams(res.data.length);
+          })
+          .catch(() => setError("Failed to load teams"));
+      }, []);
+      
+      useEffect(() => {
+        projectApi.getAllProjects()
+        .then(res => {
+          if (!res.success || !res.data) { setError(res.message); return; }
+          setProjects(res.data.length);
+        })
+          .catch(() => setError("Failed to load projects"));
+      }, []);
+
       useEffect(() => {
           auditApi.getAuditLog()
               .then(res => {
@@ -23,6 +54,7 @@ export default function AdminDashboard() {
               })
               .finally(() => setLoading(false));
       }, []);
+
   return (
     <div>
       <PageHeader eyebrow="Admin" title="Dashboard" />
@@ -32,9 +64,9 @@ export default function AdminDashboard() {
 
       {/* Stat Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-        <StatCard label="Total Users" value="1,234" />
-        <StatCard label="Total Teams" value="56" />
-        <StatCard label="Total Projects" value="78" />
+        <StatCard label="Total Users" value={users.toString()} />
+        <StatCard label="Total Teams" value={teams.toString()} />
+        <StatCard label="Total Projects" value={projects.toString()} />
       </div>
       
       {/* Health Status Card */}
@@ -92,7 +124,7 @@ export default function AdminDashboard() {
           sky-400/70 = ADD akcije 
       */}
       <div className="rounded-2xl border border-white/8 bg-white/2 p-6 hover:border-white/10 transition-colors">
-                <p className="text-md text-white/25 font-mono uppercase tracking-widest mb-4" onClick={() => navigate('/admin/audit-logs')}>Recent Activity</p>
+                <p className="text-md text-white/25 font-mono uppercase tracking-widest mb-4" onClick={() => navigate('/admin/audit')}>Recent Activity</p>
                 <div className="flex flex-col gap-2">
 
                     {auditLogs.slice(0, 5).map((log) => (

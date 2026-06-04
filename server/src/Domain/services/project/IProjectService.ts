@@ -7,6 +7,7 @@ import { Result } from "../../types/Result";
 
 
 export interface IProjectService {
+  getAllProjects(): Promise<Result<ProjectDto[] | "DB_ERROR">>;
   getById(id: number): Promise<Result<[ProjectDto, TaskDto[], TagDto[], ProjectWatcherDto[]], "DB_ERROR" | "NOT_FOUND">>;
   getByTeamId(teamId: number): Promise<Result<ProjectDto[] | "DB_ERROR">>;
   createProject(dto: CreateProjectDto): Promise<Result<ProjectDto, "FAILOVER" | "DB_ERROR">>;
