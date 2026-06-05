@@ -12,6 +12,7 @@ import { ServiceError } from "../../Domain/enums/ServiseError";
 import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 import { UserRole } from "../../Domain/enums/UserRole";
 import { mapError } from "../helpers/ResponseErrorMapper";
+import { validateProject } from "../validators/auth/validateProject";
 
 export class ProjectController {
   private readonly router = Router();
@@ -57,17 +58,11 @@ export class ProjectController {
   private async createProject(req: Request, res: Response): Promise<void> {
     try {
       const newProject: CreateProjectDto = req.body;
+      const validation = validateProject(newProject.name, newProject.deadline, newProject.status);
 
-      if(newProject.name.trim() === "" || newProject.name.length < 2 || newProject.name.length > 120 ) {
-        res.status(400).json({ success: false, message:"Naziv projekta je obavezan"} );
-        return;
-      }
-      if(newProject.deadline < new Date()) {
-        res.status(400).json({ success: false, message:"Rok mora biti u budućnosti"});
-        return;
-      }
-      if(!Object.values(ProjectStatus).includes(newProject.status)) {
-        res.status(400).json({ success: false, message:"Izaberite validan status"});
+      if (!validation.valid) 
+      {
+        res.status(400).json({ success: false, message: validation.message });
         return;
       }
 
