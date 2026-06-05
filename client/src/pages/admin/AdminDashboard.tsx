@@ -30,7 +30,8 @@ export default function AdminDashboard() {
             if (!res.success || !res.data) { setError(res.message); return; }
             setTeams(res.data.length);
           })
-          .catch(() => setError("Failed to load teams"));
+          .catch(() => setError("Failed to load teams"))
+          .finally(() => setLoading(false));
       }, []);
       
       useEffect(() => {
@@ -39,7 +40,8 @@ export default function AdminDashboard() {
           if (!res.success || !res.data) { setError(res.message); return; }
           setProjects(res.data.length);
         })
-          .catch(() => setError("Failed to load projects"));
+          .catch(() => setError("Failed to load projects"))
+          .finally(() => setLoading(false));
       }, []);
 
       useEffect(() => {
