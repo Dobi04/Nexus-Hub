@@ -5,7 +5,7 @@ import { ITaskCommentService } from "../../Domain/services/tasks/ITaskCommentSer
 import {authenticate} from "../../Middlewares/authentification/AuthMiddleware";
 import {TaskPriority} from "../../Domain/enums/TaskPriority";
 import { TaskStatus } from "../../Domain/enums/TaskStatus";
-import { validateLogin } from "../validators/auth/validateTask";
+import { validateTask } from "../validators/auth/validateTask";
 import { ServiceError } from "../../Domain/enums/ServiseError";
 import { mapError } from "../helpers/ResponseErrorMapper";
 
@@ -98,7 +98,7 @@ export class TaskController
         {
             const dto = req.body;
 
-            const validation = validateLogin(dto.title, dto.priority, dto.estimatedHours, dto.deadline);
+            const validation = validateTask(dto.title, dto.priority, dto.estimatedHours, dto.deadline);
             if (!validation.valid) 
             {
                 res.status(400).json({ success: false, message: validation.message });
