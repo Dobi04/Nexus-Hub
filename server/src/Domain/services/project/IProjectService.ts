@@ -9,6 +9,7 @@ import { Result } from "../../types/Result";
 export interface IProjectService {
   getById(id: number): Promise<Result<[ProjectDto, TaskDto[], TagDto[], ProjectWatcherDto[]]>>;
   getByTeamId(teamId: number): Promise<Result<ProjectDto[]>>;
+  getAllProjects(): Promise<Result<ProjectDto[]>>;
   createProject(dto: CreateProjectDto): Promise<Result<ProjectDto>>;
   update(id: number, fields: Partial<ProjectDto>, userId: number): Promise<Result<boolean>>;
   delete(id: number, userId: number): Promise<Result<boolean>>;

@@ -9,6 +9,8 @@ import { ProjectTagDto } from "../../Domain/DTOs/projects/ProjectTagDto";
 import { IProjectTagService } from "../../Domain/services/project/IProjectTagService";
 import { RepositoryError } from "../../Domain/enums/RepositoryError";
 import { ServiceError } from "../../Domain/enums/ServiseError";
+import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
+import { UserRole } from "../../Domain/enums/UserRole";
 
 export class ProjectController {
   private readonly router = Router();
@@ -19,6 +21,7 @@ export class ProjectController {
     private readonly projectTagService: IProjectTagService
   ) {
     this.router.get("/projects/team/:teamId", authenticate, this.getByTeamId.bind(this));
+    this.router.get("/projects/all", authenticate, authorize(UserRole.ADMIN), this.getAllProjects.bind(this));
     this.router.post("/projects/", authenticate, this.createProject.bind(this));
     this.router.put("/projects/:id", authenticate, this.updateProject.bind(this));
     this.router.delete("/projects/:id", authenticate, this.deleteProject.bind(this))
@@ -84,6 +87,22 @@ export class ProjectController {
       res.status(500).json({ success: false, message: "Internal server error" });
     }
   }
+
+  private async getAllProjects(req: Request, res: Response): Promise<void> {
+  try {
+    const result = await this.projectService.getAllProjects();
+    
+    if (result.isErr) { 
+      res.status(400).json({ success: false, message: "Failed to retrieve projects" }); 
+      return; 
+    }
+
+    res.status(200).json({ success: true, data: result.getValue()! });
+  } catch (err) {
+    console.error("Get all projects error: ", err);
+    res.status(500).json({ success: false, message: "Internal server error" });
+  }
+}
 
   private async updateProject(req: Request, res: Response): Promise<void> {
     try {

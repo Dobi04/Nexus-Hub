@@ -21,6 +21,11 @@ export const projectApi: IProjectApiService = {
         .then(r => { console.log(r.data);  return r.data; }).catch(e => err(e, "Failed to load projects"));
     },
 
+    async getAllProjects(){
+        return api.get<ApiResponse<ProjectDto[]>>(`${BASE}/all`)
+        .then(r => r.data).catch(e => err(e, "Failed to load projects"));
+    },
+
     async add(idTeam, project){
         return api.post<ApiResponse<ProjectDto>>(`${BASE}`,{ teamId: idTeam, name: project.name, description: project.description, deadline: formatForMySQL(project.deadline),status: project.status.toLowerCase(), priority: project.priority  })
         .then(r => r.data).catch(e => err(e, "Failed to add project"));

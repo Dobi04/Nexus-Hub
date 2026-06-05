@@ -38,6 +38,13 @@ export class ProjectService implements IProjectService {
     return Result.ok(projects.getValue()!.map((p) => this.toDto(p)));
   }
 
+  async getAllProjects(): Promise<Result<ProjectDto[]>> {
+      const project = await this.projectRepo.findAllProjects();
+      if(project.isErr)
+        return Result.err(project.getError() ?? new Error("FIND_ALL_PROJECTS_ERROR"));
+      return Result.ok(project.getValue()!.map((p) => this.toDto(p)));
+  }
+
   async getById(id: number): Promise<Result<[ProjectDto, TaskDto[], TagDto[], ProjectWatcherDto[]]>> {
     const project = await this.projectRepo.findById(id);
     
