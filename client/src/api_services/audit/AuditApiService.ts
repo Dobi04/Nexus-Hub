@@ -6,7 +6,7 @@ const BASE = 'audits';
 
 export const auditApi: IAuditApiService = {
   async getAuditLog(): Promise<ApiResponse<PaginatedAuditDto>> {
-    return api.get<ApiResponse<PaginatedAuditDto>>(`${BASE}/`)
+    return api.get<ApiResponse<PaginatedAuditDto>>(`${BASE}/logs`)
       .then(r => r.data).catch(e => err(e, "Failed to load audit logs"));
     },
 }
