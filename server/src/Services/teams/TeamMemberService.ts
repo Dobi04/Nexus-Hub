@@ -7,6 +7,7 @@ import { IUserRepository } from "../../Domain/repositories/users/IUserRepository
 import { TeamMemberDto } from "../../Domain/DTOs/teams/TeamMemberDto";
 import { Result } from "../../Domain/types/Result";
 import { IAuditService } from "../../Domain/services/audits/IAuditService";
+import { ServiceError } from "../../Domain/enums/ServiseError";
 
 export class TeamMemberService implements ITeamMemberService {
     public constructor(
@@ -18,19 +19,19 @@ export class TeamMemberService implements ITeamMemberService {
     async addTeamMember(dto: CreateTeamMemberDto, currentUserId: number): Promise<Result<TeamMemberDto>> {
         const members = await this.teamMemberRepo.findByTeamId(dto.teamId);
         if(members.isErr) 
-            return Result.err(members.getError() ?? new Error("FIND_MEMBERS_ERROR"));
+            return Result.err(members.getError() ?? ServiceError.FAILED_GET, members.getErrorMessage() || "Failed to check existing members!");
 
         const isOwner = members.getValue()!.some((m) => m.userId === currentUserId && m.role === TeamMemberRole.OWNER);
         if(!isOwner) 
-            return Result.err(new Error("FORBIDDEN"));
+            return Result.err(ServiceError.ACCESS_DENIED, "You lack authority to add new members!");
 
         const user = await this.userRepo.findByUsername(dto.username);
         if(!user) 
-            return Result.err(new Error("NOT_FOUND"));
+            return Result.err(ServiceError.FAILED_GET, "Failed to get user to add");
 
         const alreadyMember = members.getValue()!.some((m) => m.userId === dto.userId);
         if(alreadyMember) 
-            return Result.err(new Error("DUPLICATE"));
+            return Result.err(ServiceError.FAILED_CREATE, "User is already a member!");
 
         const member = new TeamMember(dto.teamId, user.id, TeamMemberRole.MEMBER, user.username, user.email);
         const result = await this.teamMemberRepo.addMember(member);
@@ -55,14 +56,14 @@ export class TeamMemberService implements ITeamMemberService {
 
         const targetMember = member.getValue()!.find((m) => m.userId === userId);
         if (!targetMember) 
-            return Result.err(new Error("NOT_A_MEMBER"));
+            return Result.err(ServiceError.FAILED_UPDATE, "User is not a member!");
 
         const caller = member.getValue()!.find((m) => m.userId === currentUserId);
         if (!caller || caller.role !== TeamMemberRole.OWNER) 
-            return Result.err(new Error("FORBIDDEN"));
+            return Result.err(ServiceError.ACCESS_DENIED, "You lack authority to promote this user!");
 
         if (userId === currentUserId) 
-            return Result.err(new Error("FORBIDDEN"));
+            return Result.err(ServiceError.ACCESS_DENIED, "You can't promote this user!")
 
         if (memberRole === TeamMemberRole.OWNER) {
             if (targetMember.role === TeamMemberRole.OWNER) 
@@ -92,9 +93,9 @@ export class TeamMemberService implements ITeamMemberService {
         
         const isMember = member.getValue()!.find((m) => m.userId === userId);
         if(!isMember) 
-            return Result.err(new Error("NOT_A_MEMBER"));
+            return Result.err(ServiceError.FAILED_DELETE, "User is not a member");
         if(isMember.role === TeamMemberRole.OWNER) 
-            return Result.err(new Error("FORBIDDEN"));
+            return Result.err(ServiceError.ACCESS_DENIED, "You can't remove the owner!");
 
         const result = await this.teamMemberRepo.deleteMember(userId, teamId);
 

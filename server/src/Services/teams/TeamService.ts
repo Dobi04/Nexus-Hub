@@ -10,6 +10,7 @@ import { TeamMember } from "../../Domain/models/TeamMember";
 import { IUserRepository } from "../../Domain/repositories/users/IUserRepository";
 import { Result } from '../../Domain/types/Result';
 import { IAuditService } from "../../Domain/services/audits/IAuditService";
+import { ServiceError } from "../../Domain/enums/ServiseError";
 
 export class TeamService implements ITeamService {
     public constructor(
@@ -36,7 +37,7 @@ export class TeamService implements ITeamService {
     async getAll(): Promise<Result<TeamDto[]>> {
         const teams = await this.teamRepo.findAll();
         if(teams.isErr) 
-            return Result.err(teams.getError() ?? new Error("GET_TEAMS_DATABASE_ERROR"));
+            return Result.err(teams.getError() ?? ServiceError.FAILED_GET, teams.getErrorMessage() || "Failed to get teams!");
 
         return  Result.ok(teams.getValue()!.map((t) => this.toDto(t)));
     }
@@ -44,11 +45,11 @@ export class TeamService implements ITeamService {
     async getById(id: number): Promise<Result<[TeamDto, TeamMemberDto[]]>> {
         const team = await this.teamRepo.findById(id);
         if(team.isErr) 
-            return Result.err(team.getError() ?? new Error("FIND_TEAM_DATABASE_ERROR"));
+            return Result.err(team.getError() ?? ServiceError.FAILED_GET, team.getErrorMessage() || "Failed to get any team!");
 
         const members = await this.teamMemberRepo.findByTeamId(id);
         if(members.isErr) 
-            return Result.err(members.getError() ?? new Error("FIND_MEMBERS_DATABASE_ERROR"));
+            return Result.err(members.getError() ?? ServiceError.FAILED_GET, members.getErrorMessage() || "Failed to get team members!");
 
         return Result.ok([this.toDto(team.getValue()!), members.getValue()!.map((m) => this.toMemberDto(m))]);
     }
@@ -56,7 +57,7 @@ export class TeamService implements ITeamService {
     async getByUserId(userId: number): Promise<Result<TeamDto[]>>{
         const teams = await this.teamRepo.findByUserId(userId);
         if(teams.isErr) 
-            return Result.err(teams.getError() ?? new Error("FIND_TEAMS_DATABASE_ERROR"));
+            return Result.err(teams.getError() ?? ServiceError.FAILED_GET, teams.getErrorMessage() || "Failed to get user teams!");
 
         return Result.ok(teams.getValue()!.map((t) => this.toDto(t)));
     }
@@ -73,16 +74,16 @@ export class TeamService implements ITeamService {
         const repoResult = await this.teamRepo.create(newTeam);
 
         if(repoResult.isErr) 
-            return Result.err(repoResult.getError() ?? new Error("CREATE_TEAM_DATABASE_ERROR"));
+            return Result.err(repoResult.getError() ?? ServiceError.FAILED_CREATE, repoResult.getErrorMessage() || "Failed to create a team!");
 
         const team = repoResult.getValue()!;
         const user = await this.userRepo.findById(userId);
 
         const ok = await this.teamMemberRepo.addMember(new TeamMember(team.id, userId, TeamMemberRole.OWNER, user.username, user.email, new Date()));
         if(team.id === 0) 
-            return Result.err(new Error("NOT_FOUND"));
+            return Result.err(ServiceError.FAILED_GET, "Failed to add yourself as a new team owner!");
         if(ok.isErr) 
-            return Result.err(ok.getError() ?? new Error("ADD_MEMBER_DATABASE_ERROR"));
+            return Result.err(ok.getError() ?? ServiceError.FAILED_GET, ok.getErrorMessage() || "Failed to add yourself as a new team owner!");
 
         await this.auditService.log({
             userId: null,
@@ -99,11 +100,11 @@ export class TeamService implements ITeamService {
     async update(teamId: number, dto: CreateTeamDto, userId: number): Promise<Result<boolean>> {
         const members = await this.teamMemberRepo.findByTeamId(teamId);
         if(members.isErr) 
-            return Result.err(members.getError() ?? new Error("FIND_MEMBERS_DATABASE_ERROR"));
+            return Result.err(members.getError() ?? ServiceError.FAILED_GET, members.getErrorMessage() || "Failed to get members to update!");
 
         const isOwner = members.getValue()!.some((m) => m.userId === userId && m.role === TeamMemberRole.OWNER);
         if(!isOwner) 
-            return Result.err(new Error("FORBIDDEN"));
+            return Result.err(ServiceError.ACCESS_DENIED, "You lack authority to change this team!");
 
         let imageBuffer: Buffer | null = null;
 
@@ -114,7 +115,7 @@ export class TeamService implements ITeamService {
 
         const exists = await this.teamRepo.findById(teamId);
         if(exists.isErr) 
-            return Result.err(new Error("NOT_FOUND"));
+            return Result.err(ServiceError.FAILED_GET, "Failed to find team to update!");
 
         const result = await this.teamRepo.update(teamId, {name: dto.name, description: dto.description, image: imageBuffer});
 
@@ -134,7 +135,7 @@ export class TeamService implements ITeamService {
     async delete(id: number): Promise<Result<boolean>> {
         const exists = await this.teamRepo.findById(id);
         if(exists.isErr) 
-            return Result.err(new Error("NOT_FOUND"));
+            return Result.err(ServiceError.FAILED_DELETE, "Failed to find any team to remove!");
         
         const result = await this.teamRepo.delete(id);
         if(result.isOk) {

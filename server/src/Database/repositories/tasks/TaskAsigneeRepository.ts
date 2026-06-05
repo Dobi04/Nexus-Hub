@@ -4,6 +4,8 @@ import {ITaskAsigneeRepository} from "../../../Domain/repositories/tasks/ITaskAs
 import {RowDataPacket, ResultSetHeader} from "mysql2";
 import {TaskAsignee} from "../../../Domain/models/TaskAsignee";
 import { Result } from '../../../Domain/types/Result';
+import { RepositoryError } from "../../../Domain/enums/RepositoryError";
+import { mapRepositoryError } from "../../../Domain/types/ResultError";
 
 export class TaskAsigneeRepository implements ITaskAsigneeRepository
 {
@@ -20,7 +22,7 @@ export class TaskAsigneeRepository implements ITaskAsigneeRepository
     async getByTaskId(taskId: number): Promise<Result<TaskAsignee[]>>
     {
         const res = await this.db.getReadConnection();
-        if (!res.success) return Result.err(new Error("DB_ERROR"));
+        if (!res.success) return Result.err(RepositoryError.DB_ERROR);
 
         try
         {
@@ -30,7 +32,7 @@ export class TaskAsigneeRepository implements ITaskAsigneeRepository
         catch (err)
         {
             this.logger.error("TaskAsigneeRepository", "getByTaskId failed", err);
-            return Result.err(new Error("DB_ERROR"));
+            return mapRepositoryError(err);
         }
         finally { res.conn.release(); }
     }
@@ -40,8 +42,8 @@ export class TaskAsigneeRepository implements ITaskAsigneeRepository
         const res = await this.db.getWriteConnection();    
         if (!res.success)
         {
-            if (this.db.isSystemPromoting()) return Result.err(new Error("FAILOVER"));
-            return Result.err(new Error("DB_ERROR"));
+            if (this.db.isSystemPromoting()) return Result.err(RepositoryError.FAILOVER, "Cannot add task assignees right now!");
+            return Result.err(RepositoryError.DB_ERROR);
         }
 
         try 
@@ -52,7 +54,7 @@ export class TaskAsigneeRepository implements ITaskAsigneeRepository
         catch (err) 
         {
             this.logger.error("TaskAsigneeRepository", "create failed", err);
-            return Result.err(new Error("DB_ERROR"));
+            return mapRepositoryError(err);
         } 
         finally { res.conn.release(); }
     }
@@ -62,20 +64,20 @@ export class TaskAsigneeRepository implements ITaskAsigneeRepository
         const res = await this.db.getWriteConnection();
         if (!res.success)
         {
-            if (this.db.isSystemPromoting()) return Result.err(new Error("FAILOVER"));
-            return Result.err(new Error("DB_ERROR"));
+            if (this.db.isSystemPromoting()) return Result.err(RepositoryError.FAILOVER, "Cannot remove any task assignees right now!");
+            return Result.err(RepositoryError.DB_ERROR);
         }
 
         try 
         {
           const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM task_asignees WHERE task_id = ? AND user_id = ?`, [taskId, userId]);
-          if (result.affectedRows === 0) return Result.err(new Error("NOTHING_CHANGED"));
+          if (result.affectedRows === 0) return Result.err(RepositoryError.NOTHING_CHANGED, "Failed to remove anyone!");
           return Result.ok(true);
         }
         catch (err) 
         {
           this.logger.error("TaskAsigneeRepository", "delete failed", err);
-          return Result.err(new Error("DB_ERROR"));
+          return mapRepositoryError(err);
         } 
         finally { res.conn.release(); }
     }

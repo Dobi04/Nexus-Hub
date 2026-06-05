@@ -6,6 +6,7 @@ import {authenticate} from "../../Middlewares/authentification/AuthMiddleware";
 import {TaskPriority} from "../../Domain/enums/TaskPriority";
 import { TaskStatus } from "../../Domain/enums/TaskStatus";
 import { validateLogin } from "../validators/auth/validateTask";
+import { ServiceError } from "../../Domain/enums/ServiseError";
 
 export class TaskController
 {
@@ -106,7 +107,7 @@ export class TaskController
             const result = await this.taskService.create(dto);
             if(result.isErr) 
             { 
-                switch (result.getError()!.message) 
+                switch (result.getError()!) 
                 {
                     case "FAILOVER":
                     res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
@@ -140,7 +141,7 @@ export class TaskController
             const result = await this.taskService.create(dto);
             if(result.isErr) 
             { 
-                switch (result.getError()!.message) 
+                switch (result.getError()!) 
                 {
                 case "FAILOVER":
                     res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
@@ -151,7 +152,7 @@ export class TaskController
                 case "NOTHING_CHANGED":
                     res.status(200).json({ success: true, message: "No fields were changed" });
                     return;
-                case "FORBIDDEN":
+                case ServiceError.ACCESS_DENIED:
                     res.status(403).json({ success: false, message: "You do not have permission to update this task" });
                     return;
                 case "NOT_FOUND":
@@ -190,7 +191,7 @@ export class TaskController
             const result = await this.taskService.updateStatus(id, status);
             if(result.isErr) 
             { 
-                switch (result.getError()!.message) 
+                switch (result.getError()!) 
                 {
                 case "FAILOVER":
                     res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
@@ -200,9 +201,6 @@ export class TaskController
                     return;
                 case "NOTHING_CHANGED":
                     res.status(200).json({ success: true, message: "No fields were changed" });
-                    return;
-                case "FORBIDDEN":
-                    res.status(403).json({ success: false, message: "You do not have permission to update this task" });
                     return;
                 case "NOT_FOUND":
                     res.status(404).json({ success: false, message: "Task not found" });
@@ -232,7 +230,7 @@ export class TaskController
             const result = await this.taskService.delete(id);
             if (result.isErr) 
             { 
-                switch (result.getError()!.message) 
+                switch (result.getError()!) 
                 {
                 case "FAILOVER":
                     res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
@@ -242,9 +240,6 @@ export class TaskController
                     return;
                 case "NOTHING_CHANGED":
                     res.status(200).json({ success: true, message: "No fields were changed" });
-                    return;
-                case "FORBIDDEN":
-                    res.status(403).json({ success: false, message: "You do not have permission to delete this task" });
                     return;
                 case "NOT_FOUND":
                     res.status(404).json({ success: false, message: "Task not found" });
@@ -278,7 +273,7 @@ export class TaskController
             const result = await this.taskAsigneeService.create(dto);
             if (result.isErr) 
             { 
-                switch (result.getError()!.message) 
+                switch (result.getError()!) 
                 {
                     case "FAILOVER":
                     res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
@@ -313,7 +308,7 @@ export class TaskController
             const result = await this.taskAsigneeService.delete(taskId, userId);
             if (result.isErr) 
             { 
-                switch (result.getError()!.message) 
+                switch (result.getError()!) 
                 {
                 case "FAILOVER":
                     res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
@@ -323,9 +318,6 @@ export class TaskController
                     return;
                 case "NOTHING_CHANGED":
                     res.status(200).json({ success: true, message: "No fields were changed" });
-                    return;
-                case "FORBIDDEN":
-                    res.status(403).json({ success: false, message: "You do not have permission to delete this assignment" });
                     return;
                 case "NOT_FOUND":
                     res.status(404).json({ success: false, message: "Assignment not found" });
@@ -361,7 +353,7 @@ export class TaskController
             const created = await this.taskCommentService.create(dto);
             if (created.isErr) 
             {
-                switch (created.getError()!.message) 
+                switch (created.getError()!) 
                 {
                     case "FAILOVER":
                         res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
@@ -397,7 +389,7 @@ export class TaskController
             const result = await this.taskCommentService.delete(taskId, commentId, userId);
             if (result.isErr) 
             { 
-                switch (result.getError()!.message) 
+                switch (result.getError()!) 
                 {
                 case "FAILOVER":
                     res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
@@ -407,9 +399,6 @@ export class TaskController
                     return;
                 case "NOTHING_CHANGED":
                     res.status(200).json({ success: true, message: "No fields were changed" });
-                    return;
-                case "FORBIDDEN":
-                    res.status(403).json({ success: false, message: "You do not have permission to delete this comment" });
                     return;
                 case "NOT_FOUND":
                     res.status(404).json({ success: false, message: "Comment not found" });

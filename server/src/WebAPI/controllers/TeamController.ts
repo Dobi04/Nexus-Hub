@@ -8,6 +8,7 @@ import { CreateTeamMemberDto } from "../../Domain/DTOs/teams/CreateTeamMemberDto
 import { ITeamMemberService } from "../../Domain/services/teams/ITeamMemberService";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
 import { TeamDto } from "../../Domain/DTOs/teams/TeamDto";
+import { ServiceError } from "../../Domain/enums/ServiseError";
 
 export class TeamController {
     private readonly router = Router();
@@ -68,15 +69,12 @@ export class TeamController {
 
         const result = await this.teamService.create(dto, req.user!.id);
         if(result.isErr) {
-          switch (result.getError()!.message) {
+          switch (result.getError()!) {
             case "FAILOVER":
               res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
               return;
             case "DB_ERROR":
               res.status(400).json({ success: false, message: "Team creation failed" });
-              return;
-            case "ADD_MEMBER_DATABASE_ERROR":
-              res.status(400).json({ success: false, message: "Failed to add owner" });
               return;
             default:
                 res.status(500).json({ success: false, message: "Internal server error" });
@@ -117,14 +115,14 @@ export class TeamController {
         const dto: CreateTeamDto = req.body;
         const ok = await this.teamService.update(id, dto, req.user!.id);
         if(ok.isErr) {
-          switch(ok.getError()!.message) {
+          switch(ok.getError()!) {
             case "FAILOVER":
               res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
               return;
             case "DB_ERROR":
               res.status(400).json({ success: false, message: "Failed to update team" });
               return;
-            case "FORBIDDEN":
+            case ServiceError.ACCESS_DENIED:
               res.status(403).json({ success: false, message: "You do not have permission to update this team" });
               return;
             case "NOTHING_CHANGED":
@@ -153,7 +151,7 @@ export class TeamController {
 
         const ok = await this.teamService.delete(id);
         if(ok.isErr){
-          switch (ok.getError()!.message) {
+          switch (ok.getError()!) {
             case "DB_ERROR":
               res.status(400).json({ success: false, message: "Team deletion failed" });
               return;
@@ -188,21 +186,18 @@ export class TeamController {
         const result = await this.teamMemberService.addTeamMember(dto, req.user!.id);
         
         if(result.isErr) { 
-          switch (result.getError()!.message){
+          switch (result.getError()!){
             case "FAILOVER":
               res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
               return;
             case "DB_ERROR":
               res.status(400).json({ success: false, message: "Failed to add member" });
               return;
-            case "FORBIDDEN":
+            case ServiceError.ACCESS_DENIED:
               res.status(403).json({ success: false, message: "You do not have permission to add members to this team" });
               return;
             case "NOT_FOUND":
               res.status(404).json({ success: false, message: "User not found" });
-              return;
-            case "DUPLICATE":
-              res.status(409).json({ success: false, message: "User is already a member of this team" });
               return;
             default:
               res.status(500).json({ success: false, message: "Internal server error" });
@@ -227,17 +222,14 @@ export class TeamController {
 
         const ok = await this.teamMemberService.updateMemberRole(role, id, userId, req.user!.id);
         if(ok.isErr) { 
-          switch(ok.getError()!.message){
+          switch(ok.getError()!){
             case "FAILOVER":
               res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
               return;
             case "DB_ERROR":
               res.status(400).json({ success: false, message: "Failed to update team member role" });
               return;
-            case "NOT_A_MEMBER":
-              res.status(404).json({ success: false, message: "Team member not found" });
-              return;
-            case "FORBIDDEN":
+            case ServiceError.ACCESS_DENIED:
               res.status(403).json({ success: false, message: "You do not have permission to add members to this team" });
               return;
             default:
@@ -261,17 +253,14 @@ export class TeamController {
 
         const ok = await this.teamMemberService.deleteMember(id, userId);
         if(ok.isErr) { 
-          switch (ok.getError()!.message) {
+          switch (ok.getError()!) {
             case "FAILOVER":
               res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
               return;
             case "DB_ERROR":
               res.status(400).json({ success: false, message: "Failed to remove team member from team" });
               return;
-            case "NOT_A_MEMBER":
-              res.status(404).json({ success: false, message: "Team member not found" });
-              return;
-            case "FORBIDDEN":
+            case ServiceError.ACCESS_DENIED:
               res.status(403).json({ success: false, message: "You do not have permission to delete members from this team" });
               return;
             default:

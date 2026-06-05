@@ -10,6 +10,7 @@ import {TaskCommentDto} from "../../Domain/DTOs/tasks/TaskCommentDto";
 import {TaskAsigneeDto} from "../../Domain/DTOs/tasks/TaskAsigneeDto";
 import { Result } from "../../Domain/types/Result";
 import { IAuditService } from "../../Domain/services/audits/IAuditService";
+import { ServiceError } from "../../Domain/enums/ServiseError";
 
 export class TaskService implements ITaskService
 {
@@ -27,22 +28,22 @@ export class TaskService implements ITaskService
     async getAll(projectId: number): Promise<Result<TaskDto[]>>
     {
         const tasks = await this.taskRepo.getAll(projectId);
-        if (tasks.isErr) return Result.err(tasks.getError() ?? new Error("GET_TASKS_DATABASE_ERROR"));
+        if (tasks.isErr) return Result.err(tasks.getError() ?? ServiceError.FAILED_GET, tasks.getErrorMessage() || "Failed to get any task!");
         return Result.ok(tasks.getValue()!.map((p) => this.toDto(p)));
     }
 
     async getById(id: number): Promise<Result<[TaskDto, TaskCommentDto[], TaskAsigneeDto[]]>>
     {
         const task = await this.taskRepo.getById(id);
-        if (task.isErr) return Result.err(task.getError() ?? new Error("GET_TASK_DATABASE_ERROR"));
+        if (task.isErr) return Result.err(task.getError() ?? ServiceError.FAILED_GET, task.getErrorMessage() || "Failed to get specified task!");
         const taskValue = task.getValue()!;
 
         const comments = await this.taskCommentRepo.getByTaskId(id);
-        if (comments.isErr) return Result.err(comments.getError() ?? new Error("GET_TASK_COMMENTS_DATABASE_ERROR"));
+        if (comments.isErr) return Result.err(comments.getError() ?? ServiceError.FAILED_GET, comments.getErrorMessage() || "Failed to get comments for task!");
         const commentDtos = comments.getValue()!.map((c) => new TaskCommentDto(c.id, c.taskId, c.userId, c.content));
 
         const asignees = await this.taskAsigneeRepo.getByTaskId(id);
-        if (asignees.isErr) return Result.err(asignees.getError() ?? new Error("GET_TASK_ASIGNEES_DATABASE_ERROR"));
+        if (asignees.isErr) return Result.err(asignees.getError() ?? ServiceError.FAILED_GET, asignees.getErrorMessage() || "Failed to get assignees to the task!");
         const asigneeDtos = asignees.getValue()!.map((a) => new TaskAsigneeDto(a.taskId, a.userId, a.assignedAt, a.assignedBy));
 
         return Result.ok([this.toDto(taskValue), commentDtos, asigneeDtos]);
@@ -52,7 +53,7 @@ export class TaskService implements ITaskService
     {
         const task = new Task(0, dto.creatorId, dto.projectId, dto.title, dto.description, dto.priority, dto.deadline, dto.status, dto.estimatedHours);
         const created = await this.taskRepo.create(task);
-        if (created.isErr) return Result.err(created.getError() ?? new Error("CREATE_TASK_DATABASE_ERROR"));
+        if (created.isErr) return Result.err(created.getError() ?? ServiceError.FAILED_GET, created.getErrorMessage() || "Failed to create a task!");
 
         return Result.ok(this.toDto(created.getValue()!));
     }
@@ -60,27 +61,27 @@ export class TaskService implements ITaskService
     async update(id: number, title: string, description: string, priority: TaskPriority, deadline: Date): Promise<Result<boolean>>
     {
         const task = await this.taskRepo.getById(id);
-        if (task.isErr) return Result.err(task.getError() ?? new Error("TASK_NOT_FOUND"));
+        if (task.isErr) return Result.err(task.getError() ?? ServiceError.FAILED_GET, task.getErrorMessage() || "Failed to get a task to update!");
         const updated = await this.taskRepo.update(id, title, description, priority, deadline);
-        if (updated.isErr) return Result.err(updated.getError() ?? new Error("UPDATE_TASK_DATABASE_ERROR"));
+        if (updated.isErr) return Result.err(updated.getError() ?? ServiceError.FAILED_UPDATE, updated.getErrorMessage() || "Failed to update that task");
         return Result.ok(updated.getValue()!);
     }
 
     async updateStatus(id: number, status: TaskStatus): Promise<Result<boolean>>
     {
         const task = await this.taskRepo.getById(id);
-        if (task.isErr) return Result.err(task.getError() ?? new Error("TASK_NOT_FOUND"));
+        if (task.isErr) return Result.err(task.getError() ?? ServiceError.FAILED_GET, task.getErrorMessage() || "Failed to get task to update status!");
         const updated = await this.taskRepo.updateStatus(id, status);
-        if (updated.isErr) return Result.err(updated.getError() ?? new Error("UPDATE_TASK_STATUS_DATABASE_ERROR"));
+        if (updated.isErr) return Result.err(updated.getError() ?? ServiceError.FAILED_UPDATE, updated.getErrorMessage() || "Failed to change task status!");
         return Result.ok(updated.getValue()!);
     }
 
     async delete(id: number): Promise<Result<boolean>>
     {
         const task = await this.taskRepo.getById(id);
-        if (task.isErr) return Result.err(task.getError() ?? new Error("TASK_NOT_FOUND"));
+        if (task.isErr) return Result.err(task.getError() ?? ServiceError.FAILED_GET, task.getErrorMessage() || "Failed to get task to remove!");
         const deleted = await this.taskRepo.delete(task.getValue()!.id);
-        if (deleted.isErr) return Result.err(deleted.getError() ?? new Error("DELETE_TASK_DATABASE_ERROR"));
+        if (deleted.isErr) return Result.err(deleted.getError() ?? ServiceError.FAILED_DELETE, deleted.getErrorMessage() || "Failed to delete task!");
         return Result.ok(deleted.getValue()!);
     }
 }

@@ -7,6 +7,8 @@ import { ProjectWatcherDto } from "../../Domain/DTOs/projects/ProjectWatchersDto
 import { IProjectWatcherService } from "../../Domain/services/project/IProjectWatcherService";
 import { ProjectTagDto } from "../../Domain/DTOs/projects/ProjectTagDto";
 import { IProjectTagService } from "../../Domain/services/project/IProjectTagService";
+import { RepositoryError } from "../../Domain/enums/RepositoryError";
+import { ServiceError } from "../../Domain/enums/ServiseError";
 
 export class ProjectController {
   private readonly router = Router();
@@ -67,15 +69,12 @@ export class ProjectController {
 
       const result = await this.projectService.createProject(newProject);
       if(result.isErr) { 
-        switch (result.getError()!.message) {
-          case "FAILOVER":
-            res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
-            return;
-          case "DB_ERROR":
-            res.status(400).json({ success: false, message: "Project creation failed" });
+        switch (result.getError()!) {
+          case RepositoryError.DB_ERROR:
+            res.status(400).json({ success: false, message: result.getErrorMessage() });
             return;
           default:
-            res.status(500).json({ success: false, message: "Internal server error" });
+            res.status(500).json({ success: false, message: result.getErrorMessage() || "Internal server error" });
             return;
         } 
       }
@@ -93,7 +92,7 @@ export class ProjectController {
 
       const ok = await this.projectService.update(id, req.body, req.user!.id);
       if(ok.isErr) { 
-        switch(ok.getError()!.message) {
+        switch(ok.getError()!) {
           case "FAILOVER":
             res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
             return;
@@ -103,7 +102,7 @@ export class ProjectController {
           case "NOTHING_CHANGED":
             res.status(200).json({ success: true, message: "No fields were changed" });
             return;
-          case "FORBIDDEN":
+          case ServiceError.ACCESS_DENIED:
             res.status(403).json({ success: false, message: "You do not have permission to update this project" });
             return;
           case "NOT_FOUND":
@@ -128,7 +127,7 @@ export class ProjectController {
 
       const ok = await this.projectService.delete(id, req.user!.id);
       if(ok.isErr) { 
-        switch (ok.getError()!.message) {
+        switch (ok.getError()!) {
           case "FAILOVER":
             res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
             return;
@@ -138,7 +137,7 @@ export class ProjectController {
           case "NOTHING_CHANGED":
             res.status(200).json({ success: false, message: "No fields were changed"})
             return;
-          case "FORBIDDEN":
+          case ServiceError.ACCESS_DENIED:
             res.status(403).json({ success: false, message: "You do not have permission to delete this project"})
             return;
           case "NOT_FOUND":
@@ -179,12 +178,9 @@ export class ProjectController {
       dto.projectId = id;
       const result = await this.projectWatcherService.addWatcher(dto, req.user!.username);
       if(result.isErr) { 
-        switch (result.getError()!.message) {
+        switch (result.getError()!) {
           case "FAILOVER":
             res.status(503).json({ success: false, message: "Master failover in progress, please wait"});
-            return;
-          case "DUPLICATE":
-            res.status(409).json({ success: false, message: "User is already watching project" });
             return;
           case "DB_ERROR":
             res.status(400).json({ success: false, message: "Failed to start watching project"});
@@ -210,7 +206,7 @@ export class ProjectController {
       
       const result = await this.projectWatcherService.removeMember(dto);
       if(result.isErr) { 
-        switch(result.getError()!.message) {
+        switch(result.getError()!) {
           case "FAILOVER":
             res.status(503).json({ success: false, message: "Master failover in progress, please wait"});
             return;
@@ -243,15 +239,12 @@ export class ProjectController {
       const result = await this.projectTagService.addTag(dto);
       console.log(result);
       if(result.isErr) { 
-        switch(result.getError()!.message) {
+        switch(result.getError()!) {
           case "FAILOVER":
             res.status(503).json({ success: false, message: "Master failover in progress, please wait"});
             return;
           case "DB_ERROR":
             res.status(400).json({ success: false, message: "Failed to add tag"});
-            return;
-          case "DUPLICATE":
-            res.status(409).json({ success: false, message: "Tag already added" });
             return;
           default:
             res.status(500).json({ success: false, message: "Internal server error" });
@@ -274,7 +267,7 @@ export class ProjectController {
 
       const ok = await this.projectTagService.removeTag(id, tagId);
       if(ok.isErr) { 
-        switch(ok.getError()!.message) {
+        switch(ok.getError()!) {
           case "FAILOVER":
             res.status(503).json({ success: false, message: "Master failover in progress, please wait"});
             return;

@@ -31,7 +31,7 @@ import { TagService } from "./Services/tags/TagService";
 import { TagController } from "./WebAPI/controllers/TagController";
 import { TaskRepository } from "./Database/repositories/tasks/TaskRepository";
 import { TaskService } from './Services/tasks/TaskService';
-import { CommentRepository } from "./Database/repositories/tasks/CommentRepository";
+import { CommentRepository } from "./Database/repositories/comments/CommentRepository";
 import { TaskAsigneeRepository } from './Database/repositories/tasks/TaskAsigneeRepository';
 import { TaskAsigneeService } from "./Services/tasks/TaskAsigneeService";
 import { TaskCommentService } from "./Services/tasks/TaskCommentService";

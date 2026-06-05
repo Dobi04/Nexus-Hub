@@ -14,6 +14,7 @@ import { IProjectWatcherRepository } from "../../Domain/repositories/projects/IP
 import { Result } from "../../Domain/types/Result";
 import { TeamMember } from "../../Domain/models/TeamMember";
 import { IAuditService } from "../../Domain/services/audits/IAuditService";
+import { ServiceError } from "../../Domain/enums/ServiseError";
 
 export class ProjectService implements IProjectService {
   public constructor(
@@ -32,7 +33,7 @@ export class ProjectService implements IProjectService {
   async getByTeamId(teamId: number): Promise<Result<ProjectDto[]>>{
     const projects = await this.projectRepo.findByTeamId(teamId);
     if(projects.isErr) 
-      return Result.err(projects.getError() ?? new Error("FIND_BY_TEAMID_PROJECT_DATABASE_ERROR"));
+      return Result.err((projects.getError() ?? ServiceError.FAILED_GET),projects.getErrorMessage() || "Failed to get team with specified id!");
 
     return Result.ok(projects.getValue()!.map((p) => this.toDto(p)));
   }
@@ -48,18 +49,18 @@ export class ProjectService implements IProjectService {
     
     const tasks = await this.taskRepo.getAll(id);
     if(tasks.isErr) 
-      return Result.err(tasks.getError() ?? new Error("FIND_TASKS_DATABASE_ERROR"));
+      return Result.err(tasks.getError() ?? ServiceError.FAILED_GET, tasks.getErrorMessage() || "Failed to get project tasks");
     const taskDtos = tasks.getValue()!.map((t) => new TaskDto(t.id, t.creatorId, t.projectId, t.title, t.description, t.priority, t.deadline, t.status, t.estimatedHours));
     
     const tags = await this.projectTagRepo.findByProjectId(id);
     if(tags.isErr) 
-      return Result.err(tags.getError() ?? new Error("FIND_TAGS_DATABASE_ERROR"));
+      return Result.err(tags.getError() ?? ServiceError.FAILED_GET, tags.getErrorMessage() || "Failed to get project tags!");
 
     const tagDtos = tags.getValue()!.map((t) => new TagDto(t.tagId, t.name));
 
     const watchers = await this.projectWatcherRepo.findByProjectId(id);
     if(watchers.isErr) 
-      return Result.err(watchers.getError() ?? new Error("GET_PROJECT_BY_ID_ERROR"));
+      return Result.err(watchers.getError() ?? ServiceError.FAILED_GET, watchers.getErrorMessage() || "Failed to get project watchers!");
     const watcherDtos = watchers.getValue()!.map((w) => new ProjectWatcherDto(w.projectId, w.userId, w.username));
 
     return Result.ok([projectDto, taskDtos, tagDtos, watcherDtos]);
@@ -70,7 +71,7 @@ export class ProjectService implements IProjectService {
 
     const created = await this.projectRepo.create(project);
     if (created.isErr) 
-      return Result.err(created.getError() ?? new Error("CREATE_PROJECT_ERROR"));
+      return Result.err(created.getError() ?? ServiceError.FAILED_CREATE, created.getErrorMessage() || "Failed to create project!");
 
     await this.auditService.log({ 
       userId: null,
@@ -86,15 +87,15 @@ export class ProjectService implements IProjectService {
   async update(id: number, fields: Partial<ProjectDto>, userId: number): Promise<Result<boolean>> {
     const members = await this.teamMemberRepo.findByTeamId(fields.teamId!);
     if(members.isErr) 
-      return Result.err(members.getError() ?? new Error("FIND_MEMBERS_DATABASE_ERROR"));
+      return Result.err(members.getError() ?? ServiceError.FAILED_UPDATE, members.getErrorMessage() || "Failed to get project members!");
 
     const isOwner = members.getValue()!.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
     if(!isOwner) 
-      return Result.err(new Error("FORBIDDEN"));
+      return Result.err(ServiceError.ACCESS_DENIED, "You lack authority to change this project!");
 
     const project = await this.projectRepo.findById(id);
     if(project.isErr) 
-      return Result.err(project.getError() ?? new Error("FIND_PROJECT_DATABASE_ERROR"));
+      return Result.err(project.getError() ?? ServiceError.FAILED_UPDATE, project.getErrorMessage()||"Failed to get project to update!");
 
     const updated = await this.projectRepo.update(id, fields);
     if(updated.isOk) {
@@ -108,22 +109,22 @@ export class ProjectService implements IProjectService {
       return Result.ok(updated.getValue()!);
     }
 
-    return Result.err(new Error("NOTHING_CHANGED"));
+    return Result.err(updated.getError(), updated.getErrorMessage());
   }
 
   async delete(id: number, userId: number): Promise<Result<boolean>> {
     const project = await this.projectRepo.findById(id);
     if(project.isErr) 
-      return Result.err(project.getError() ?? new Error("FIND_PROJECT_DATABASE_ERROR"));
+      return Result.err(project.getError() ?? ServiceError.FAILED_GET, project.getErrorMessage() || "Failed to find project to delete!");
     
     const result = await this.teamMemberRepo.findByTeamId(project.getValue()!.teamId!);
     if(result.isErr) 
-      return Result.err(result.getError() ?? new Error("FIND_MEMBERS_DATABASE_ERROR"));
+      return Result.err(result.getError() ?? ServiceError.FAILED_DELETE, result.getErrorMessage() || "Failed to delete project!");
     
     const members: TeamMember[] = result.getValue()!;
     const isOwner = members.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
     if(!isOwner) 
-      return Result.err(new Error("FORBIDDEN"));
+      return Result.err(ServiceError.ACCESS_DENIED, "You lack authority to delete this project!");
 
     const deleted = await this.projectRepo.delete(id);
 

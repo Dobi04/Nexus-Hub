@@ -6,6 +6,8 @@ import {Task} from "../../../Domain/models/Task";
 import {TaskPriority} from "../../../Domain/enums/TaskPriority";
 import {TaskStatus} from "../../../Domain/enums/TaskStatus";
 import { Result } from '../../../Domain/types/Result';
+import { RepositoryError } from '../../../Domain/enums/RepositoryError';
+import { mapRepositoryError } from '../../../Domain/types/ResultError';
 
 export class TaskRepository implements ITaskRepository
 {
@@ -22,7 +24,7 @@ export class TaskRepository implements ITaskRepository
     async getAll(projectId: number): Promise<Result<Task[]>>
     {
         const res = await this.db.getReadConnection();
-        if (!res.success) return Result.err(new Error("DB_ERROR"));
+        if (!res.success) return Result.err(RepositoryError.DB_ERROR);
 
         try 
         {
@@ -32,7 +34,7 @@ export class TaskRepository implements ITaskRepository
         catch (err) 
         {
           this.logger.error("TaskRepository", "getAll failed", err);
-          return Result.err(new Error("DB_ERROR"));
+          return mapRepositoryError(err);
         } 
         finally { res.conn.release(); }
     }
@@ -40,18 +42,18 @@ export class TaskRepository implements ITaskRepository
     async getById(id: number): Promise<Result<Task>>
     {
         const res = await this.db.getReadConnection();
-        if (!res.success) return Result.err(new Error("DB_ERROR"));
+        if (!res.success) return Result.err(RepositoryError.DB_ERROR);
 
         try 
         {
             const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM tasks WHERE id = ?`, [id]);
-            if (rows.length === 0) return Result.err(new Error("TASK_NOT_FOUND"));
+            if (rows.length === 0) return Result.err(RepositoryError.NOT_FOUND, "Did not find any tasks!");
             return Result.ok(this.map(rows[0]));
         } 
         catch (err) 
         {
             this.logger.error("ProjectRepository", "findById failed", err);
-            return Result.err(new Error("DB_ERROR"));
+            return mapRepositoryError(err);
         }
         finally { res.conn.release(); }
     }
@@ -61,8 +63,8 @@ export class TaskRepository implements ITaskRepository
         const res = await this.db.getWriteConnection();
         if (!res.success)
         {
-            if(this.db.isSystemPromoting()) return Result.err(new Error("FAILOVER"));
-            return Result.err(new Error("DB_ERROR"));
+            if(this.db.isSystemPromoting()) return Result.err(RepositoryError.FAILOVER, "Cannot create tasks at this point!");
+            return Result.err(RepositoryError.DB_ERROR);
         }
 
         try 
@@ -73,7 +75,7 @@ export class TaskRepository implements ITaskRepository
         catch (err) 
         {
             this.logger.error("TaskRepository", "create failed", err);
-            return Result.err(new Error("DB_ERROR"));
+            return mapRepositoryError(err);
         } 
         finally { res.conn.release(); }
     }
@@ -83,20 +85,20 @@ export class TaskRepository implements ITaskRepository
         const res = await this.db.getWriteConnection();
         if (!res.success)
         {
-            if (this.db.isSystemPromoting()) return Result.err(new Error("FAILOVER"));
-            return Result.err(new Error("DB_ERROR"));
+            if (this.db.isSystemPromoting()) return Result.err(RepositoryError.FAILOVER, "Cannot update any tasks");
+            return Result.err(RepositoryError.DB_ERROR);
         }
       
         try 
         {
             const [result] = await res.conn.execute<ResultSetHeader>(`UPDATE tasks SET title = ?, description = ?, priority = ?, deadline = ? WHERE id = ?`,[title, description, priority, deadline, id]);
-            if (result.affectedRows === 0) return Result.err(new Error("NOTHING_CHANGED"));
+            if (result.affectedRows === 0) return Result.err(RepositoryError.NOTHING_CHANGED, "Couldnt update any task!");
             return Result.ok(true);
         } 
         catch (err) 
         {
             this.logger.error("TaskRepository", "update failed", err);
-            return Result.err(new Error("DB_ERROR"));
+            return mapRepositoryError(err);
         } 
         finally { res.conn.release(); }
     }
@@ -106,20 +108,20 @@ export class TaskRepository implements ITaskRepository
         const res = await this.db.getWriteConnection();
         if (!res.success)
         {
-            if (this.db.isSystemPromoting()) return Result.err(new Error("FAILOVER"));
-            return Result.err(new Error("DB_ERROR"));
+            if (this.db.isSystemPromoting()) return Result.err(RepositoryError.FAILOVER, "Cannot update task status right now!");
+            return Result.err(RepositoryError.DB_ERROR);
         }
 
         try 
         {
             const [result] = await res.conn.execute<ResultSetHeader>(`UPDATE tasks SET status = ? WHERE id = ?`, [status, id]);
-            if (result.affectedRows === 0) return Result.err(new Error("NOTHING_CHANGED"));
+            if (result.affectedRows === 0) return Result.err(RepositoryError.NOTHING_CHANGED, "Failed to update any task!");
             return Result.ok(true);
         } 
         catch (err) 
         {
             this.logger.error("TaskRepository", "updateStatus failed", err);
-            return Result.err(new Error("DB_ERROR"));
+            return mapRepositoryError(err);
         } 
         finally { res.conn.release(); }
     }
@@ -129,20 +131,20 @@ export class TaskRepository implements ITaskRepository
         const res = await this.db.getWriteConnection();
         if (!res.success)
         {
-            if (this.db.isSystemPromoting()) return Result.err(new Error("FAILOVER"));
-            return Result.err(new Error("DB_ERROR"));
+            if (this.db.isSystemPromoting()) return Result.err(RepositoryError.FAILOVER, "Cannot delete any task right now!");
+            return Result.err(RepositoryError.DB_ERROR);
         }
 
         try 
         {
           const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM tasks WHERE id = ?`, [id]);
-          if (result.affectedRows === 0) return Result.err(new Error("NOTHING_CHANGED"));
+          if (result.affectedRows === 0) return Result.err(RepositoryError.NOTHING_CHANGED, "Failed to delete any task!");
           return Result.ok(true);
         }
         catch (err) 
         {
           this.logger.error("TaskRepository", "delete failed", err);
-          return Result.err(new Error("DB_ERROR"));
+          return mapRepositoryError(err);
         } 
         finally { res.conn.release(); }
     }

@@ -6,6 +6,7 @@ import { IProjectTagRepository } from "../../Domain/repositories/projects/IProje
 import { Result } from "../../Domain/types/Result";
 import { TagDto } from "../../Domain/DTOs/tags/TagDto";
 import { IAuditService } from "../../Domain/services/audits/IAuditService";
+import { ServiceError } from "../../Domain/enums/ServiseError";
 
 export class ProjectTagService implements IProjectTagService {
     constructor(
@@ -18,14 +19,14 @@ export class ProjectTagService implements IProjectTagService {
         const tags = await this.tagRepo.getAll();
         var tag: TagDto;
         if(tags.isErr) 
-            return Result.err(tags.getError() ?? new Error("GET_TAGS_ERROR"));
+            return Result.err(tags.getError() ?? ServiceError.FAILED_GET, tags.getErrorMessage() || "Failed to get tags!");
         
         const exist = tags.getValue()!.filter((t) => t.name === dto.name);
 
         if(exist.length === 0){ 
             const res = await this.tagRepo.addTag({id: 0, name: dto.name, createdAt: new Date()});
             if(res.isErr) 
-                return Result.err(tags.getError() ?? new Error("ADD_TAG_DATABASE_ERROR"));
+                return Result.err(res.getError() ?? ServiceError.FAILED_CREATE, res.getErrorMessage() || "Failed to create a tag!");
             tag = res.getValue()!;
         }else tag = exist[0];
 
@@ -33,7 +34,7 @@ export class ProjectTagService implements IProjectTagService {
         const result = await this.projectTagRepo.addTag(newProjTag);
 
         if(result.isErr) 
-            return Result.err(tags.getError() ?? new Error("ADD_PROJECT_TAG_ERROR"));
+            return Result.err(result.getError() ?? ServiceError.FAILED_CREATE, result.getErrorMessage() || "Failed to add tag to project!");
 
         await this.auditService.log({ 
             userId: null,
@@ -48,15 +49,15 @@ export class ProjectTagService implements IProjectTagService {
     async removeTag(id: number, tagId: number): Promise<Result<boolean>> {
         const tags = await this.projectTagRepo.findByProjectId(id);
         if(tags.isErr) 
-            return Result.err(tags.getError() ?? new Error("GET_TAGS_ERROR"));
+            return Result.err(tags.getError() ?? ServiceError.FAILED_GET, tags.getErrorMessage() || "Failed to check available tags!");
 
         const exists = tags.getValue()!.some((t) => t.tagId === tagId && t.projectId != 0);
         if(!exists) 
-            return Result.err(new Error("NOT_FOUND"));
+            return Result.err(ServiceError.FAILED_GET, "Failed to find any tags to remove!");
 
         const removed = await this.projectTagRepo.removeTag(id, tagId);
         if(removed.isErr) 
-            Result.err(removed.getError() ?? new Error("REMOVE_TAG_DATABASE_ERROR"));
+            Result.err(removed.getError() ?? ServiceError.FAILED_DELETE, removed.getErrorMessage() || "Failed to remove any tags!");
 
         await this.auditService.log({ 
             userId: null,

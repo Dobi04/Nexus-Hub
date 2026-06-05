@@ -35,15 +35,12 @@ export class TagController {
 
         const result = await this.tagService.addTag(tag);
         if(result.isErr) { 
-          switch (result.getError()!.message) {
+          switch (result.getError()!) {
             case "FAILOVER":
               res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
               return;
             case "DB_ERROR":
               res.status(400).json({ success: false, message: "Failed to add tag" });
-              return;
-            case "DUPLICATE":
-              res.status(409).json({ success: false, message: "Tag already exists" });
               return;
             default:
               res.status(500).json({ success: false, message: "Internal server error" });
@@ -64,7 +61,7 @@ export class TagController {
 
         const ok = await this.tagService.deleteTag(id);
         if(ok.isErr) { 
-          switch (ok.getError()!.message) {
+          switch (ok.getError()!) {
             case "FAILOVER":
               res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
               return;

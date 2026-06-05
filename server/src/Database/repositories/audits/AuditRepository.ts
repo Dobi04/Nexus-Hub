@@ -5,6 +5,8 @@ import { IAuditRepository } from "../../../Domain/repositories/audits/IAuditRepo
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
 import { Result } from "../../../Domain/types/Result";
+import { RepositoryError } from "../../../Domain/enums/RepositoryError";
+import { mapRepositoryError } from "../../../Domain/types/ResultError";
 
 export class AuditRepository implements IAuditRepository {
     public constructor(
@@ -19,7 +21,7 @@ export class AuditRepository implements IAuditRepository {
     async findAll(page: number, limit: number): Promise<Result<PaginatedListDto<AuditLog>>> {
         const res = await this.db.getReadConnection();
         if(!res.success) 
-            return Result.err(new Error("DB_ERROR"));
+            return Result.err(RepositoryError.DB_ERROR);
 
         const offset = Math.max(0, Math.floor((page - 1)* limit));
         const lim = Math.max(1, Math.floor(limit));
@@ -30,7 +32,7 @@ export class AuditRepository implements IAuditRepository {
             return Result.ok(new PaginatedListDto(logs, cnt[0]?.total ?? 0, page, limit));
         } catch (err) {
             this.logger.error("AuditRepository", "findAll failed", err);
-            return Result.err(new Error("DB_ERROR"));
+            return mapRepositoryError(err);
         } finally { res.conn.release(); }
     }
 
@@ -39,18 +41,18 @@ export class AuditRepository implements IAuditRepository {
         if (!res.success) {
             if(res.message === "MASTER_FAILOVER")
             {
-                return Result.err(new Error("FAILOVER")); 
+                return Result.err(RepositoryError.FAILOVER, "Cannot create any audits right now!"); 
             }
-            return Result.err(new Error("DB_ERROR"));
+            return Result.err(RepositoryError.DB_ERROR);
         }      
 
         try {
             const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO audits (USER_ID, ACTION, ENTITY, ENTITY_ID, IP_ADDRESS) VALUES (?, ?, ?, ?, ?)`, [log.userId ?? null, log.action, log.entity, log.entityId, log.ipAddress]);
-            if (result.insertId === 0) return Result.err(new Error("DB_ERROR"));
+            if (result.insertId === 0) return Result.err(RepositoryError.NOTHING_CHANGED, "Failed to create any new audit logs!");
             return Result.ok(new AuditLog(result.insertId, log.userId, log.action, log.entity, log.entityId, log.ipAddress));
         } catch(err) {
             this.logger.error("AuditRepository", "create failed", err);
-            return Result.err(new Error("DB_ERROR"));
+            return  mapRepositoryError(err);
         }
     }
 }

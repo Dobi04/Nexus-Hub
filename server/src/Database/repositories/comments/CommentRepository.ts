@@ -4,6 +4,8 @@ import {ITaskCommentRepository} from "../../../Domain/repositories/tasks/ICommen
 import {RowDataPacket, ResultSetHeader} from "mysql2";
 import {TaskComment} from "../../../Domain/models/TaskComment";
 import { Result } from "../../../Domain/types/Result";
+import { RepositoryError } from "../../../Domain/enums/RepositoryError";
+import { mapRepositoryError } from "../../../Domain/types/ResultError";
 
 export class CommentRepository implements ITaskCommentRepository
 {
@@ -20,7 +22,7 @@ export class CommentRepository implements ITaskCommentRepository
     async getByTaskId(taskId: number): Promise<Result<TaskComment[]>>
     {
         const res = await this.db.getReadConnection();
-        if (!res.success) return Result.err(new Error("DB_ERROR"));
+        if (!res.success) return Result.err(RepositoryError.DB_ERROR);
 
         try
         {
@@ -30,7 +32,7 @@ export class CommentRepository implements ITaskCommentRepository
         catch (err)
         {
             this.logger.error("CommentRepository", "getByTaskId failed", err);
-            return Result.err(new Error("DB_ERROR"));
+            return mapRepositoryError(err);
         }
         finally { res.conn.release(); }
     }
@@ -38,18 +40,18 @@ export class CommentRepository implements ITaskCommentRepository
     async getById(taskId: number, commentId: number): Promise<Result<TaskComment>>
     {
         const res = await this.db.getReadConnection();
-        if (!res.success) return Result.err(new Error("DB_ERROR"));
+        if (!res.success) return Result.err(RepositoryError.DB_ERROR);
 
         try
         {
             const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM task_comments WHERE task_id = ? AND id = ?`, [taskId, commentId]);
-            if(rows.length === 0) return Result.err(new Error("NOT_FOUND"));
+            if(rows.length === 0) return Result.err(RepositoryError.NOT_FOUND, "Failed to find any comments");
             return Result.ok(this.map(rows[0]));
         }
         catch (err)
         {
             this.logger.error("CommentRepository", "getById failed", err);
-            return Result.err(new Error("DB_ERROR"));
+            return mapRepositoryError(err);
         }
         finally { res.conn.release(); }
     }
@@ -59,8 +61,8 @@ export class CommentRepository implements ITaskCommentRepository
         const res = await this.db.getWriteConnection();
         if (!res.success)
         {
-            if(this.db.isSystemPromoting()) return Result.err(new Error("FAILOVER"));
-            return Result.err(new Error("DB_ERROR"));
+            if(this.db.isSystemPromoting()) return Result.err(RepositoryError.FAILOVER, "Cannot post any comments right now!");
+            return Result.err(RepositoryError.DB_ERROR);
         }
 
         try 
@@ -71,7 +73,7 @@ export class CommentRepository implements ITaskCommentRepository
         catch (err) 
         {
             this.logger.error("CommentRepository", "create failed", err);
-            return Result.err(new Error("DB_ERROR"));
+            return Result.err(RepositoryError.DB_ERROR);
         } 
         finally { res.conn.release(); }
     }
@@ -81,20 +83,20 @@ export class CommentRepository implements ITaskCommentRepository
         const res = await this.db.getWriteConnection();
         if (!res.success)
         {
-            if(this.db.isSystemPromoting()) return Result.err(new Error("FAILOVER"));
-            return Result.err(new Error("DB_ERROR"));
+            if(this.db.isSystemPromoting()) return Result.err(RepositoryError.FAILOVER, "Cannot delete any comments right now!");
+            return Result.err(RepositoryError.DB_ERROR);
         }
 
         try 
         {
           const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM task_comments WHERE task_id = ? AND id = ?`, [taskId, commentId]);
-          if (result.affectedRows === 0) return Result.err(new Error("DB_ERROR"));
+          if (result.affectedRows === 0) return Result.err(RepositoryError.NOTHING_CHANGED, "Failed to remove any comments!");
           return Result.ok(true);
         }
         catch (err) 
         {
           this.logger.error("CommentRepository", "delete failed", err);
-          return Result.err(new Error("DB_ERROR"));
+          return mapRepositoryError(err);
         } 
         finally { res.conn.release(); }
     }
