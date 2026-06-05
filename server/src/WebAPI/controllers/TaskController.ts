@@ -7,6 +7,7 @@ import {TaskPriority} from "../../Domain/enums/TaskPriority";
 import { TaskStatus } from "../../Domain/enums/TaskStatus";
 import { validateLogin } from "../validators/auth/validateTask";
 import { ServiceError } from "../../Domain/enums/ServiseError";
+import { mapError } from "../helpers/ResponseErrorMapper";
 
 export class TaskController
 {
@@ -51,7 +52,7 @@ export class TaskController
             const result = await this.taskService.getAll(projectId);
             if(result.isErr) 
             { 
-                res.status(400).json({success: false, message: "Failed to get tasks by project id"}); 
+                res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
                 return;
             }
             
@@ -78,7 +79,7 @@ export class TaskController
             const result = await this.taskService.getById(id);
             if(result.isErr) 
             { 
-                res.status(400).json({success: false, message: "Failed to get task by id"}); 
+                res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
                 return;
             }
 
@@ -107,18 +108,7 @@ export class TaskController
             const result = await this.taskService.create(dto);
             if(result.isErr) 
             { 
-                switch (result.getError()!) 
-                {
-                    case "FAILOVER":
-                    res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
-                    return;
-                    case "DB_ERROR":
-                    res.status(400).json({ success: false, message: "Task creation failed" });
-                    return;
-                    default:
-                    res.status(500).json({ success: false, message: "Internal server error" });
-                    return;
-                } 
+                res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
             }
             
             res.status(201).json({ success: true, message: "Task created", data: result.getValue()! });
@@ -141,27 +131,7 @@ export class TaskController
             const result = await this.taskService.create(dto);
             if(result.isErr) 
             { 
-                switch (result.getError()!) 
-                {
-                case "FAILOVER":
-                    res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
-                    return;
-                case "DB_ERROR":
-                    res.status(400).json({ success: false, message: "Failed to update task" });
-                    return;
-                case "NOTHING_CHANGED":
-                    res.status(200).json({ success: true, message: "No fields were changed" });
-                    return;
-                case ServiceError.ACCESS_DENIED:
-                    res.status(403).json({ success: false, message: "You do not have permission to update this task" });
-                    return;
-                case "NOT_FOUND":
-                    res.status(404).json({ success: false, message: "Task not found" });
-                    return;
-                default:
-                    res.status(500).json({ success: false, message: "Internal server error" });
-                    return;
-                }
+                res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
             }
             
             res.status(201).json({ success: true, message: "Task created", data: result.getValue()! });
@@ -191,24 +161,7 @@ export class TaskController
             const result = await this.taskService.updateStatus(id, status);
             if(result.isErr) 
             { 
-                switch (result.getError()!) 
-                {
-                case "FAILOVER":
-                    res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
-                    return;
-                case "DB_ERROR":
-                    res.status(400).json({ success: false, message: "Failed to update task" });
-                    return;
-                case "NOTHING_CHANGED":
-                    res.status(200).json({ success: true, message: "No fields were changed" });
-                    return;
-                case "NOT_FOUND":
-                    res.status(404).json({ success: false, message: "Task not found" });
-                    return;
-                default:
-                    res.status(500).json({ success: false, message: "Internal server error" });
-                    return;
-                }
+                res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
             }
             
             res.status(201).json({ success: true, message: "Task created", data: result.getValue()! });
@@ -230,24 +183,7 @@ export class TaskController
             const result = await this.taskService.delete(id);
             if (result.isErr) 
             { 
-                switch (result.getError()!) 
-                {
-                case "FAILOVER":
-                    res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
-                    return;
-                case "DB_ERROR":
-                    res.status(400).json({ success: false, message: "Failed to delete task" });
-                    return;
-                case "NOTHING_CHANGED":
-                    res.status(200).json({ success: true, message: "No fields were changed" });
-                    return;
-                case "NOT_FOUND":
-                    res.status(404).json({ success: false, message: "Task not found" });
-                    return;
-                default:
-                    res.status(500).json({ success: false, message: "Internal server error" });
-                    return;
-                }
+                res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
             }
 
             res.status(200).json({ success: true, message: "Task deleted" });
@@ -273,18 +209,7 @@ export class TaskController
             const result = await this.taskAsigneeService.create(dto);
             if (result.isErr) 
             { 
-                switch (result.getError()!) 
-                {
-                    case "FAILOVER":
-                    res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
-                    return;
-                    case "DB_ERROR":
-                    res.status(400).json({ success: false, message: "Task assignment failed" });
-                    return;
-                    default:
-                    res.status(500).json({ success: false, message: "Internal server error" });
-                    return;
-                } 
+                res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
             }
 
             res.status(201).json({ success: true, message: "User assigned to task", data: result.getValue()! });
@@ -308,24 +233,7 @@ export class TaskController
             const result = await this.taskAsigneeService.delete(taskId, userId);
             if (result.isErr) 
             { 
-                switch (result.getError()!) 
-                {
-                case "FAILOVER":
-                    res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
-                    return;
-                case "DB_ERROR":
-                    res.status(400).json({ success: false, message: "Failed to delete assignment to task" });
-                    return;
-                case "NOTHING_CHANGED":
-                    res.status(200).json({ success: true, message: "No fields were changed" });
-                    return;
-                case "NOT_FOUND":
-                    res.status(404).json({ success: false, message: "Assignment not found" });
-                    return;
-                default:
-                    res.status(500).json({ success: false, message: "Internal server error" });
-                    return;
-                }
+                res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
             }
 
             res.status(200).json({ success: true, message: "User unassigned from task" });
@@ -353,18 +261,7 @@ export class TaskController
             const created = await this.taskCommentService.create(dto);
             if (created.isErr) 
             {
-                switch (created.getError()!) 
-                {
-                    case "FAILOVER":
-                        res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
-                        return;
-                    case "DB_ERROR":
-                        res.status(400).json({ success: false, message: "Failed to create comment" });
-                        return;
-                    default:
-                        res.status(500).json({ success: false, message: "Internal server error" });
-                        return;
-                }
+                res.status(mapError(created.getError()!)).json({ success: false, message: created.getErrorMessage() });
             }
 
             res.status(201).json({ success: true, message: "Comment created", data: created });
@@ -389,27 +286,9 @@ export class TaskController
             const result = await this.taskCommentService.delete(taskId, commentId, userId);
             if (result.isErr) 
             { 
-                switch (result.getError()!) 
-                {
-                case "FAILOVER":
-                    res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
-                    return;
-                case "DB_ERROR":
-                    res.status(400).json({ success: false, message: "Failed to delete comment" });
-                    return;
-                case "NOTHING_CHANGED":
-                    res.status(200).json({ success: true, message: "No fields were changed" });
-                    return;
-                case "NOT_FOUND":
-                    res.status(404).json({ success: false, message: "Comment not found" });
-                    return;
-                default:
-                    res.status(500).json({ success: false, message: "Internal server error" });
-                    return;
-                }
-
-                res.status(200).json({ success: true, message: "Comment deleted" });
+                res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
             }
+            res.status(200).json({ success: true, message: "Comment deleted" });
         }
         catch (err)
         {

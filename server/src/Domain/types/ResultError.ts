@@ -12,7 +12,20 @@ export function mapRepositoryError(
   const code = error.code as RepositoryError;
 
   if (Object.values(RepositoryError).includes(code)) {
-    return Result.err(code, error.message);
+    var message = error.message; 
+    switch(code)
+    {
+      case RepositoryError.DUPLICATE_ENTRY:
+        message = "Duplicate!";
+        break;
+      case RepositoryError.FK_CONSTRAINT:
+        message = "Action not possible!";
+        break;
+      case RepositoryError.FK_NOT_FOUND:
+        message = "Not found!";
+        break;
+    }
+    return Result.err(code, message);
   }
 
   return Result.err(RepositoryError.DB_ERROR, "Database error");

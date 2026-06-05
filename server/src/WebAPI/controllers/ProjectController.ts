@@ -11,6 +11,7 @@ import { RepositoryError } from "../../Domain/enums/RepositoryError";
 import { ServiceError } from "../../Domain/enums/ServiseError";
 import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 import { UserRole } from "../../Domain/enums/UserRole";
+import { mapError } from "../helpers/ResponseErrorMapper";
 
 export class ProjectController {
   private readonly router = Router();
@@ -43,7 +44,7 @@ export class ProjectController {
       if (isNaN(teamId)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
       const result = await this.projectService.getByTeamId(teamId);
       if(result.isErr) { 
-          res.status(400).json({success: false, message: "Failed to get projects by team id"}); 
+          res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() }); 
           return;
       }
       res.status(200).json({ success: true, data: result.getValue()! });
@@ -72,14 +73,7 @@ export class ProjectController {
 
       const result = await this.projectService.createProject(newProject);
       if(result.isErr) { 
-        switch (result.getError()!) {
-          case RepositoryError.DB_ERROR:
-            res.status(400).json({ success: false, message: result.getErrorMessage() });
-            return;
-          default:
-            res.status(500).json({ success: false, message: result.getErrorMessage() || "Internal server error" });
-            return;
-        } 
+        res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
       }
       res.status(201).json({ success: true, message: "Project created", data: result.getValue()! });
     } catch (err) {
@@ -93,7 +87,7 @@ export class ProjectController {
     const result = await this.projectService.getAllProjects();
     
     if (result.isErr) { 
-      res.status(400).json({ success: false, message: "Failed to retrieve projects" }); 
+      res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
       return; 
     }
 
@@ -111,26 +105,7 @@ export class ProjectController {
 
       const ok = await this.projectService.update(id, req.body, req.user!.id);
       if(ok.isErr) { 
-        switch(ok.getError()!) {
-          case "FAILOVER":
-            res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
-            return;
-          case "DB_ERROR":
-            res.status(400).json({ success: false, message: "Failed to update project" });
-            return;
-          case "NOTHING_CHANGED":
-            res.status(200).json({ success: true, message: "No fields were changed" });
-            return;
-          case ServiceError.ACCESS_DENIED:
-            res.status(403).json({ success: false, message: "You do not have permission to update this project" });
-            return;
-          case "NOT_FOUND":
-            res.status(404).json({ success: false, message: "Project not found" });
-            return;
-          default:
-            res.status(500).json({ success: false, message: "Internal server error" });
-            return;
-        }
+        res.status(mapError(ok.getError()!)).json({ success: false, message: ok.getErrorMessage() });
       }
       res.status(200).json({ success: true, message: "Project updated" });
     } catch (err) {
@@ -146,26 +121,7 @@ export class ProjectController {
 
       const ok = await this.projectService.delete(id, req.user!.id);
       if(ok.isErr) { 
-        switch (ok.getError()!) {
-          case "FAILOVER":
-            res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
-            return;
-          case "DB_ERROR":
-            res.status(400).json({ success: false, message: "Project deletion failed"})
-            return;
-          case "NOTHING_CHANGED":
-            res.status(200).json({ success: false, message: "No fields were changed"})
-            return;
-          case ServiceError.ACCESS_DENIED:
-            res.status(403).json({ success: false, message: "You do not have permission to delete this project"})
-            return;
-          case "NOT_FOUND":
-            res.status(404).json({ success: false, message: "Project not found"})
-            return;
-          default:
-            res.status(500).json({ success: false, message: "Internal server error" });
-            return;
-        }
+        res.status(mapError(ok.getError()!)).json({ success: false, message: ok.getErrorMessage() });
       }
       res.status(200).json({ success: true, message: "Project deleted" });
     } catch (err) {
@@ -179,7 +135,7 @@ export class ProjectController {
       const id = Number(req.params.id);
       if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
       const result = await this.projectService.getById(id);
-      if(result.isErr) { res.status(404).json({success: false, message: "Project not found"}); return; }
+      if(result.isErr) res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
       res.status(200).json({success: true, data: result.getValue()!});
     } catch (err) {
       console.error("Get project details error: ", err);
@@ -197,17 +153,7 @@ export class ProjectController {
       dto.projectId = id;
       const result = await this.projectWatcherService.addWatcher(dto, req.user!.username);
       if(result.isErr) { 
-        switch (result.getError()!) {
-          case "FAILOVER":
-            res.status(503).json({ success: false, message: "Master failover in progress, please wait"});
-            return;
-          case "DB_ERROR":
-            res.status(400).json({ success: false, message: "Failed to start watching project"});
-            return;
-          default:
-            res.status(500).json({ success: false, message: "Internal server error" });
-            return;
-        } 
+        res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
       }
       res.status(201).json({ success: true, message: "Project watcher added", data: result.getValue()! });
     } catch (err) {
@@ -225,20 +171,7 @@ export class ProjectController {
       
       const result = await this.projectWatcherService.removeMember(dto);
       if(result.isErr) { 
-        switch(result.getError()!) {
-          case "FAILOVER":
-            res.status(503).json({ success: false, message: "Master failover in progress, please wait"});
-            return;
-          case "DB_ERROR":
-            res.status(400).json({ success: false, message: "Failed to stop watching project"});
-            return;
-          case "NOT_FOUND":
-            res.status(404).json({ success: false, message: "Project watcher not found"})
-            return;
-          default:
-            res.status(500).json({ success: false, message: "Internal server error" });
-            return;
-        }
+        res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
       }
       res.status(200).json({ success: true, message: "Project watcher removed" });
     } catch (err) {
@@ -258,17 +191,7 @@ export class ProjectController {
       const result = await this.projectTagService.addTag(dto);
       console.log(result);
       if(result.isErr) { 
-        switch(result.getError()!) {
-          case "FAILOVER":
-            res.status(503).json({ success: false, message: "Master failover in progress, please wait"});
-            return;
-          case "DB_ERROR":
-            res.status(400).json({ success: false, message: "Failed to add tag"});
-            return;
-          default:
-            res.status(500).json({ success: false, message: "Internal server error" });
-            return;
-        }
+        res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
       }
 
       res.status(201).json({ success: true, message: "Tag added", data: result.getValue()! });
@@ -286,20 +209,7 @@ export class ProjectController {
 
       const ok = await this.projectTagService.removeTag(id, tagId);
       if(ok.isErr) { 
-        switch(ok.getError()!) {
-          case "FAILOVER":
-            res.status(503).json({ success: false, message: "Master failover in progress, please wait"});
-            return;
-          case "DB_ERROR":
-            res.status(400).json({ success: false, message: "Failed to remove tag"});
-            return;
-          case "NOT_FOUND":
-            res.status(404).json({ success: false, message: "Project tag not found"});
-            return;
-          default:
-            res.status(500).json({ success: false, message: "Internal server error" });
-            return;
-        }
+        res.status(mapError(ok.getError()!)).json({ success: false, message: ok.getErrorMessage() });
       }
 
       res.status(200).json({success: true, message: "Tag removed"});

@@ -4,6 +4,7 @@ import { ITagService } from "../../Domain/services/tags/ITagService";
 import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 import { UserRole } from "../../Domain/enums/UserRole";
 import { CreateTagDto } from "../../Domain/DTOs/tags/CreateTagDto";
+import { mapError } from "../helpers/ResponseErrorMapper";
 
 export class TagController {
     private readonly router = Router();
@@ -18,7 +19,7 @@ export class TagController {
       try {
         const tags = await this.tagService.getAll();
         if(tags.isErr) {
-          res.status(400).json({ success: false, message: "Failed to get all tags" });
+          res.status(mapError(tags.getError()!)).json({ success: false, message: tags.getErrorMessage() });
           return;
         }
         res.status(200).json({ success: true, data: tags.getValue()! });
@@ -35,17 +36,7 @@ export class TagController {
 
         const result = await this.tagService.addTag(tag);
         if(result.isErr) { 
-          switch (result.getError()!) {
-            case "FAILOVER":
-              res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
-              return;
-            case "DB_ERROR":
-              res.status(400).json({ success: false, message: "Failed to add tag" });
-              return;
-            default:
-              res.status(500).json({ success: false, message: "Internal server error" });
-              return;
-          }
+          res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
         }
         res.status(201).json({ success: true, message: "Tag added", data: result.getValue()! });
       } catch (err) {
@@ -61,20 +52,7 @@ export class TagController {
 
         const ok = await this.tagService.deleteTag(id);
         if(ok.isErr) { 
-          switch (ok.getError()!) {
-            case "FAILOVER":
-              res.status(503).json({ success: false, message: "Master failover in progress, please wait"})
-              return;
-            case "DB_ERROR":
-              res.status(400).json({ success: false, message: "Failed to delete tag" });
-              return;
-            case "NOT_FOUND":
-              res.status(404).json({ success: false, message: "Tag not found" });
-              return;
-            default:
-              res.status(500).json({ success: false, message: "Internal server error" });
-              return;
-          }
+          res.status(mapError(ok.getError()!)).json({ success: false, message: ok.getErrorMessage() });
         }
         res.status(200).json({ success: true, message: "Tag deleted" });
       } catch (err) {

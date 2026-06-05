@@ -3,6 +3,7 @@ import { IAuditService } from "../../Domain/services/audits/IAuditService";
 import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
 import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 import { UserRole } from "../../Domain/enums/UserRole";
+import { mapError } from "../helpers/ResponseErrorMapper";
 
 export class AuditController {
     private readonly router = Router();
@@ -17,7 +18,7 @@ export class AuditController {
             const offset = req.query.offset ? parseInt(req.query.offset as string) : 0;
             const logs = await this.auditService.getAllLogs(offset, limit);
             if(logs.isErr) {
-                res.status(400).json({ success: false, message: "Failed to get all logs" });
+                res.status(mapError(logs.getError()!)).json({ success: false, message: logs.getErrorMessage() });
                 return;
             }
             res.status(200).json({ success: true, data: logs.getValue()! });
