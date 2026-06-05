@@ -128,13 +128,21 @@ export class TaskController
             if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
 
             const dto = req.body;
-            const result = await this.taskService.create(dto);
+
+            const validation = validateTask(dto.title, dto.priority, dto.estimatedHours, dto.deadline);
+            if (!validation.valid) 
+            {
+                res.status(400).json({ success: false, message: validation.message });
+                return;
+            }
+            
+            const result = await this.taskService.update(id, dto.title, dto.description, dto.priority, dto.deadline);
             if(result.isErr) 
             { 
                 res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
             }
             
-            res.status(201).json({ success: true, message: "Task created", data: result.getValue()! });
+            res.status(201).json({ success: true, message: "Task updated", data: result.getValue()! });
         }
         catch (err)
         {
@@ -164,7 +172,7 @@ export class TaskController
                 res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
             }
             
-            res.status(201).json({ success: true, message: "Task created", data: result.getValue()! });
+            res.status(201).json({ success: true, message: "Task status updated", data: result.getValue()! });
         }
         catch (err)
         {
