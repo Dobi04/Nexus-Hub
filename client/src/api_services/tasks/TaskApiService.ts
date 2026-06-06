@@ -1,8 +1,9 @@
 import { api, err } from "../../api_client/apiClientWrap";
-import type { ITaskApiService, ApiResponse } from "./ITaskApiService";
+import type { ITaskApiService } from "./ITaskApiService";
 import type { TaskDto } from "../../models/tasks/TaskType";
 import type { Task_Assigness } from "../../models/tasks/Task_Assignees";
 import type { Task_Comments } from "../../models/tasks/Task_Comments";
+import type { ApiResponse } from "../../models/responses/ApiResponse";
 
 const BASE = "tasks";
 

@@ -1,6 +1,5 @@
 import type { PaginatedAuditDto } from "../../models/audit/AuditLogType";
-
-export type ApiResponse<T> = { success: boolean; message: string; data?: T };
+import type { ApiResponse } from "../../models/responses/ApiResponse";
 
 export interface IAuditApiService {
       getAuditLog(): Promise<ApiResponse<PaginatedAuditDto>>;

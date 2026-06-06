@@ -1,8 +1,9 @@
 import { api, err } from "../../api_client/apiClientWrap";
-import type { ITeamApiService, ApiResponse } from "./ITeamAPIService";
+import type { ITeamApiService } from "./ITeamAPIService";
 import type { TeamDto } from "../../models/team/TeamType";
 import type { UserDto } from "../../models/user/UserTypes";
 import type { MemberDto } from "../../models/user/MemberType";
+import type { ApiResponse } from "../../models/responses/ApiResponse";
 
 const BASE = import.meta.env.VITE_API_URL + "teams";
 

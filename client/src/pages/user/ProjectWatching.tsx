@@ -3,9 +3,9 @@ import { useNavigate } from "react-router-dom";
 import type { ProjectDto } from "../../models/project/ProjectType";
 import { useEffect, useState } from "react";
 import { ProjectCard } from "../../components/projects/ProjectCard";
-import { projectApi } from "../../api_services/projects/ProjectApiService";
 import { useAuth } from '../../hooks/auth/useAuthHook';
 import { teamApi } from "../../api_services/teams/TeamApiService";
+import { projectWatcherApi } from "../../api_services/projects/project_watcher/ProjectWatcherApiService";
 
 export default function ProjectWatching() {
     const navigate = useNavigate();
@@ -19,7 +19,7 @@ export default function ProjectWatching() {
             setError("");
             if(!teams.success) setError(teams.message);
 
-            projectApi.getAllWatcherProject(user!.id, teams.data!).then(res=>{
+            projectWatcherApi.getAllWatcherProject(user!.id, teams.data!).then(res=>{
                 if(!res.success) setError(res.message);
                 setProjects(res.data!);
             }).catch((e)=>{ setError("Failed to retrieve any project! " + e); })

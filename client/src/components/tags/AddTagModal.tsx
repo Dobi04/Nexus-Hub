@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { projectApi } from "../../api_services/projects/ProjectApiService";
 import type { TagDto } from "../../models/tags/TagType";
 import { tagApi } from "../../api_services/tags/TagsApiService";
+import { projectTagApi } from '../../api_services/projects/project_tag/ProjectTagApiService';
 
 type AddTagProps ={
     onClose: (createdTag: TagDto) => void;
@@ -29,7 +29,7 @@ export function AddTagModal({ onClose, idProj}: AddTagProps) {
       return;
     }
 
-    projectApi.addProjectTag(idProj, tagName
+    projectTagApi.addProjectTag(idProj, tagName
     ).then( res=>{
         if(!res.success) setError(res.message);
         else onClose(res.data!);
