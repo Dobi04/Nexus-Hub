@@ -11,6 +11,8 @@ import { AddTagModal } from "../tags/AddTagModal";
 import type { TagDto } from "../../models/tags/TagType";
 import type { WatcherDto } from "../../models/watchers/WatcherType";
 import { AddWatcherModal } from "../watchers/AddWatcherModal";
+import { projectWatcherApi } from "../../api_services/projects/project_watcher/ProjectWatcherApiService";
+import { projectTagApi } from "../../api_services/projects/project_tag/ProjectTagApiService";
 
 export function ProjectDetailCard() {
     const { projectId } = useParams();
@@ -55,7 +57,7 @@ export function ProjectDetailCard() {
     }; 
 
     const handleTagDelete = async (idTag: number) => {
-        projectApi.deleteTag((Number)(projectId), idTag).then( res => {
+        projectTagApi.deleteTag((Number)(projectId), idTag).then( res => {
             setError("");
             if(!res.success) setError(res.message);
             else setTags(prev => prev.filter(m => m.id !== idTag));
@@ -63,7 +65,7 @@ export function ProjectDetailCard() {
     }; 
 
     const handleWatcherRemove = async (watcherUsername: string) => {
-        projectApi.deleteWatcher((Number)(projectId), watcherUsername).then( res => {
+        projectWatcherApi.deleteWatcher((Number)(projectId), watcherUsername).then( res => {
             setError("");
             if(!res.success) setError(res.message);
             else setWatchers(prev => prev.filter(m => m.username !== watcherUsername));

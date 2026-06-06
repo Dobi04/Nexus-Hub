@@ -66,7 +66,7 @@ export class ProjectController {
         return;
       }
 
-      const result = await this.projectService.createProject(newProject);
+      const result = await this.projectService.createProject(newProject, req.user!.id);
       if(result.isErr) { 
         res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
       }

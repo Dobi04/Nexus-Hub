@@ -73,7 +73,15 @@ export class ProjectService implements IProjectService {
     return Result.ok([projectDto, taskDtos, tagDtos, watcherDtos]);
   }
 
-  async createProject(dto: CreateProjectDto): Promise<Result<ProjectDto>> {
+  async createProject(dto: CreateProjectDto, userId: number): Promise<Result<ProjectDto>> {
+    const members = await this.teamMemberRepo.findByTeamId(dto.teamId!);
+    if(members.isErr) 
+      return Result.err(members.getError() ?? ServiceError.FAILED_UPDATE, members.getErrorMessage() || "Failed to get project members!");
+
+    const isOwner = members.getValue()!.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
+    if(!isOwner) 
+      return Result.err(ServiceError.ACCESS_DENIED, "You lack authority to change this project!");
+
     const project = new Project(0, dto.teamId, dto.name, dto.description, dto.deadline, dto.status, dto.priority);
 
     const created = await this.projectRepo.create(project);

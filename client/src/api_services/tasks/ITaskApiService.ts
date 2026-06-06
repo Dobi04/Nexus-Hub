@@ -2,8 +2,7 @@ import type { TaskDto } from "../../models/tasks/TaskType";
 import type { Task_Assigness } from "../../models/tasks/Task_Assignees";
 import type { Task_Comments } from "../../models/tasks/Task_Comments";
 import { TaskStatus } from '../../models/tasks/TaskStatus';
-
-export type ApiResponse<T> = { success: boolean; message: string; data?: T };
+import type { ApiResponse } from "../../models/responses/ApiResponse";
 
 export interface ITaskApiService {
     getProjectTasks(id: number): Promise<ApiResponse<TaskDto[]>>;
