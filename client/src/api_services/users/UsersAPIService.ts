@@ -17,4 +17,8 @@ export const usersApi: IUsersAPIService = {
     return api.patch<ApiResponse<void>>(`${BASE}/${id}/deactivate`, {})
       .then(r => r.data).catch(e => err(e, "Failed to deactivate user"));
   },
+  async promote(id) {
+    return api.post<ApiResponse<void>>(`${BASE}/${id}/promote`, {})
+      .then(r => r.data).catch(e => err(e, "Failed to promote user"));
+  }
 };
