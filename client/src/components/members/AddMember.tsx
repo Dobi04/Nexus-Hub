@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { teamApi } from "../../api_services/teams/TeamApiService";
 import type { TeamDto } from "../../models/team/TeamType";
-import type { MemberDto } from "../../models/member/MemberType";
+import type { MemberDto } from "../../models/user/MemberType"; 
+import { teamMemberApi } from "../../api_services/teams/team_members/TeamMemberAPIService";
 
 type AddMemberProps ={
     onClose: (member: MemberDto | undefined) => void;
@@ -18,7 +18,7 @@ export function AddMemberModal({ onClose, team }: AddMemberProps) {
       return;
     }
     setError("");
-    teamApi.addTeamMember(UserName,team!.id).then(res =>{
+    teamMemberApi.addTeamMember(UserName,team!.id).then(res =>{
         if(!res.success){
             setError(res.message);
             return;

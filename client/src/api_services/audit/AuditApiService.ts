@@ -1,6 +1,7 @@
 import { api, err } from "../../api_client/apiClientWrap";
 import type { PaginatedAuditDto } from "../../models/audit/AuditLogType";
-import type { ApiResponse, IAuditApiService } from "./IAuditApiService";
+import type { IAuditApiService } from "./IAuditApiService";
+import type { ApiResponse } from '../../models/responses/ApiResponse';
 
 const BASE = 'audits';
 

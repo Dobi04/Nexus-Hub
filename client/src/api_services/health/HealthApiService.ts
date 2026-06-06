@@ -1,6 +1,7 @@
 import type { HealthStatusDto } from "../../../../server/src/Domain/DTOs/health/HealthStatusDto";
 import { api, err } from "../../api_client/apiClientWrap";
-import type { ApiResponse, IHealthApiService } from "./IHealthApiService";
+import type { IHealthApiService } from "./IHealthApiService";
+import type { ApiResponse } from '../../models/responses/ApiResponse';
 
 const BASE = "health";
 

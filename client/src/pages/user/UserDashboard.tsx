@@ -49,7 +49,7 @@ export default function UserDashboard() {
       <div className="grid grid-cols-3 gap-4" style={{ height: "58vh" }}>
         {[1,2,3].map((id) => (
           teamsDetails[id-1] ? (
-            <TeamCard key={id} team={teamsDetails[id-1]} taskNum = {3} onClick={() => navigate(`/teams/${teamsDetails[id-1][0].id}`)}  imgStretch = {true}/>
+            <TeamCard key={id} team={teamsDetails[id-1]} onClick={() => navigate(`/teams/${teamsDetails[id-1][0].id}`)}  imgStretch = {true}/>
           ) : (
             <EmptyTeamCard key={id} onClick={() => setShowForm(true)} />
           )

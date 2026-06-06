@@ -70,7 +70,6 @@ export default function TeamsPage() {
             <TeamCard
               key={team[0].id}
               team={team}
-              taskNum={10}
               onClick={() => navigate(`/teams/${team[0].id}`)}
               imgStretch = {false}
             />
