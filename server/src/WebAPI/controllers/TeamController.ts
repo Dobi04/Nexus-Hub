@@ -64,7 +64,7 @@ export class TeamController {
       try {
         const dto: CreateTeamDto = req.body;
         if (!dto.name || dto.name.length < 2 || dto.name.length > 80) {
-            res.status(400).json({success: false,message: "Naziv tima je obavezan (2-80 karaktera)"});
+            res.status(400).json({success: false,message: "Team name is required (2-80 characters)"});
             return;
         }
 
