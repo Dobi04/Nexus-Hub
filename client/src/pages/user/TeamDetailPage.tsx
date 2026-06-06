@@ -12,6 +12,7 @@ import { DevTeam } from '../../components/teams/DevTeam';
 import type { MemberDto } from '../../models/user/MemberType';
 import { useAuth } from '../../hooks/auth/useAuthHook';
 import { ProjectCard } from '../../components/projects/ProjectCard';
+import { teamMemberApi } from '../../api_services/teams/team_members/TeamMemberAPIService';
 
 
 
@@ -42,7 +43,7 @@ export default function TeamDetailPage() {
 
     const deleteMember = async(memberID: number, leave: boolean) => { 
         setError("");
-        teamApi.deleteMember(memberID, Number(id!)).then(async res =>{
+        teamMemberApi.deleteMember(memberID, Number(id!)).then(async res =>{
             if(!res.success)
             {
                 setError(res.message);
@@ -58,7 +59,7 @@ export default function TeamDetailPage() {
 
     const transferOwner = async(memberID: number) => { 
         setError("");
-        teamApi.changeMemberRole(memberID, Number(id!), "OWNER").then(async res =>{
+        teamMemberApi.changeMemberRole(memberID, Number(id!), "OWNER").then(async res =>{
             if(!res.success)
             {
                 setError(res.message);
