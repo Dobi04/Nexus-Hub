@@ -2,6 +2,9 @@ import { ITaskCommentService } from "../../Domain/services/tasks/ITaskCommentSer
 import {TaskCommentDto} from "../../Domain/DTOs/tasks/TaskCommentDto";
 import {ITaskCommentRepository} from "../../Domain/repositories/tasks/ICommentRepository";
 import {TaskComment} from "../../Domain/models/TaskComment";
+import { Result } from "../../Domain/types/Result";
+import { ServiceError } from "../../Domain/enums/ServiseError";
+import { RepositoryError } from "../../Domain/enums/RepositoryError";
 
 export class TaskCommentService implements ITaskCommentService
 {
@@ -9,20 +12,23 @@ export class TaskCommentService implements ITaskCommentService
         private readonly commentRepo: ITaskCommentRepository
     ) {}
 
-    async create(dto: TaskCommentDto): Promise<TaskCommentDto>
+    async create(dto: TaskCommentDto): Promise<Result<TaskCommentDto>>
     {
         const comment = new TaskComment(0, dto.taskId, dto.userId, dto.content);
         const created = await this.commentRepo.create(comment);
-        if (created.id === 0) return new TaskCommentDto();
-        return new TaskCommentDto(created.id, created.taskId, created.userId, created.content);
+        if (created.isErr) return Result.err(created.getError() ?? ServiceError.FAILED_CREATE, created.getErrorMessage() || "Failed to post a comment!");
+        const createdValue = created.getValue()!;
+        return Result.ok(new TaskCommentDto(createdValue.id, createdValue.taskId, createdValue.userId, createdValue.content));
     }
 
-    async delete(taskId: number, commentId: number, userId: number): Promise<boolean>
+    async delete(taskId: number, commentId: number, userId: number): Promise<Result<boolean>>
     {
         const comment = await this.commentRepo.getById(taskId, commentId);
-        if (comment.id === 0) return false;
-        if (comment.userId !== userId) return false; // brisanje sopstvenog komentara
-        return this.commentRepo.delete(taskId, commentId);
+        if (comment.isErr) return Result.err(comment.getError()??ServiceError.FAILED_GET, comment.getErrorMessage() || "Failed to get comment to remove!");
+        if (comment.getValue()!.userId !== userId) return Result.err(ServiceError.ACCESS_DENIED, "You lack authority to remove this comment!");
+        const deleted = await this.commentRepo.delete(taskId, commentId);
+        if (deleted.isErr) return Result.err(deleted.getError() ?? ServiceError.FAILED_DELETE, deleted.getErrorMessage() || "Failed to remove comment!");
+        return Result.ok(deleted.getValue()!);
     }
 
 

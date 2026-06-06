@@ -1,9 +1,10 @@
 import {TaskComment} from "../../models/TaskComment";
+import { Result } from "../../types/Result";
 
 export interface ITaskCommentRepository
 {
-    getByTaskId(taskId: number): Promise<TaskComment[]>;
-    getById(taskId: number, commentId: number): Promise<TaskComment>;
-    create(comment: TaskComment): Promise<TaskComment>;
-    delete(taskId: number, commentId: number): Promise<boolean>; // brisanje sopstvenog komentara
+    getByTaskId(taskId: number): Promise<Result<TaskComment[]>>;
+    getById(taskId: number, commentId: number): Promise<Result<TaskComment>>;
+    create(comment: TaskComment): Promise<Result<TaskComment>>;
+    delete(taskId: number, commentId: number): Promise<Result<boolean>>; // brisanje sopstvenog komentara
 }

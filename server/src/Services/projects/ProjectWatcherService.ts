@@ -6,6 +6,7 @@ import { IProjectWatcherService } from "../../Domain/services/project/IProjectWa
 import { Result } from '../../Domain/types/Result';
 import { UserRepository } from '../../Database/repositories/users/UserRepository';
 import { IUserRepository } from "../../Domain/repositories/users/IUserRepository";
+import { ServiceError } from "../../Domain/enums/ServiseError";
 
 export class ProjectWatcherService implements IProjectWatcherService {
     public constructor(
@@ -22,20 +23,20 @@ export class ProjectWatcherService implements IProjectWatcherService {
         const projectW = new ProjectWatcher(dto.projectId, dto.userId, dto.username);
         const watchers = await this.projectWatcherRepo.findByProjectId(dto.projectId);
         if(watchers.isErr) 
-            return Result.err(watchers.getError() ?? new Error("FIND_WATCHERS_DATABASE_ERROR"));
+            return Result.err(watchers.getError() ?? ServiceError.FAILED_GET, watchers.getErrorMessage() || "Failed to check existing watchers!");
 
         const exists = watchers.getValue()!.some((w) => w.projectId === dto.projectId && w.username === dto.username);
         if(exists) 
-            return Result.err(new Error("DUPLICATE"))
+            return Result.err(ServiceError.FAILED_CREATE, "Watcher already exists!");
 
         const users = await this.userRepository.findByUsername(dto.username);
-        if(users.id === 0) return Result.err(new Error("DB_ERROR"));
+        if(users.id === 0) return Result.err(ServiceError.FAILED_GET, "Failed to get all available users!");
 
         projectW.userId = users.id;
 
         const result = await this.projectWatcherRepo.addWatcher(projectW);
         if(result.isErr) 
-            return Result.err(result.getError() ?? new Error("ADD_WATCHER_DATABASE_ERROR"));
+            return Result.err(result.getError() ?? ServiceError.FAILED_CREATE, result.getErrorMessage() || "Failed to add any new watchers!");
         
         await this.auditService.log({
             userId: null,
@@ -53,13 +54,13 @@ export class ProjectWatcherService implements IProjectWatcherService {
 
         const watchers = await this.projectWatcherRepo.findByProjectId(dto.projectId);
         if(watchers.isErr) 
-            return Result.err(watchers.getError() ?? new Error("FIND_WATCHERS_DATABASE_ERROR"));
+            return Result.err(watchers.getError() ?? ServiceError.FAILED_GET, watchers.getErrorMessage() || "Failed to get available watchers!");
 
         const exists = watchers.getValue()!.some((w) => w.projectId === dto.projectId && w.username === dto.username);
-        if(!exists) return Result.err(new Error("NOT_FOUND"));
+        if(!exists) return Result.err(ServiceError.FAILED_GET, "No watcher found to remove!");
         
         const user = await this.userRepository.findByUsername(dto.username);
-        if(user.id === 0) return Result.err(new Error("NOT_FOUND"));
+        if(user.id === 0) return Result.err(ServiceError.FAILED_GET, "No user found to match watcher!");
 
         projectW.userId = user.id;
 

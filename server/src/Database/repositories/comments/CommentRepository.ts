@@ -3,6 +3,9 @@ import {ILoggerService} from "../../../Domain/services/logger/ILoggerService";
 import {ITaskCommentRepository} from "../../../Domain/repositories/tasks/ICommentRepository";
 import {RowDataPacket, ResultSetHeader} from "mysql2";
 import {TaskComment} from "../../../Domain/models/TaskComment";
+import { Result } from "../../../Domain/types/Result";
+import { RepositoryError } from "../../../Domain/enums/RepositoryError";
+import { mapRepositoryError } from "../../../Domain/types/ResultError";
 
 export class CommentRepository implements ITaskCommentRepository
 {
@@ -16,75 +19,84 @@ export class CommentRepository implements ITaskCommentRepository
         return new TaskComment(r.ID, r.TASK_ID, r.USER_ID, r.CONTENT);
     }
 
-    async getByTaskId(taskId: number): Promise<TaskComment[]>
+    async getByTaskId(taskId: number): Promise<Result<TaskComment[]>>
     {
         const res = await this.db.getReadConnection();
-        if (!res.success) return [];
+        if (!res.success) return Result.err(RepositoryError.DB_ERROR);
 
         try
         {
             const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM task_comments WHERE task_id = ?`, [taskId]);
-            return rows.map((r) => this.map(r));
+            return Result.ok(rows.map((r) => this.map(r)));
         }
         catch (err)
         {
             this.logger.error("CommentRepository", "getByTaskId failed", err);
-            return [];
+            return mapRepositoryError(err);
         }
         finally { res.conn.release(); }
     }
 
-    async getById(taskId: number, commentId: number): Promise<TaskComment>
+    async getById(taskId: number, commentId: number): Promise<Result<TaskComment>>
     {
         const res = await this.db.getReadConnection();
-        if (!res.success) return new TaskComment();
+        if (!res.success) return Result.err(RepositoryError.DB_ERROR);
 
         try
         {
             const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM task_comments WHERE task_id = ? AND id = ?`, [taskId, commentId]);
-            if (rows.length === 0) return new TaskComment();
-            return this.map(rows[0]);
+            if(rows.length === 0) return Result.err(RepositoryError.NOT_FOUND, "Failed to find any comments");
+            return Result.ok(this.map(rows[0]));
         }
         catch (err)
         {
             this.logger.error("CommentRepository", "getById failed", err);
-            return new TaskComment();
+            return mapRepositoryError(err);
         }
         finally { res.conn.release(); }
     }
 
-    async create(comment: TaskComment): Promise<TaskComment>
+    async create(comment: TaskComment): Promise<Result<TaskComment>>
     {
         const res = await this.db.getWriteConnection();
-        if (!res.success) return new TaskComment();
+        if (!res.success)
+        {
+            if(this.db.isSystemPromoting()) return Result.err(RepositoryError.FAILOVER, "Cannot post any comments right now!");
+            return Result.err(RepositoryError.DB_ERROR);
+        }
 
         try 
         {
             const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO task_comments (id, task_id, user_id, content) VALUES (?, ?, ?, ?)`, [comment.id, comment.taskId, comment.userId, comment.content]);
-            return new TaskComment(result.insertId, comment.taskId, comment.userId, comment.content);
+            return Result.ok(new TaskComment(result.insertId, comment.taskId, comment.userId, comment.content));
         } 
         catch (err) 
         {
             this.logger.error("CommentRepository", "create failed", err);
-            return new TaskComment();
+            return Result.err(RepositoryError.DB_ERROR);
         } 
         finally { res.conn.release(); }
     }
 
-    async delete(taskId: number, commentId: number): Promise<boolean>
+    async delete(taskId: number, commentId: number): Promise<Result<boolean>>
     {
         const res = await this.db.getWriteConnection();
-        if (!res.success) return false;
+        if (!res.success)
+        {
+            if(this.db.isSystemPromoting()) return Result.err(RepositoryError.FAILOVER, "Cannot delete any comments right now!");
+            return Result.err(RepositoryError.DB_ERROR);
+        }
 
         try 
         {
           const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM task_comments WHERE task_id = ? AND id = ?`, [taskId, commentId]);
-          return result.affectedRows > 0;
+          if (result.affectedRows === 0) return Result.err(RepositoryError.NOTHING_CHANGED, "Failed to remove any comments!");
+          return Result.ok(true);
         }
         catch (err) 
         {
           this.logger.error("CommentRepository", "delete failed", err);
-          return false;
+          return mapRepositoryError(err);
         } 
         finally { res.conn.release(); }
     }

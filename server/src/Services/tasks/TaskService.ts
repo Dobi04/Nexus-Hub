@@ -8,6 +8,9 @@ import {TaskPriority} from "../../Domain/enums/TaskPriority";
 import {TaskStatus} from "../../Domain/enums/TaskStatus";
 import {TaskCommentDto} from "../../Domain/DTOs/tasks/TaskCommentDto";
 import {TaskAsigneeDto} from "../../Domain/DTOs/tasks/TaskAsigneeDto";
+import { Result } from "../../Domain/types/Result";
+import { IAuditService } from "../../Domain/services/audits/IAuditService";
+import { ServiceError } from "../../Domain/enums/ServiseError";
 
 export class TaskService implements ITaskService
 {
@@ -22,52 +25,63 @@ export class TaskService implements ITaskService
         return new TaskDto(t.id, t.creatorId, t.projectId, t.title, t.description, t.priority, t.deadline, t.status, t.estimatedHours);
     }
 
-    async getAll(projectId: number): Promise<TaskDto[]>
+    async getAll(projectId: number): Promise<Result<TaskDto[]>>
     {
         const tasks = await this.taskRepo.getAll(projectId);
-        return tasks.map((t) => this.toDto(t));
+        if (tasks.isErr) return Result.err(tasks.getError() ?? ServiceError.FAILED_GET, tasks.getErrorMessage() || "Failed to get any task!");
+        return Result.ok(tasks.getValue()!.map((p) => this.toDto(p)));
     }
 
-    async getById(id: number): Promise<[TaskDto, TaskCommentDto[], TaskAsigneeDto[]]>
+    async getById(id: number): Promise<Result<[TaskDto, TaskCommentDto[], TaskAsigneeDto[]]>>
     {
         const task = await this.taskRepo.getById(id);
-        if (task.id === 0) return [new TaskDto(), [], []];
+        if (task.isErr) return Result.err(task.getError() ?? ServiceError.FAILED_GET, task.getErrorMessage() || "Failed to get specified task!");
+        const taskValue = task.getValue()!;
 
         const comments = await this.taskCommentRepo.getByTaskId(id);
-        const commentDtos = comments.map((c) => new TaskCommentDto(c.id, c.taskId, c.userId, c.content));
+        if (comments.isErr) return Result.err(comments.getError() ?? ServiceError.FAILED_GET, comments.getErrorMessage() || "Failed to get comments for task!");
+        const commentDtos = comments.getValue()!.map((c) => new TaskCommentDto(c.id, c.taskId, c.userId, c.content));
 
         const asignees = await this.taskAsigneeRepo.getByTaskId(id);
-        const asigneeDtos = asignees.map((a) => new TaskAsigneeDto(a.taskId, a.userId, a.assignedAt, a.assignedBy));
-        
-        return [this.toDto(task), commentDtos, asigneeDtos];
+        if (asignees.isErr) return Result.err(asignees.getError() ?? ServiceError.FAILED_GET, asignees.getErrorMessage() || "Failed to get assignees to the task!");
+        const asigneeDtos = asignees.getValue()!.map((a) => new TaskAsigneeDto(a.taskId, a.userId, a.assignedAt, a.assignedBy));
+
+        return Result.ok([this.toDto(taskValue), commentDtos, asigneeDtos]);
     }
 
-    async create(dto: TaskDto): Promise<TaskDto>
+    async create(dto: TaskDto): Promise<Result<TaskDto>>
     {
         const task = new Task(0, dto.creatorId, dto.projectId, dto.title, dto.description, dto.priority, dto.deadline, dto.status, dto.estimatedHours);
         const created = await this.taskRepo.create(task);
-        if (created.id === 0) return new TaskDto();
-        return this.toDto(created);
+        if (created.isErr) return Result.err(created.getError() ?? ServiceError.FAILED_GET, created.getErrorMessage() || "Failed to create a task!");
+
+        return Result.ok(this.toDto(created.getValue()!));
     }
 
-    async update(id: number, title: string, description: string, priority: TaskPriority, deadline: Date): Promise<boolean>
+    async update(id: number, title: string, description: string, priority: TaskPriority, deadline: Date): Promise<Result<boolean>>
     {
         const task = await this.taskRepo.getById(id);
-        if (!task) return false;
-        return this.taskRepo.update(id, title, description, priority, deadline);
+        if (task.isErr) return Result.err(task.getError() ?? ServiceError.FAILED_GET, task.getErrorMessage() || "Failed to get a task to update!");
+        const updated = await this.taskRepo.update(id, title, description, priority, deadline);
+        if (updated.isErr) return Result.err(updated.getError() ?? ServiceError.FAILED_UPDATE, updated.getErrorMessage() || "Failed to update that task");
+        return Result.ok(updated.getValue()!);
     }
 
-    async updateStatus(id: number, status: TaskStatus): Promise<boolean>
+    async updateStatus(id: number, status: TaskStatus): Promise<Result<boolean>>
     {
         const task = await this.taskRepo.getById(id);
-        if (!task) return false;
-        return this.taskRepo.updateStatus(id, status);
+        if (task.isErr) return Result.err(task.getError() ?? ServiceError.FAILED_GET, task.getErrorMessage() || "Failed to get task to update status!");
+        const updated = await this.taskRepo.updateStatus(id, status);
+        if (updated.isErr) return Result.err(updated.getError() ?? ServiceError.FAILED_UPDATE, updated.getErrorMessage() || "Failed to change task status!");
+        return Result.ok(updated.getValue()!);
     }
 
-    async delete(id: number): Promise<boolean>
+    async delete(id: number): Promise<Result<boolean>>
     {
         const task = await this.taskRepo.getById(id);
-        if (!task) return false;
-        return this.taskRepo.delete(task.id);
+        if (task.isErr) return Result.err(task.getError() ?? ServiceError.FAILED_GET, task.getErrorMessage() || "Failed to get task to remove!");
+        const deleted = await this.taskRepo.delete(task.getValue()!.id);
+        if (deleted.isErr) return Result.err(deleted.getError() ?? ServiceError.FAILED_DELETE, deleted.getErrorMessage() || "Failed to delete task!");
+        return Result.ok(deleted.getValue()!);
     }
 }

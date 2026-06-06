@@ -12,7 +12,6 @@ import UsersPage      from "./pages/admin/UsersPage";
 import TeamDetailPage from "./pages/user/TeamDetailPage";
 import ProjectDetailPage from "./pages/user/ProjectDetailPage";
 import AdminTeamsPage from "./pages/admin/AdminTeamsPage";
-import { AdminHealthPage } from "./pages/admin/AdminHealthPage";
 import AdminTagsPage from "./pages/admin/AdminTagsPage";
 import AdminAuditLogPage from "./pages/admin/AdminAuditLogPage";
 
@@ -32,7 +31,6 @@ export default function App() {
       <Route path="/admin"       element={<ProtectedRoute requiredRole="ADMIN"><AdminDashboard /></ProtectedRoute>} />
       <Route path="/admin/users" element={<ProtectedRoute requiredRole="ADMIN"><UsersPage /></ProtectedRoute>} />
       <Route path="/admin/teams" element={<ProtectedRoute requiredRole="ADMIN"><AdminTeamsPage /></ProtectedRoute>} />
-      <Route path="/admin/health" element={<ProtectedRoute requiredRole="ADMIN"><AdminHealthPage /></ProtectedRoute>} />
       <Route path="/admin/tags" element={<ProtectedRoute requiredRole="ADMIN"><AdminTagsPage /></ProtectedRoute>} />
       <Route path="/admin/audit" element={<ProtectedRoute requiredRole="ADMIN"><AdminAuditLogPage /></ProtectedRoute>} />
 

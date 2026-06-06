@@ -3,14 +3,62 @@ import { auditApi } from "../../api_services/audit/AuditApiService";
 import { ErrorBox, PageHeader, Spinner, StatCard } from "../../components/ui/UI";
 import { useNavigate } from "react-router-dom";
 import type { AuditLogDto } from "../../models/audit/AuditLogType";
+import { usersApi } from "../../api_services/users/UsersAPIService";
+import { teamApi } from "../../api_services/teams/TeamApiService";
+import { projectApi } from "../../api_services/projects/ProjectApiService";
+import { HealthStatusDto } from "../../../../server/src/Domain/DTOs/health/HealthStatusDto";
+import { healthApi } from "../../api_services/health/HealthApiService";
+import { NodeStatus } from "../../../../server/src/Domain/enums/NodeStatus";
 
 // TODO: Replace with your domain-specific admin dashboard content
 export default function AdminDashboard() {
   const navigate = useNavigate();
+  const [users, setUsers] = useState<number>(0);
+  const [teams, setTeams] = useState<number>(0);
+  const [projects, setProjects] = useState<number>(0);
+  const [health, setHealth] = useState<HealthStatusDto>();
   const [auditLogs, setAuditLogs] = useState<AuditLogDto[]>([]);
-      const [Loading, setLoading] = useState(true);
-      const [error, setError] = useState("");
   
+  const [Loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+      useEffect(() => {
+        usersApi.getAll()
+          .then(res => { if (res.success) setUsers(res.data?.length ?? 0); else setError(res.message); })
+          .catch(() => setError("Failed to load users"))
+          .finally(() => setLoading(false));
+      }, []);
+
+      useEffect(() => {
+        teamApi.getAllTeams()
+          .then(res => {
+            if (!res.success || !res.data) { setError(res.message); return; }
+            setTeams(res.data.length);
+          })
+          .catch(() => setError("Failed to load teams"))
+          .finally(() => setLoading(false));
+      }, []);
+      
+      useEffect(() => {
+        projectApi.getAllProjects()
+        .then(res => {
+          if (!res.success || !res.data) { setError(res.message); return; }
+          setProjects(res.data.length);
+        })
+          .catch(() => setError("Failed to load projects"))
+          .finally(() => setLoading(false));
+      }, []);
+
+      useEffect(() => {
+        healthApi.getHealth()
+        .then(res => {
+          if (!res.success || !res.data) { setError(res.message); return; }
+          setHealth(res.data)
+        })
+          .catch(() => setError("Failed to load health"))
+          .finally(() => setLoading(false));
+      }, []);
+
       useEffect(() => {
           auditApi.getAuditLog()
               .then(res => {
@@ -23,6 +71,7 @@ export default function AdminDashboard() {
               })
               .finally(() => setLoading(false));
       }, []);
+
   return (
     <div>
       <PageHeader eyebrow="Admin" title="Dashboard" />
@@ -32,9 +81,9 @@ export default function AdminDashboard() {
 
       {/* Stat Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-        <StatCard label="Total Users" value="1,234" />
-        <StatCard label="Total Teams" value="56" />
-        <StatCard label="Total Projects" value="78" />
+        <StatCard label="Total Users" value={users.toString()} />
+        <StatCard label="Total Teams" value={teams.toString()} />
+        <StatCard label="Total Projects" value={projects.toString()} />
       </div>
       
       {/* Health Status Card */}
@@ -42,44 +91,29 @@ export default function AdminDashboard() {
         <p className="text-md text-white/25 font-mono uppercase tracking-widest mb-4">Health Status</p>
         <div className="grid grid-cols-3 gap-3">
 
-          {/* Master */}
-          <div className="rounded-xl border border-green-500/20 bg-green-500/5 p-4">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-white/50 text-xs font-mono">MASTER</p>
-              <span className="text-green-400/70 text-xs">● healthy</span>
-            </div>
-            <p className="text-white/25 text-xs font-mono">localhost:3306</p>
-            <div className="flex gap-4 mt-3">
-              <p className="text-white/20 text-xs font-mono">✓ 142</p>
-              <p className="text-white/20 text-xs font-mono">✗ 0</p>
-            </div>
-          </div>
+          {health?.nodes.map((node, i) => {
+            const isHealthy  = node.status === NodeStatus.HEALTHY;
+            const isDegraded = node.status === NodeStatus.DEGRADED;
 
-          {/* Slave 1 */}
-          <div className="rounded-xl border border-yellow-500/20 bg-yellow-500/5 p-4">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-white/50 text-xs font-mono">SLAVE 1</p>
-              <span className="text-yellow-400/70 text-xs">◑ degraded</span>
-            </div>
-            <p className="text-white/25 text-xs font-mono">localhost:3307</p>
-            <div className="flex gap-4 mt-3">
-              <p className="text-white/20 text-xs font-mono">✓ 89</p>
-              <p className="text-white/20 text-xs font-mono">✗ 3</p>
-            </div>
-          </div>
+            const borderColor = isHealthy ? "border-green-500/20"  : isDegraded ? "border-yellow-500/20"  : "border-red-500/20";
+            const bgColor     = isHealthy ? "bg-green-500/5"        : isDegraded ? "bg-yellow-500/5"        : "bg-red-500/5";
+            const dotColor    = isHealthy ? "text-green-400/70"     : isDegraded ? "text-yellow-400/70"     : "text-red-400/70";
+            const dotLabel    = isHealthy ? "● healthy"             : isDegraded ? "◑ degraded"             : "✗ offline";
 
-          {/* Slave 2 */}
-          <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-4">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-white/50 text-xs font-mono">SLAVE 2</p>
-              <span className="text-red-400/70 text-xs">✗ offline</span>
-            </div>
-            <p className="text-white/25 text-xs font-mono">localhost:3308</p>
-            <div className="flex gap-4 mt-3">
-              <p className="text-white/20 text-xs font-mono">✓ 0</p>
-              <p className="text-white/20 text-xs font-mono">✗ 12</p>
-            </div>
-          </div>
+            return (
+                <div key={i} className={`rounded-xl border ${borderColor} ${bgColor} p-4`}>
+                    <div className="flex items-center justify-between mb-2">
+                        <p className="text-white/50 text-xs font-mono">{node.name.toUpperCase()}</p>
+                        <span className={`${dotColor} text-xs`}>{dotLabel}</span>
+                    </div>
+                    <p className="text-white/25 text-xs font-mono">{node.host}:{node.port}</p>
+                    <div className="flex gap-4 mt-3">
+                        <p className="text-white/20 text-xs font-mono">✓ {node.successfulWrites}</p>
+                        <p className="text-white/20 text-xs font-mono">✗ {node.failedWrites}</p>
+                    </div>
+                </div>
+            );
+        })}
         </div>
       </div>
 
@@ -92,7 +126,7 @@ export default function AdminDashboard() {
           sky-400/70 = ADD akcije 
       */}
       <div className="rounded-2xl border border-white/8 bg-white/2 p-6 hover:border-white/10 transition-colors">
-                <p className="text-md text-white/25 font-mono uppercase tracking-widest mb-4" onClick={() => navigate('/admin/audit-logs')}>Recent Activity</p>
+                <p className="text-md text-white/25 font-mono uppercase tracking-widest mb-4" onClick={() => navigate('/admin/audit')}>Recent Activity</p>
                 <div className="flex flex-col gap-2">
 
                     {auditLogs.slice(0, 5).map((log) => (

@@ -6,6 +6,8 @@ import { TeamMemberRole } from "../../../Domain/enums/TeamMemberRole";
 import { ResultSetHeader } from "mysql2";
 import { TeamMember } from "../../../Domain/models/TeamMember";
 import { Result } from "../../../Domain/types/Result";
+import { RepositoryError } from '../../../Domain/enums/RepositoryError';
+import { mapRepositoryError } from '../../../Domain/types/ResultError';
 
 export class TeamMemberRepository implements ITeamMemberRepository {
     public constructor(
@@ -20,7 +22,7 @@ export class TeamMemberRepository implements ITeamMemberRepository {
     async findByTeamId(teamId: number): Promise<Result<TeamMember[]>>{
       const res = await this.db.getReadConnection();
       if(!res.success)
-        return Result.err(new Error("DB_ERROR"));
+        return Result.err(RepositoryError.DB_ERROR);
 
       try {
           const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM team_members WHERE TEAM_ID = ?`, [teamId]);
@@ -28,7 +30,7 @@ export class TeamMemberRepository implements ITeamMemberRepository {
           return Result.ok(members);
       } catch (err) {
           this.logger.error("TeamMemberRepository", "findByTeamId failed", err);
-          return Result.err(new Error("DB_ERROR"));
+          return mapRepositoryError(err);
       } finally { res.conn.release(); }
     }
 
@@ -36,19 +38,19 @@ export class TeamMemberRepository implements ITeamMemberRepository {
       const res = await this.db.getWriteConnection();
       if (!res.success) {
         if(this.db.isSystemPromoting()) {
-          return Result.err(new Error("FAILOVER"));
+          return Result.err(RepositoryError.FAILOVER, "Cannot add members at this time!");
         }
-        return Result.err(new Error("DB_ERROR"));
+        return Result.err(RepositoryError.DB_ERROR);
       }
 
       try {
         const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO team_members (TEAM_ID, USER_ID, ROLE, USERNAME, EMAIL) VALUES (?, ?, ?, ?, ?)`, [member.teamId, member.userId, member.role, member.username, member.email]);
         const newMember = new TeamMember(member.teamId, member.userId, member.role, member.username, member.email, new Date());
-        if(result.affectedRows === 0) return Result.err(new Error("DB_ERROR"));
+        if(result.affectedRows === 0) return Result.err(RepositoryError.NOTHING_CHANGED, "Failed to add new team member!");
         return Result.ok(newMember);
       } catch (err) {
         this.logger.error("TeamMemberRepository", "addMember failed", err);
-        return Result.err(new Error("DB_ERROR"));
+        return mapRepositoryError(err);
       } finally { res.conn.release(); }
     }
 
@@ -56,18 +58,18 @@ export class TeamMemberRepository implements ITeamMemberRepository {
       const res = await this.db.getWriteConnection();
       if (!res.success) {
         if(this.db.isSystemPromoting()) {
-          return Result.err(new Error("FAILOVER"));
+          return Result.err(RepositoryError.FAILOVER, "Cannot update member role at this time!");
         }
-        return Result.err(new Error("DB_ERROR"));
+        return Result.err(RepositoryError.DB_ERROR);
       }
     
       try {
           const [result] = await res.conn.execute<ResultSetHeader>(`UPDATE team_members SET role = ? WHERE USER_ID = ? AND TEAM_ID = ?`, [memberRole, userId, teamId]);
-          if(result.affectedRows === 0) return Result.err(new Error("DB_ERROR"));
+          if(result.affectedRows === 0) return Result.err(RepositoryError.NOTHING_CHANGED, "Failed to promote any members!");
           return Result.ok(true);
       } catch (err) {
           this.logger.error("TeamMemberRepository", "updateMemberRole failed", err);
-          return Result.err(new Error("DB_ERROR"));
+          return mapRepositoryError(err);
       } finally { res.conn.release(); }
     }
 
@@ -75,18 +77,18 @@ export class TeamMemberRepository implements ITeamMemberRepository {
       const res = await this.db.getWriteConnection();
       if (!res.success) {
         if (this.db.isSystemPromoting()) 
-          return Result.err(new Error("FAILOVER"));
-        return Result.err(new Error("DB_ERROR"));
+          return Result.err(RepositoryError.FAILOVER, "Cant transfer ownership right now!");
+        return Result.err(RepositoryError.DB_ERROR);
       }
 
       try {
         const [transfer] = await res.conn.execute<ResultSetHeader>(`UPDATE team_members SET ROLE = ? WHERE TEAM_ID = ? AND USER_ID = ?`, [TeamMemberRole.OWNER, teamId, newOwnerId]);
         const [ownerToMember] = await res.conn.execute<ResultSetHeader>(`UPDATE team_members SET ROLE = ? WHERE TEAM_ID = ? AND USER_ID = ?`, [TeamMemberRole.MEMBER, teamId, oldOwnerId]);
-        if(transfer.affectedRows === 0 || ownerToMember.affectedRows === 0) return Result.err(new Error("DB_ERROR"));
+        if(transfer.affectedRows === 0 || ownerToMember.affectedRows === 0) return Result.err(RepositoryError.NOTHING_CHANGED, "Failed to transfer ownership!");
         return Result.ok(true);
       } catch (err) {
         this.logger.error("TeamMemberRepository", "transferOwnership failed", err);
-        return Result.err(new Error("DB_ERROR"));
+        return mapRepositoryError(err);
       } finally { res.conn.release(); }
     }
 
@@ -94,17 +96,17 @@ export class TeamMemberRepository implements ITeamMemberRepository {
       const res = await this.db.getWriteConnection();
       if (!res.success) {
         if(this.db.isSystemPromoting())
-          return Result.err(new Error("FAILOVER"));
-        return Result.err(new Error("DB_ERROR"));
+          return Result.err(RepositoryError.FAILOVER, "Cannot delete members right now!");
+        return Result.err(RepositoryError.DB_ERROR);
       }     
 
       try {
         const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM team_members WHERE USER_ID = ? AND TEAM_ID = ?`, [userId, teamId]);
-        if(result.affectedRows === 0) return Result.err(new Error("DB_ERROR"));
+        if(result.affectedRows === 0) return Result.err(RepositoryError.NOTHING_CHANGED, "Failed to delete any members!");
         return Result.ok(true);
       } catch (err) {
         this.logger.error("TeamMemberRepository", "deleteMember failed", err);
-        return Result.err(new Error("DB_ERROR"));
+        return mapRepositoryError(err);
       } finally { res.conn.release(); }
     }
 }
