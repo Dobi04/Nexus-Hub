@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from 'react';
 import { projectApi } from "../../api_services/projects/ProjectApiService";
 import type { TagDto } from "../../models/tags/TagType";
+import { tagApi } from "../../api_services/tags/TagsApiService";
 
 type AddTagProps ={
     onClose: (createdTag: TagDto) => void;
@@ -10,7 +11,16 @@ type AddTagProps ={
 export function AddTagModal({ onClose, idProj}: AddTagProps) {
   const [ tagName, setTagName ] = useState("");
   const [ endError, setError ] = useState("");
+  const [ tags, setTags ] = useState<TagDto[]>([]);
 
+  useEffect(() => {
+      tagApi.getAll().then(res =>{
+        setError("");
+        if(!res.success) setError(res.message);
+        console.log(res.data);
+        setTags(res.data!);
+      }).catch(()=>{setError("Failed to get available tags!")});
+  },[])
 
   const handleAddTag = async () => {
     setError("");
@@ -43,13 +53,23 @@ export function AddTagModal({ onClose, idProj}: AddTagProps) {
 
           <div>
             <label className="block text-xs text-white/40 mb-2 font-medium">Tag Name</label>
-            <input
+            <select
               value={tagName}
-              onChange={e => setTagName(e.target.value)}
-              type="text"
-              className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-white/20 focus:outline-none focus:border-white/30 transition-colors"
-              placeholder="Enter project name"
-            />
+              onChange={(e) => setTagName(e.target.value)}
+              className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-white/30 transition-colors"
+            >
+              <option value="">Select tag</option>
+
+              {tags.map((item) => (
+                <option
+                  key={item.id}
+                  value={item.name}
+                  className="bg-[#1a1a1a]"
+                >
+                  {item.name}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
