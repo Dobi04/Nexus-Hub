@@ -17,18 +17,22 @@ import { AddTaskModal } from "../teams/AddTask";
 import type { TaskDto } from "../../models/tasks/TaskType";
 import { TaskStatus } from "../../models/tasks/TaskStatus";
 
-function TaskCard() {
+type TaskCardProps = {
+    task: TaskDto
+};
+
+function TaskCard({task}:TaskCardProps) {
   const [open, setOpen] = useState(false);
 
   return (
     <div onClick={() => setOpen(!open)} className="rounded-xl border border-red-500/20 bg-red-500/5 p-4 flex flex-col gap-2">
-      <p className="text-white/70 text-sm font-medium">Redesign login page</p>
-      <p className="text-white/30 text-xs">Update the login form to match new design system guidelines.</p>
+      <p className="text-white/70 text-sm font-medium">{task.title}</p>
+      <p className="text-white/30 text-xs">{task.description}</p>
       
       <div className="flex items-center gap-2 mt-1 relative">
-        <span className="text-white/20 text-xs font-mono">Deadline: 20 May 2025</span>
+        <span className="text-white/20 text-xs font-mono">Deadline: {new Date(task.deadline).toDateString()}</span>
         <span className="text-white/25 text-xs font-mono"> | </span>
-        <span className="text-yellow-400/70 text-xs font-mono">▶ Medium</span>
+        <span className="text-yellow-400/70 text-xs font-mono">▶ {task.priority}</span>
 
         {/* Dropdown */}
         {open && (
@@ -258,7 +262,9 @@ export function ProjectDetailCard() {
                     <PageHeader title="To Do" eyebrow="3 tasks"/>                    
 
                     { (tasks != null && findAnyTask(tasks,TaskStatus.TO_DO))? ( 
-                        <TaskCard></TaskCard> 
+                        <div className="flex flex-col justify-center">
+                            {tasks.map(task => (<TaskCard task ={task} ></TaskCard> ))}
+                        </div>
                         ) : (
                             <div className="flex justify-center">
                                 <p className="text-white/25 text-sm">
@@ -273,7 +279,9 @@ export function ProjectDetailCard() {
                     <PageHeader title="In Progress" eyebrow="2 tasks"/>
 
                     { (tasks != null && findAnyTask(tasks,TaskStatus.IN_PROGRESS))? ( 
-                        <TaskCard></TaskCard> 
+                        <div className="flex flex-col justify-center">
+                            {tasks.map(task => (<TaskCard task ={task} ></TaskCard> ))}
+                        </div>
                         ) : (
                             <div className="flex justify-center">
                                 <p className="text-white/25 text-sm">
@@ -297,7 +305,9 @@ export function ProjectDetailCard() {
                     {showTaskForm && <AddTaskModal onClose={() => setShowTaskForm(false)} project={project!} />}
 
                     { (tasks != null && findAnyTask(tasks,TaskStatus.DONE))? ( 
-                        <TaskCard></TaskCard> 
+                        <div className="flex flex-col justify-center">
+                            {tasks.map(task => (<TaskCard task ={task} ></TaskCard> ))}
+                        </div>
                         ) : (
                             <div className="flex justify-center">
                                 <p className="text-white/25 text-sm">

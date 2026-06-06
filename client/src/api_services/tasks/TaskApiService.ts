@@ -13,7 +13,7 @@ export const taskApi: ITaskApiService = {
         .then(r => r.data).catch(e => err(e, "Failed to get project tasks"));
     },
     async addTask(newTask: TaskDto){
-        return api.post<ApiResponse<TaskDto>>(`${BASE}`,{ proj_id: newTask.proj_id, title: newTask.title, desc: newTask.description, priority: newTask.priority, deadline: newTask.deadline, status: newTask.status, est_hours: newTask.estimated_hours })
+        return api.post<ApiResponse<TaskDto>>(`${BASE}`,{ projectId: newTask.proj_id, title: newTask.title, desc: newTask.description, priority: newTask.priority, deadline: new Date(newTask.deadline), status: newTask.status, est_hours: newTask.estimated_hours })
         .then(r => r.data).catch(e => err(e, "Failed to add new task"));
     },
     async getTaskDetails(id){
