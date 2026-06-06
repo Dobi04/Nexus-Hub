@@ -37,6 +37,8 @@ import { TaskAsigneeService } from "./Services/tasks/TaskAsigneeService";
 import { TaskCommentService } from "./Services/tasks/TaskCommentService";
 import { TaskController } from "./WebAPI/controllers/TaskController";
 import { AuditController } from "./WebAPI/controllers/AuditController";
+import { HealthController } from "./WebAPI/controllers/HealthController";
+import { HealthService } from './Services/health/HealthService';
 
 export const logger = new ConsoleLoggerService();
 export const db     = new DbManager(logger);
@@ -66,7 +68,8 @@ const projectTagService = new ProjectTagService(tagRepo, projectTagRepo, auditSe
 const tagService        = new TagService(tagRepo, auditService);
 const taskService       = new TaskService(taskRepo, commentRepo, taskAsigneeRepo);
 const taskAsigneeService = new TaskAsigneeService(taskAsigneeRepo);
-const taskCommentService = new TaskCommentService(commentRepo); 
+const taskCommentService = new TaskCommentService(commentRepo);
+const healthService     = new HealthService(db);
 
 // Express
 const app = express();
@@ -80,5 +83,6 @@ app.use("/api/v1", new ProjectController(projectService, projectWatcherService, 
 app.use("/api/v1", new TagController(tagService).getRouter());
 app.use("/api/v1", new TaskController(taskService, taskAsigneeService, taskCommentService).getRouter());
 app.use("/api/v1", new AuditController(auditService).getRouter());
+app.use("/api/v1", new HealthController(healthService).getRouter());
 
 export default app;

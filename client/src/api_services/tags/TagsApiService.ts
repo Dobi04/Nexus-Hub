@@ -1,10 +1,10 @@
 import type { TagDto } from "../../models/tags/TagType";
-import type { ApiResponse, ITagService } from "./ITagsApiService";
+import type { ApiResponse, ITagApiService } from "./ITagsApiService";
 import { api, err } from '../../api_client/apiClientWrap';
 
 const BASE = "tags";
 
-export const tagApi: ITagService = {
+export const tagApi: ITagApiService = {
   async getAll(): Promise<ApiResponse<TagDto[]>> {
     return api.get<ApiResponse<TagDto[]>>(`${BASE}`)
       .then(r => r.data).catch(e => err(e, "Failed to load tags"));
