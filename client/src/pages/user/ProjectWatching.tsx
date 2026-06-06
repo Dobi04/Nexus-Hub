@@ -1,0 +1,20 @@
+import { PageHeader } from "../../components/ui/UI";
+import { useNavigate } from "react-router-dom";
+
+
+export default function ProjectWatching() {
+    const navigate = useNavigate();
+
+  return (
+    <div>
+      <PageHeader eyebrow="Projects you are watching" title="Projects" action = {
+        <button onClick={() => navigate(-1)}
+            className="px-4 py-2 rounded-xl bg-[#8B8FE8] hover:bg-[#7a7bd6] text-black text-sm font-semibold transition-colors" style={ {color: "#251c2e"} }>
+            Back
+        </button>
+      }/>
+        
+        
+    </div>
+  );
+}
