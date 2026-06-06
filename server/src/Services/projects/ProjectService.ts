@@ -89,7 +89,7 @@ export class ProjectService implements IProjectService {
       return Result.err(created.getError() ?? ServiceError.FAILED_CREATE, created.getErrorMessage() || "Failed to create project!");
 
     await this.auditService.log({ 
-      userId: null,
+      userId: userId,
       action: "PROJECT_CREATE",
       entity: project.name,
       entityId: created.getValue()!.id,
@@ -115,7 +115,7 @@ export class ProjectService implements IProjectService {
     const updated = await this.projectRepo.update(id, fields);
     if(updated.isOk) {
       await this.auditService.log({ 
-      userId: null,
+      userId: userId,
       action: "PROJECT_UPDATE",
       entity: project.getValue()!.name,
       entityId: project.getValue()!.id,
@@ -145,7 +145,7 @@ export class ProjectService implements IProjectService {
 
     if(deleted.isErr) {
       await this.auditService.log({ 
-      userId: null,
+      userId: userId,
       action: "PROJECT_UPDATE",
       entity: project.getValue()!.name,
       entityId: project.getValue()!.id,

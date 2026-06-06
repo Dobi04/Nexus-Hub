@@ -13,6 +13,7 @@ export default function AdminAuditLogPage() {
             .then(res => {
                 if (!res.success || !res.data) { setError(res.message); return; }
                 setAuditLogs(res.data.items ?? []);
+                console.log(res.data);
             })
             .catch((e) => {
                 console.log(e);
@@ -42,7 +43,7 @@ export default function AdminAuditLogPage() {
                     {auditLogs.map((log) => (
                         <div key={log.id} className="flex items-center gap-4 px-4 py-3 rounded-xl bg-white/2 border border-white/5 hover:border-white/10 transition-colors" >
                             <span className="text-white/20 text-xs font-mono w-45 shrink-0">
-                            {new Date(log.createdAt).toLocaleString()}
+                            {new Date(log.createdAt).toDateString()}
                             </span>
                             <span className={`text-xs font-mono w-36 shrink-0 ${
                             log.action.includes("CREATE") ? "text-emerald-400/70" :
@@ -54,8 +55,8 @@ export default function AdminAuditLogPage() {
                             {log.action}
                             </span>
                             <span className="text-white/40 text-xs w-20 shrink-0">{log.entity}</span>
-                            <span className="text-white/20 text-xs font-mono">#{log.entityId}</span>
-                            <span className="text-white/25 text-xs ml-auto">{log.userId === 0 ? "System" : log.userId}</span>
+                            <span className="text-white/20 text-xs font-mono ml-auto">#{log.entityId}</span>
+                            <span className="text-white/25 text-xs w-10">{log.userId === 0 ? "System" : log.userId}</span>
                         </div>
                     ))}
 

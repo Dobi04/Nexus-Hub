@@ -38,7 +38,7 @@ export class TeamMemberService implements ITeamMemberService {
         
         if(result.isOk) {
             await this.auditService.log({
-                userId: null,
+                userId: currentUserId,
                 action: "PROJECT_WATCHER_ADD",
                 entity: result.getValue()!.username,
                 entityId: result.getValue()!.teamId,
@@ -75,7 +75,7 @@ export class TeamMemberService implements ITeamMemberService {
 
         if(result.isOk) {
             await this.auditService.log({
-                userId: null,
+                userId: userId,
                 action: "PROJECT_WATCHER_UPDATE_ROLE",
                 entity: targetMember.username,
                 entityId: targetMember.teamId,
@@ -101,7 +101,7 @@ export class TeamMemberService implements ITeamMemberService {
 
         if(result.isOk) {
             await this.auditService.log({
-                userId: null,
+                userId: userId,
                 action: "PROJECT_WATCHER_ADD",
                 entity: isMember.username,
                 entityId: isMember.teamId,

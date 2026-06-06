@@ -16,6 +16,7 @@ export default function ProjectWatching() {
 
     useEffect(()=>{
         teamApi.getUserTeams().then(teams=>{
+            setProjects([]);
             setError("");
             if(!teams.success) setError(teams.message);
 
@@ -42,12 +43,21 @@ export default function ProjectWatching() {
         )}
 
         <div className="flex flex-col gap-2">
-                    { projects.length === 0 ?
-                        <p style={{color: 'gray', fontSize: 15}}>No Available projects.......</p>:
-                        projects.map(project => (
-                            <ProjectCard onClick={() => navigate(`/teams/${3}/projects/${project.id}`)} project={project} onDelete={()=>{}} functional={false}/>
-                        ))
-                    }
+            {!projects || projects.length === 0 ? (
+                <p style={{ color: 'gray', fontSize: 15 }}>
+                    No Available projects.......
+                </p>
+            ) : (
+                projects.map(project => (
+                <ProjectCard
+                    key={project.id}
+                    onClick={() => navigate(`/teams/${3}/projects/${project.id}`)}
+                    project={project}
+                    onDelete={() => {}}
+                    functional={false}
+                />
+                ))
+            )}
         </div>
     </div>
   );
