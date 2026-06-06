@@ -6,7 +6,7 @@ export const validateTask = (title: string, priority: TaskPriority, estimatedHou
     {
         return { valid: false, message: "Title is required and must be between 2 and 200 characters" };
     }
-
+    
     if (!Object.values(TaskPriority).includes(priority))
     {
         return { valid: false, message: "Invalid task priority" };
