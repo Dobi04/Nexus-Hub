@@ -81,13 +81,28 @@ export function TeamCard({ team, onClick, taskNum, imgStretch }: { team: [TeamDt
           </div>
         ))}
       </div>
-      {/* Tasks 
+
+      <div>
+        <p className="text-white/50 text-xs leading-relaxed line-clamp-2 min-h-2.5">
+          {team[0].description ? (
+            <>
+              <span className="text-white/80 font-medium">Team description: </span>
+              {team[0].description}
+            </>
+          ) : (
+            <span className="text-white/20">No description</span>
+          )}
+        </p>
+      </div>
+
+      {/* Tasks */}
       <div className="flex flex-col gap-1.5 flex-1">
+      {/*
         {team.tasks.slice(0, taskNum).map(task => (
           <p key={task.id} className="text-white/30 text-xs">— {task.name}</p>
         ))}
-      </div>
       */}
+      </div>
       {/* Members count */}
       <div className="pt-3 border-t border-white/5">
         <span className="text-white/25 text-xs font-mono">Members: {team[1].length}</span>
