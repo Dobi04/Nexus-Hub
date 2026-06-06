@@ -18,7 +18,7 @@ export const projectApi: IProjectApiService = {
 
     async getAll(id){
         return api.get<ApiResponse<ProjectDto[]>>(`${BASE}/team/${id}`)
-        .then(r => { console.log(r.data);  return r.data; }).catch(e => err(e, "Failed to load projects"));
+        .then(r => { return r.data; }).catch(e => err(e, "Failed to load projects"));
     },
 
     async getAllProjects(){
@@ -65,4 +65,45 @@ export const projectApi: IProjectApiService = {
         return api.delete<ApiResponse<void>>(`${BASE}/${id}/watch`,{ params: { username: username } })
         .then(r => r.data).catch(e => err(e, "Failed to remove project watcher! " + e));
     },
+
+    async getAllWatcherProject(id, teams)
+    {
+        try {
+
+            const allWatcherProjects: ProjectDto[] = [];
+
+            for (const team of teams)
+            {
+                const projects = await this.getAll(team.id);
+
+                if (!projects.success || !projects.data)
+                    continue;
+
+                for (const proj of projects.data)
+                {
+                    const projectDetail =
+                    await this.getProjectDetails(proj.id);
+
+                    if (!projectDetail.success || !projectDetail.data)
+                    continue;
+
+                    const watchers = projectDetail.data[3];
+                    const isWatching = watchers.findIndex(x => x.userId === id) !== -1;
+
+                    if (isWatching) allWatcherProjects.push(projectDetail.data[0]);
+                }
+            }
+
+            return {
+                success: true,
+                message: "",
+                data: allWatcherProjects
+            };
+
+        }
+        catch (e)
+        {
+            return err(e, "Failed to get any project!");
+        }
+    }
 }

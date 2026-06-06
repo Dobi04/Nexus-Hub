@@ -1,6 +1,7 @@
 import type { ProjectDto } from "../../models/project/ProjectType";
 import type { TagDto } from "../../models/tags/TagType";
 import type { TaskDto } from "../../models/tasks/TaskType";
+import type { TeamDto } from "../../models/team/TeamType";
 import type { WatcherDto } from "../../models/watchers/WatcherType";
 
 export type ApiResponse<T> = { success: boolean; message: string; data?: T };
@@ -16,4 +17,5 @@ export interface IProjectApiService {
   deleteTag(idProj: number, idTag: number): Promise<ApiResponse<void>>;
   addWatcher(id: number, username: string): Promise<ApiResponse<WatcherDto>>;
   deleteWatcher(id: number, username: string): Promise<ApiResponse<void>>;
+  getAllWatcherProject(id: number, teams: TeamDto[]): Promise<ApiResponse<ProjectDto[]>>;
 }
