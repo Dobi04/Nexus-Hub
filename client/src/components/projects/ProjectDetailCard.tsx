@@ -13,6 +13,46 @@ import type { WatcherDto } from "../../models/watchers/WatcherType";
 import { AddWatcherModal } from "../watchers/AddWatcherModal";
 import { projectWatcherApi } from "../../api_services/projects/project_watcher/ProjectWatcherApiService";
 import { projectTagApi } from "../../api_services/projects/project_tag/ProjectTagApiService";
+import { AddTaskModal } from "../teams/AddTask";
+import type { TaskDto } from "../../models/tasks/TaskType";
+import { TaskStatus } from "../../models/tasks/TaskStatus";
+
+function TaskCard() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div onClick={() => setOpen(!open)} className="rounded-xl border border-red-500/20 bg-red-500/5 p-4 flex flex-col gap-2">
+      <p className="text-white/70 text-sm font-medium">Redesign login page</p>
+      <p className="text-white/30 text-xs">Update the login form to match new design system guidelines.</p>
+      
+      <div className="flex items-center gap-2 mt-1 relative">
+        <span className="text-white/20 text-xs font-mono">Deadline: 20 May 2025</span>
+        <span className="text-white/25 text-xs font-mono"> | </span>
+        <span className="text-yellow-400/70 text-xs font-mono">▶ Medium</span>
+
+        {/* Dropdown */}
+        {open && (
+          <div className="absolute bottom-6 left-24 bg-[#0d0d0d] border border-white/10 rounded-xl p-1 flex flex-col gap-0.5 z-10">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/5 cursor-pointer">
+              <span className="text-white/40 text-xs">●</span>
+              <span className="text-white/60 text-xs">To Do</span>
+            </div>
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/5 cursor-pointer">
+              <span className="text-yellow-400/70 text-xs">◑</span>
+              <span className="text-white/60 text-xs">In Progress</span>
+            </div>
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/5 cursor-pointer">
+              <span className="text-green-400/70 text-xs">✓</span>
+              <span className="text-white/60 text-xs">Done</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
 
 export function ProjectDetailCard() {
     const { projectId } = useParams();
@@ -21,10 +61,12 @@ export function ProjectDetailCard() {
     const [project, setProject] = useState<ProjectDto>();
     const [tags, setTags] = useState<TagDto[]>([]);
     const [watchers, setWatchers] = useState<WatcherDto[]>([]);
+    const [tasks, setTasks] = useState<TaskDto[]>([]);
     const [error, setError] = useState("");
     const [showUpdate, setShowUpdate] = useState(false);
     const [addTagForm, setAddTagForm] = useState(false);
     const [addWatcherForm, setAddWatcherForm] = useState(false);
+    const [showTaskForm, setShowTaskForm] = useState(false);
 
     useEffect(() =>{
         projectApi.getProjectDetails((Number)(projectId!)).then( res => {
@@ -34,6 +76,9 @@ export function ProjectDetailCard() {
                 setProject(res.data![0]);
                 setWatchers(res.data![3]);
                 setTags(res.data![2]);
+                setTasks(res.data![1]);
+                console.log("uzeti taskovi:");
+                console.log(res.data![1]);
             }
         }).catch(()=>{ setError("Failed to get project details") });
     }, [projectId])
@@ -71,6 +116,12 @@ export function ProjectDetailCard() {
             else setWatchers(prev => prev.filter(m => m.username !== watcherUsername));
         }).catch((e)=>{setError("Failed to remove watcher! " + e)});
     }; 
+
+    const findAnyTask = (tasks: TaskDto[], staus: TaskStatus) =>{
+        const rightTasks = tasks.filter(x=>x.status == staus);
+        if(rightTasks.length === 0) return false;
+        return true;
+    }
 
   return (
     <div>
@@ -193,6 +244,69 @@ export function ProjectDetailCard() {
                     +
             </button>
             { addWatcherForm && <AddWatcherModal onClose={(add: WatcherDto) => {handleWatcherClose(add!); setAddWatcherForm(false);}} idProj={(Number)(projectId)}/> }
+        </div>
+
+
+        {/* Tasks */}
+        <div className="mt-6">
+            <p className="text-xs text-white/25 font-mono uppercase tracking-widest mb-4">Tasks</p>
+
+            <div className="grid grid-cols-3 gap-4  h-auto">
+
+                {/* TO DO */}
+                <div className="flex flex-col gap-3 h-auto">
+                    <PageHeader title="To Do" eyebrow="3 tasks"/>                    
+
+                    { (tasks != null && findAnyTask(tasks,TaskStatus.TO_DO))? ( 
+                        <TaskCard></TaskCard> 
+                        ) : (
+                            <div className="flex justify-center">
+                                <p className="text-white/25 text-sm">
+                                    No "TO DO" tasks.
+                                </p>
+                            </div>
+                        ) }
+                </div>
+
+                {/* IN PROGRESS */}
+                <div className="flex flex-col gap-3  h-auto">
+                    <PageHeader title="In Progress" eyebrow="2 tasks"/>
+
+                    { (tasks != null && findAnyTask(tasks,TaskStatus.IN_PROGRESS))? ( 
+                        <TaskCard></TaskCard> 
+                        ) : (
+                            <div className="flex justify-center">
+                                <p className="text-white/25 text-sm">
+                                    No "IN PROGRESS" tasks.
+                                </p>
+                            </div>
+                    ) }
+
+                </div>
+
+                {/* DONE */}
+                <div className="flex flex-col gap-3  h-auto">
+                    <PageHeader title="Done" eyebrow="2 tasks"                        
+                        action={
+                            <button
+                                onClick={() => setShowTaskForm(true)}
+                                className="px-4 py-2 rounded-xl bg-[#8B8FE8] hover:bg-[#7a7bd6] text-black text-sm font-semibold transition-colors" style={ {color: "#251c2e"} }>
+                                + Add task
+                            </button>
+                        }/>
+                    {showTaskForm && <AddTaskModal onClose={() => setShowTaskForm(false)} project={project!} />}
+
+                    { (tasks != null && findAnyTask(tasks,TaskStatus.DONE))? ( 
+                        <TaskCard></TaskCard> 
+                        ) : (
+                            <div className="flex justify-center">
+                                <p className="text-white/25 text-sm">
+                                    No "DONE" tasks.
+                                </p>
+                            </div>
+                        ) }
+                </div>
+            </div>
         </div>
     </div>
   );

@@ -107,7 +107,7 @@ export class UserRepository implements IUserRepository {
       return false;
     } finally { res.conn.release(); }
   }
-
+  
   async exists(id: number): Promise<boolean> {
     const res = await this.db.getReadConnection();
     if (!res.success) return false;
@@ -118,6 +118,20 @@ export class UserRepository implements IUserRepository {
       return (rows[0]?.cnt ?? 0) > 0;
     } catch (err) {
       this.logger.error("UserRepository", "exists failed", err);
+      return false;
+    } finally { res.conn.release(); }
+  }
+
+  async promote(id: number): Promise<boolean> {
+    const res = await this.db.getWriteConnection();
+    if (!res.success) return false;
+    try {
+      const [result] = await res.conn.execute<ResultSetHeader>(
+        `update users SET ROLE = 'ADMIN' where ID = ?;`, [id]
+      );
+      return result.affectedRows > 0;
+    } catch (err) {
+      this.logger.error("UserRepository", "promotion failed", err);
       return false;
     } finally { res.conn.release(); }
   }

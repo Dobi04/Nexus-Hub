@@ -86,7 +86,7 @@ export class TeamService implements ITeamService {
             return Result.err(ok.getError() ?? ServiceError.FAILED_GET, ok.getErrorMessage() || "Failed to add yourself as a new team owner!");
 
         await this.auditService.log({
-            userId: null,
+            userId: userId,
             action: "PROJECT_WATCHER_ADD",
             entity: ok.getValue()!.username,
             entityId: ok.getValue()!.teamId,
@@ -121,7 +121,7 @@ export class TeamService implements ITeamService {
 
         if(result.isOk) {
             await this.auditService.log({
-                userId: null,
+                userId: userId,
                 action: "PROJECT_WATCHER_ADD",
                 entity: dto.name,
                 entityId: teamId,

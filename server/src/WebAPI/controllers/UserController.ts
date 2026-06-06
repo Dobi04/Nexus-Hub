@@ -11,6 +11,7 @@ export class UserController {
     this.router.get("/users",          authenticate, authorize(UserRole.ADMIN), this.getAll.bind(this));
     this.router.get("/users/:id",      authenticate, authorize(UserRole.ADMIN), this.getById.bind(this));
     this.router.patch("/users/:id/deactivate", authenticate, authorize(UserRole.ADMIN), this.deactivate.bind(this));
+    this.router.post("/users/:id/promote", authenticate, authorize(UserRole.ADMIN), this.promote.bind(this));
   }
 
   private async getAll(req: Request, res: Response): Promise<void> {
@@ -42,6 +43,19 @@ export class UserController {
       if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
       const ok = await this.userService.deactivate(id);
       res.status(ok ? 200 : 500).json({ success: ok, message: ok ? "User deactivated" : "Failed to deactivate user" });
+    } catch (err) {
+      console.error("Deactivate error: ", err);
+      res.status(500).json({ success: false, message: "Internal server error" });
+    }
+  }
+
+  private async promote(req: Request, res: Response): Promise<void> {
+    try {
+      console.log("Promotion in controler");
+      const id = parseInt(req.params.id as string, 10);
+      if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
+      const ok = await this.userService.promote(id);
+      res.status(ok ? 200 : 500).json({ success: ok, message: ok ? "User promoted" : "Failed to promote user" });
     } catch (err) {
       console.error("Deactivate error: ", err);
       res.status(500).json({ success: false, message: "Internal server error" });

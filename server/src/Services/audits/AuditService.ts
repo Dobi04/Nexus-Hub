@@ -10,7 +10,7 @@ export class AuditService implements IAuditService {
     public constructor(private readonly auditRepo: IAuditRepository) {}
 
     private toDto(log: AuditLog): AuditLogDto {
-        return new AuditLogDto(log.id, log.userId, log.action, log.entity, log.entityId, log.ipAddress);
+        return new AuditLogDto(log.id, log.userId, log.action, log.entity, log.entityId, log.ipAddress, log.createdAt);
     }
 
     async getAllLogs(page: number, limit: number): Promise<Result<PaginatedListDto<AuditLogDto>>> {

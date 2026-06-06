@@ -1,14 +1,20 @@
 import { useState } from "react";
+import { taskApi } from "../../api_services/tasks/TaskApiService";
+import { TaskPriority } from "../../models/tasks/TaskPriority";
+import { TaskStatus } from "../../models/tasks/TaskStatus";
+import type { ProjectDto } from "../../models/project/ProjectType";
 
 type AddTaskModalProps ={
     onClose: () => void;
+    project: ProjectDto;
 }
 
-export function AddTaskModal({ onClose }: AddTaskModalProps) {
+export function AddTaskModal({ onClose, project }: AddTaskModalProps) {
   const [ TaskName, setTaskName ] = useState("");
   const [ description, setDescription ] = useState("");
   const [ priority, setPriority ] = useState("Medium");
   const [ deadline, setDeadline ] = useState("");
+  const [ hours, setHours ] = useState(1);
   const [ endError, setError ] = useState("");
 
 
@@ -21,8 +27,22 @@ export function AddTaskModal({ onClose }: AddTaskModalProps) {
       setError("Task must have a deadline.");
       return;
     }
+    if((new Date(deadline).getTime() < (new Date()).getTime()))
+    {
+      setError("Deadline must be in the future");
+      return;
+    } 
+    if((new Date(deadline).getTime() > (new Date(project.deadline)).getTime()))
+    {
+      setError("Deadline must be before project dealine!");
+      return;
+    } 
+
+    taskApi.addTask({task_id: 0, proj_id: project.id, title: TaskName, description: description, priority: priority as TaskPriority, deadline: new Date(deadline), status: TaskStatus.TO_DO, estimated_hours: hours }).then(res=>{
+      if(!res.success) return setError(res.message);
+      console.log(res);
+    }).catch((e)=>{setError(e)});
     setError("");
-    //TODO: Implement member addition logic here, e.g., call an API to add the member to the team
   }
 
   return (
@@ -75,10 +95,10 @@ export function AddTaskModal({ onClose }: AddTaskModalProps) {
               onChange={e => setPriority(e.target.value)}
               className="w-full bg-[#111111] border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-white/30 transition-colors"
             >
-              <option value="Low">LOW</option>
-              <option value="Medium">MEDIUM</option>
-              <option value="High">HIGH</option>
-              <option value="Critical">CRITICAL</option>
+              <option value={TaskPriority.LOW}>{TaskPriority.LOW}</option>
+              <option value={TaskPriority.MEDIUM}>{TaskPriority.MEDIUM}</option>
+              <option value={TaskPriority.HIGH}>{TaskPriority.HIGH}</option>
+              <option value={TaskPriority.URGENT}>{TaskPriority.URGENT}</option>
             </select>
           </div>
 
@@ -93,6 +113,22 @@ export function AddTaskModal({ onClose }: AddTaskModalProps) {
               onChange={e => setDeadline(e.target.value)}
               type="date"
               className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-white/30 transition-colors"
+            />
+          </div>
+
+          {/* Hours */}
+          <div>
+            <label className="block text-xs text-white/40 mb-2 font-medium">
+              Estimated Hours
+            </label>
+
+            <input
+              value={hours}
+              onChange={e => setHours(Number(e.target.value))}
+              type="number"
+              min={1}
+              className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-white/30 transition-colors"
+              placeholder="Enter hours"
             />
           </div>
           

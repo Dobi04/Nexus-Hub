@@ -15,7 +15,7 @@ export class AuditRepository implements IAuditRepository {
     ) {}
 
     private map(r: RowDataPacket): AuditLog {
-        return new AuditLog(r.ID, r.USER_ID ?? null, r.ACTION, r.ENTITY, r.ENTITY_ID, r.META, r.IP_ADDRESS);
+        return new AuditLog(r.ID, r.USER_ID ?? 0, r.ACTION, r.ENTITY, r.ENTITY_ID, r.IP_ADDRESS, new Date(r.CREATED_AT));
     }
 
     async findAll(page: number, limit: number): Promise<Result<PaginatedListDto<AuditLog>>> {
@@ -47,7 +47,7 @@ export class AuditRepository implements IAuditRepository {
         }      
 
         try {
-            const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO audits (USER_ID, ACTION, ENTITY, ENTITY_ID, IP_ADDRESS) VALUES (?, ?, ?, ?, ?)`, [log.userId ?? null, log.action, log.entity, log.entityId, log.ipAddress]);
+            const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO audits (USER_ID, ACTION, ENTITY, ENTITY_ID, IP_ADDRESS) VALUES (?, ?, ?, ?, ?)`, [log.userId ?? 0, log.action, log.entity, log.entityId, log.ipAddress]);
             if (result.insertId === 0) return Result.err(RepositoryError.NOTHING_CHANGED, "Failed to create any new audit logs!");
             return Result.ok(new AuditLog(result.insertId, log.userId, log.action, log.entity, log.entityId, log.ipAddress));
         } catch(err) {

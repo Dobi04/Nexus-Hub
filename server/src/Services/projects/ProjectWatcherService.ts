@@ -39,7 +39,7 @@ export class ProjectWatcherService implements IProjectWatcherService {
             return Result.err(result.getError() ?? ServiceError.FAILED_CREATE, result.getErrorMessage() || "Failed to add any new watchers!");
         
         await this.auditService.log({
-            userId: null,
+            userId: dto.userId,
             action: "PROJECT_WATCHER_ADD",
             entity: result.getValue()!.username,
             entityId: result.getValue()!.projectId,
@@ -68,7 +68,7 @@ export class ProjectWatcherService implements IProjectWatcherService {
 
         if(removed.isOk) {
             await this.auditService.log({
-                userId: null,
+                userId: dto.userId,
                 action: "PROJECT_WATCHER_REMOVE",
                 entity: projectW.username,
                 entityId: projectW.projectId,
