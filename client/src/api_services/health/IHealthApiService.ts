@@ -1,6 +1,5 @@
 import { HealthStatusDto } from '../../../../server/src/Domain/DTOs/health/HealthStatusDto';
-
-export type ApiResponse<T> = { success: boolean; message: string; data?: T };
+import type { ApiResponse } from "../../models/responses/ApiResponse";
 
 export interface IHealthApiService
 {

@@ -1,6 +1,5 @@
+import type { ApiResponse } from "../../models/responses/ApiResponse";
 import type { UserDto } from "../../models/user/UserTypes";
-
-export type ApiResponse<T> = { success: boolean; message: string; data?: T };
 
 export interface IUsersAPIService {
   getAll(): Promise<ApiResponse<UserDto[]>>;

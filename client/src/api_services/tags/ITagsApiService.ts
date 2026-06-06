@@ -1,7 +1,5 @@
 import type { TagDto } from '../../models/tags/TagType';
-
-
-export type ApiResponse<T> = { success: boolean; message: string; data?: T };
+import type { ApiResponse } from "../../models/responses/ApiResponse";
 
 export interface ITagApiService
 {

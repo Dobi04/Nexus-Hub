@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { projectApi } from "../../api_services/projects/ProjectApiService";
 import type { WatcherDto } from "../../models/watchers/WatcherType"; 
+import { projectWatcherApi } from "../../api_services/projects/project_watcher/ProjectWatcherApiService";
 
 type AddWatcherProps ={
     onClose: (createdTag: WatcherDto) => void;
@@ -19,7 +19,7 @@ export function AddWatcherModal({ onClose, idProj}: AddWatcherProps) {
       return;
     }
 
-    projectApi.addWatcher(idProj, watcherName
+    projectWatcherApi.addWatcher(idProj, watcherName
     ).then( res=>{
         if(!res.success) setError(res.message);
         else onClose(res.data!);

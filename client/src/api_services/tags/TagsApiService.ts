@@ -1,6 +1,7 @@
 import type { TagDto } from "../../models/tags/TagType";
-import type { ApiResponse, ITagApiService } from "./ITagsApiService";
+import type { ITagApiService } from "./ITagsApiService";
 import { api, err } from '../../api_client/apiClientWrap';
+import type { ApiResponse } from '../../models/responses/ApiResponse';
 
 const BASE = "tags";
 

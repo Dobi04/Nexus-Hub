@@ -1,6 +1,7 @@
 import { api, err } from "../../api_client/apiClientWrap";
-import type { IUsersAPIService, ApiResponse } from "./IUsersAPIService";
+import type { IUsersAPIService } from "./IUsersAPIService";
 import type { UserDto } from "../../models/user/UserTypes";
+import type { ApiResponse } from "../../models/responses/ApiResponse";
 
 const BASE = "users";
 

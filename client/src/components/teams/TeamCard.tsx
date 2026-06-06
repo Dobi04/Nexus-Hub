@@ -2,7 +2,7 @@ import type { TeamDto } from '../../models/team/TeamType';
 import type { UserDto } from '../../models/user/UserTypes';
 import { useEffect } from "react";
 
-export function TeamCard({ team, onClick, taskNum, imgStretch }: { team: [TeamDto,UserDto[]]; taskNum: number;onClick: () => void, imgStretch: boolean }) {
+export function TeamCard({ team, onClick, imgStretch }: { team: [TeamDto,UserDto[]]; onClick: () => void, imgStretch: boolean }) {
 
   const imageUrl = team[0].image? `data:image/png;base64,${team[0].image}`: "";
 
@@ -80,28 +80,6 @@ export function TeamCard({ team, onClick, taskNum, imgStretch }: { team: [TeamDt
             <span className="text-[10px] text-white/50">{m.username[0].toUpperCase()}</span>
           </div>
         ))}
-      </div>
-
-      <div>
-        <p className="text-white/50 text-xs leading-relaxed line-clamp-2 min-h-2.5">
-          {team[0].description ? (
-            <>
-              <span className="text-white/80 font-medium">Team description: </span>
-              {team[0].description}
-            </>
-          ) : (
-            <span className="text-white/20">No description</span>
-          )}
-        </p>
-      </div>
-
-      {/* Tasks */}
-      <div className="flex flex-col gap-1.5 flex-1">
-      {/*
-        {team.tasks.slice(0, taskNum).map(task => (
-          <p key={task.id} className="text-white/30 text-xs">— {task.name}</p>
-        ))}
-      */}
       </div>
       {/* Members count */}
       <div className="pt-3 border-t border-white/5">
