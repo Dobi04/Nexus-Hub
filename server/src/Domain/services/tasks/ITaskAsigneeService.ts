@@ -3,6 +3,6 @@ import { Result } from "../../types/Result";
 
 export interface ITaskAsigneeService
 {
-    create(dto: TaskAsigneeDto): Promise<Result<TaskAsigneeDto>>;
+    create(username: string, dto: TaskAsigneeDto): Promise<Result<TaskAsigneeDto>>;
     delete(taskId: number, userId: number): Promise<Result<boolean>>;
 }

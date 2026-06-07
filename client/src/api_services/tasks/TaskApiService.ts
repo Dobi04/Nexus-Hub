@@ -13,15 +13,15 @@ export const taskApi: ITaskApiService = {
         .then(r => r.data).catch(e => err(e, "Failed to get project tasks"));
     },
     async addTask(newTask: TaskDto){
-        return api.post<ApiResponse<TaskDto>>(`${BASE}`,{ proj_id: newTask.proj_id, title: newTask.title, desc: newTask.description, priority: newTask.priority, deadline: newTask.deadline, status: newTask.status, est_hours: newTask.estimated_hours })
+        return api.post<ApiResponse<TaskDto>>(`${BASE}`,{ projectId: newTask.projectId,creatorId: newTask.creatorId, title: newTask.title, description: newTask.description, priority: newTask.priority, deadline: new Date(newTask.deadline), status: newTask.status, estimatedHours: newTask.estimatedHours })
         .then(r => r.data).catch(e => err(e, "Failed to add new task"));
     },
     async getTaskDetails(id){
-        return api.get<ApiResponse<[TaskDto, Task_Assigness[], Task_Comments[]]>>(`${BASE}/${id}`)
+        return api.get<ApiResponse<[TaskDto, Task_Comments[], Task_Assigness[]]>>(`${BASE}/${id}`)
         .then(r => r.data).catch(e => err(e, "Failed to get task details"));
     },
     async updateTask(task: TaskDto){
-        return api.put<ApiResponse<TaskDto>>(`${BASE}/${task.task_id}`, {title: task.title, desc: task.description, deadline: task.deadline, priority: task.priority})
+        return api.put<ApiResponse<TaskDto>>(`${BASE}/${task.id}`, {title: task.title,creatorId: task.creatorId, description: task.description, deadline: task.deadline, priority: task.priority})
         .then(r => r.data).catch(e => err(e, "Failed to update task"));
     },
     async patchTask(task_id, status){
@@ -32,8 +32,8 @@ export const taskApi: ITaskApiService = {
         return api.delete<ApiResponse<void>>(`${BASE}/${task_id}`)
         .then(r => r.data).catch(e => err(e, "Failed to delete task"));
     },
-    async addAssignee(task_id, username){
-        return api.post<ApiResponse<Task_Assigness>>(`${BASE}/${task_id}/assignees`,{username})
+    async addAssignee(taskId, username){
+        return api.post<ApiResponse<Task_Assigness>>(`${BASE}/${taskId}/assignees`,{username})
         .then(r => r.data).catch(e => err(e, "Failed to make assignee"));
     },
     async deleteAssignee(task_id, user_id){
@@ -41,7 +41,7 @@ export const taskApi: ITaskApiService = {
         .then(r => r.data).catch(e => err(e, "Failed to remove assignee"));
     },
     async addComment(id, comment){
-        return api.post<ApiResponse<Task_Assigness>>(`${BASE}/${id}/comments`,{comment: comment})
+        return api.post<ApiResponse<Task_Comments>>(`${BASE}/${id}/comments`,{content: comment})
         .then(r => r.data).catch(e => err(e, "Failed to add comment"));
     },
     async deleteComment(task_id, comment_id){

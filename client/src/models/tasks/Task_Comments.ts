@@ -1,7 +1,8 @@
 export type Task_Comments = {
-    comment_id: number;
-    author_username: string;
-    comment: string;
-    created: Date;
-    updated: Date;
+    id: number;
+    taskId: number;
+    userId: number;
+    content: string;
+    createdAt: Date;
+    username: string;
 }

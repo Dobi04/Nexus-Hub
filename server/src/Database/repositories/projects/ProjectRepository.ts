@@ -70,7 +70,7 @@ export class ProjectRepository implements IProjectRepository {
       }
       return Result.err(RepositoryError.DB_ERROR);
     }
-    console.log(project);
+    
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO projects (TEAM_ID, NAME, DESCRIPTION, DEADLINE, STATUS, PRIORITY) VALUES (?,?,?,?,?,?)`, [project.teamId, project.name, project.description, project.deadline, project.status, project.priority]);
       if (result.insertId === 0) return Result.err(RepositoryError.NOTHING_CHANGED, "Failed to add new project!");

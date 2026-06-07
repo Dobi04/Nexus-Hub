@@ -1,7 +1,7 @@
 export const TaskStatus =
 {
-    TO_DO: "TO_DO",
-    IN_PROGRESS: "IN_PROGRESS",
+    TO_DO: "TODO",
+    IN_PROGRESS: "INPROGRESS",
     DONE: "DONE",
 } as const
 

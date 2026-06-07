@@ -1,8 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { IconPicker } from "../icon/IconPicker";
 import type { ProjectDto } from "../../models/project/ProjectType";
 import { useParams } from "react-router-dom";
-import { projectApi } from "../../api_services/projects/ProjectApiService";
 import { ProjectPriority } from "../../models/project/ProjectPriority";
 import { ProjectStatus } from '../../models/project/ProjectStatus';
 import { PageHeader } from "../ui/UI";
@@ -11,118 +10,39 @@ import { AddTagModal } from "../tags/AddTagModal";
 import type { TagDto } from "../../models/tags/TagType";
 import type { WatcherDto } from "../../models/watchers/WatcherType";
 import { AddWatcherModal } from "../watchers/AddWatcherModal";
-import { projectWatcherApi } from "../../api_services/projects/project_watcher/ProjectWatcherApiService";
-import { projectTagApi } from "../../api_services/projects/project_tag/ProjectTagApiService";
-import { AddTaskModal } from "../teams/AddTask";
-import type { TaskDto } from "../../models/tasks/TaskType";
+import { AddTaskModal } from "../tasks/AddTask";
 import { TaskStatus } from "../../models/tasks/TaskStatus";
-
-function TaskCard() {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <div onClick={() => setOpen(!open)} className="rounded-xl border border-red-500/20 bg-red-500/5 p-4 flex flex-col gap-2">
-      <p className="text-white/70 text-sm font-medium">Redesign login page</p>
-      <p className="text-white/30 text-xs">Update the login form to match new design system guidelines.</p>
-      
-      <div className="flex items-center gap-2 mt-1 relative">
-        <span className="text-white/20 text-xs font-mono">Deadline: 20 May 2025</span>
-        <span className="text-white/25 text-xs font-mono"> | </span>
-        <span className="text-yellow-400/70 text-xs font-mono">▶ Medium</span>
-
-        {/* Dropdown */}
-        {open && (
-          <div className="absolute bottom-6 left-24 bg-[#0d0d0d] border border-white/10 rounded-xl p-1 flex flex-col gap-0.5 z-10">
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/5 cursor-pointer">
-              <span className="text-white/40 text-xs">●</span>
-              <span className="text-white/60 text-xs">To Do</span>
-            </div>
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/5 cursor-pointer">
-              <span className="text-yellow-400/70 text-xs">◑</span>
-              <span className="text-white/60 text-xs">In Progress</span>
-            </div>
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/5 cursor-pointer">
-              <span className="text-green-400/70 text-xs">✓</span>
-              <span className="text-white/60 text-xs">Done</span>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-
+import { TaskCard } from "../tasks/TaskCard";
+import { useProjectDetails } from "../../hooks/project/useProjectHook";
 
 export function ProjectDetailCard() {
-    const { projectId } = useParams();
-    const [icon, setIcon] = useState("🕮");
-    const [showIconPicker, setShowIconPicker] = useState(false);
-    const [project, setProject] = useState<ProjectDto>();
-    const [tags, setTags] = useState<TagDto[]>([]);
-    const [watchers, setWatchers] = useState<WatcherDto[]>([]);
-    const [tasks, setTasks] = useState<TaskDto[]>([]);
-    const [error, setError] = useState("");
-    const [showUpdate, setShowUpdate] = useState(false);
-    const [addTagForm, setAddTagForm] = useState(false);
-    const [addWatcherForm, setAddWatcherForm] = useState(false);
-    const [showTaskForm, setShowTaskForm] = useState(false);
+  const { projectId } = useParams();
 
-    useEffect(() =>{
-        projectApi.getProjectDetails((Number)(projectId!)).then( res => {
-            setError("");
-            if(!res.success) setError(res.message);
-            else{
-                setProject(res.data![0]);
-                setWatchers(res.data![3]);
-                setTags(res.data![2]);
-                setTasks(res.data![1]);
-                console.log("uzeti taskovi:");
-                console.log(res.data![1]);
-            }
-        }).catch(()=>{ setError("Failed to get project details") });
-    }, [projectId])
+  const {
+    project,
+    tags,
+    watchers,
+    tasks,
+    error,
 
-    const handleProjectClose = async (update: ProjectDto) => {
-        if (update.id !== -1) {
-            console.log("date: "+project?.deadline);
-            setProject(update);
-        } 
-    };  
+    handleProjectClose,
+    handleTagClose,
+    handleTagDelete,
+    handleWatcherClose,
+    handleWatcherRemove,
+    handleTaskClose,
+    handleTaskPatch,
+    handleTaskDelete,
+    findAnyTask,
+  } = useProjectDetails(Number(projectId));
 
-    const handleTagClose = async (added: TagDto) => {
-            if (added.id !== -1) {
-                setTags(prev=> [...prev, added])
-            } 
-    }; 
-    const handleWatcherClose = async (added: WatcherDto) => {
-            if (added.projectId !== -1) {
-                setWatchers(prev=> [...prev, added])
-            } 
-    }; 
-
-    const handleTagDelete = async (idTag: number) => {
-        projectTagApi.deleteTag((Number)(projectId), idTag).then( res => {
-            setError("");
-            if(!res.success) setError(res.message);
-            else setTags(prev => prev.filter(m => m.id !== idTag));
-        }).catch(()=>{setError("Failed to remove tag")});
-    }; 
-
-    const handleWatcherRemove = async (watcherUsername: string) => {
-        projectWatcherApi.deleteWatcher((Number)(projectId), watcherUsername).then( res => {
-            setError("");
-            if(!res.success) setError(res.message);
-            else setWatchers(prev => prev.filter(m => m.username !== watcherUsername));
-        }).catch((e)=>{setError("Failed to remove watcher! " + e)});
-    }; 
-
-    const findAnyTask = (tasks: TaskDto[], staus: TaskStatus) =>{
-        const rightTasks = tasks.filter(x=>x.status == staus);
-        if(rightTasks.length === 0) return false;
-        return true;
-    }
-
+  const [icon, setIcon] = useState("🕮");
+  const [showIconPicker, setShowIconPicker] = useState(false);
+  const [showUpdate, setShowUpdate] = useState(false);
+  const [addTagForm, setAddTagForm] = useState(false);
+  const [addWatcherForm, setAddWatcherForm] = useState(false);
+  const [showTaskForm, setShowTaskForm] = useState(false);
+  
   return (
     <div>
         {error && (
@@ -255,10 +175,12 @@ export function ProjectDetailCard() {
 
                 {/* TO DO */}
                 <div className="flex flex-col gap-3 h-auto">
-                    <PageHeader title="To Do" eyebrow="3 tasks"/>                    
+                    <PageHeader title="To Do" eyebrow={`${tasks.filter(task => task.status===TaskStatus.TO_DO).length} tasks`}/>                    
 
                     { (tasks != null && findAnyTask(tasks,TaskStatus.TO_DO))? ( 
-                        <TaskCard></TaskCard> 
+                        <div className="flex flex-col justify-center gap-3">
+                            {tasks.map(task => task.status===TaskStatus.TO_DO && (<TaskCard task ={task} onChangeStatus={handleTaskPatch} onDelete={handleTaskDelete}></TaskCard> ))}
+                        </div>
                         ) : (
                             <div className="flex justify-center">
                                 <p className="text-white/25 text-sm">
@@ -270,10 +192,12 @@ export function ProjectDetailCard() {
 
                 {/* IN PROGRESS */}
                 <div className="flex flex-col gap-3  h-auto">
-                    <PageHeader title="In Progress" eyebrow="2 tasks"/>
+                    <PageHeader title="In Progress" eyebrow={`${tasks.filter(task => task.status===TaskStatus.IN_PROGRESS).length} tasks`}/>
 
                     { (tasks != null && findAnyTask(tasks,TaskStatus.IN_PROGRESS))? ( 
-                        <TaskCard></TaskCard> 
+                        <div className="flex flex-col justify-center gap-3">
+                            {tasks.map(task => task.status===TaskStatus.IN_PROGRESS && (<TaskCard task ={task} onChangeStatus={handleTaskPatch} onDelete={handleTaskDelete}></TaskCard> ))}
+                        </div>
                         ) : (
                             <div className="flex justify-center">
                                 <p className="text-white/25 text-sm">
@@ -286,7 +210,7 @@ export function ProjectDetailCard() {
 
                 {/* DONE */}
                 <div className="flex flex-col gap-3  h-auto">
-                    <PageHeader title="Done" eyebrow="2 tasks"                        
+                    <PageHeader title="Done" eyebrow={`${tasks.filter(task => task.status===TaskStatus.DONE).length} tasks`}                        
                         action={
                             <button
                                 onClick={() => setShowTaskForm(true)}
@@ -294,10 +218,12 @@ export function ProjectDetailCard() {
                                 + Add task
                             </button>
                         }/>
-                    {showTaskForm && <AddTaskModal onClose={() => setShowTaskForm(false)} project={project!} />}
+                    {showTaskForm && <AddTaskModal onClose={() => setShowTaskForm(false)} project={project!} onCreate={handleTaskClose} />}
 
                     { (tasks != null && findAnyTask(tasks,TaskStatus.DONE))? ( 
-                        <TaskCard></TaskCard> 
+                        <div className="flex flex-col justify-center gap-3">
+                            {tasks.map(task => task.status===TaskStatus.DONE && (<TaskCard task ={task} onChangeStatus={handleTaskPatch} onDelete={handleTaskDelete}></TaskCard> ))}
+                        </div>
                         ) : (
                             <div className="flex justify-center">
                                 <p className="text-white/25 text-sm">

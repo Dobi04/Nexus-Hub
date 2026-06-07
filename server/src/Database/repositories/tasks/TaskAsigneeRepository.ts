@@ -26,7 +26,7 @@ export class TaskAsigneeRepository implements ITaskAsigneeRepository
 
         try
         {
-            const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM task_asignees WHERE task_id = ?`, [taskId]);
+            const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM task_assignees WHERE task_id = ?`, [taskId]);
             return Result.ok(rows.map((r) => this.map(r)));
         }
         catch (err)
@@ -48,7 +48,7 @@ export class TaskAsigneeRepository implements ITaskAsigneeRepository
 
         try 
         {
-            const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO task_asignees (task_id, user_id, assigned_at, assigned_by) VALUES (?, ?, ?, ?)`, [taskAsignee.taskId, taskAsignee.userId, taskAsignee.assignedAt, taskAsignee.assignedBy]);
+            const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO task_assignees (task_id, user_id, assigned_at, assigned_by) VALUES (?, ?, ?, ?)`, [taskAsignee.taskId, taskAsignee.userId, taskAsignee.assignedAt, taskAsignee.assignedBy]);
             return Result.ok(new TaskAsignee(result.insertId, taskAsignee.userId, taskAsignee.assignedAt, taskAsignee.assignedBy));
         } 
         catch (err) 
@@ -70,7 +70,7 @@ export class TaskAsigneeRepository implements ITaskAsigneeRepository
 
         try 
         {
-          const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM task_asignees WHERE task_id = ? AND user_id = ?`, [taskId, userId]);
+          const [result] = await res.conn.execute<ResultSetHeader>(`DELETE FROM task_assignees WHERE task_id = ? AND user_id = ?`, [taskId, userId]);
           if (result.affectedRows === 0) return Result.err(RepositoryError.NOTHING_CHANGED, "Failed to remove anyone!");
           return Result.ok(true);
         }

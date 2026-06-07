@@ -11,13 +11,15 @@ import {TaskAsigneeDto} from "../../Domain/DTOs/tasks/TaskAsigneeDto";
 import { Result } from "../../Domain/types/Result";
 import { IAuditService } from "../../Domain/services/audits/IAuditService";
 import { ServiceError } from "../../Domain/enums/ServiseError";
+import { IUserRepository } from "../../Domain/repositories/users/IUserRepository";
 
 export class TaskService implements ITaskService
 {
     public constructor (
         private readonly taskRepo: ITaskRepository,
         private readonly taskCommentRepo: ITaskCommentRepository,
-        private readonly taskAsigneeRepo: ITaskAsigneeRepository
+        private readonly taskAsigneeRepo: ITaskAsigneeRepository,
+        private readonly userRepo: IUserRepository
     ) {}
 
     private toDto(t: Task): TaskDto 
@@ -40,13 +42,30 @@ export class TaskService implements ITaskService
 
         const comments = await this.taskCommentRepo.getByTaskId(id);
         if (comments.isErr) return Result.err(comments.getError() ?? ServiceError.FAILED_GET, comments.getErrorMessage() || "Failed to get comments for task!");
-        const commentDtos = comments.getValue()!.map((c) => new TaskCommentDto(c.id, c.taskId, c.userId, c.content));
+        const commentDtos = comments.getValue()!.map((c) => new TaskCommentDto(c.id, c.taskId, c.userId, c.content, "", c.createdAt));
 
         const asignees = await this.taskAsigneeRepo.getByTaskId(id);
         if (asignees.isErr) return Result.err(asignees.getError() ?? ServiceError.FAILED_GET, asignees.getErrorMessage() || "Failed to get assignees to the task!");
-        const asigneeDtos = asignees.getValue()!.map((a) => new TaskAsigneeDto(a.taskId, a.userId, a.assignedAt, a.assignedBy));
+        
+        const asigneeDtos = asignees.getValue()!.map((a) => new TaskAsigneeDto(a.taskId, a.userId, " ", a.assignedAt, a.assignedBy));
 
-        return Result.ok([this.toDto(taskValue), commentDtos, asigneeDtos]);
+        const updatedAssignees = await Promise.all(
+            asigneeDtos.map(async (a) => {
+                const user = await this.userRepo.findById(a.userId);
+
+                return { ...a, username: user.username };
+            })
+        );
+
+        const updatedComments = await Promise.all(
+            commentDtos.map(async (a) => {
+                const user = await this.userRepo.findById(a.userId);
+
+                return { ...a, username: user.username };
+            })
+        );
+
+        return Result.ok([this.toDto(taskValue), updatedComments, updatedAssignees]);
     }
 
     async create(dto: TaskDto): Promise<Result<TaskDto>>

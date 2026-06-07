@@ -69,7 +69,8 @@ export class TaskRepository implements ITaskRepository
 
         try 
         {
-            const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO tasks (creator_id, project_id, title, description, priority, deadline, status, estimated_hours) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [task.creatorId, task.projectId, task.title, task.description, task.priority, task.deadline, task.status, task.estimatedHours]);
+            console.log(task.projectId);
+            const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO tasks (creator_id, project_id, title, description, priority, deadline, status, estimated_hours) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [task.creatorId, task.projectId, task.title, task.description, task.priority, new Date(task.deadline), TaskStatus.TODO, task.estimatedHours]);
             return Result.ok(new Task(result.insertId, task.creatorId, task.projectId, task.title, task.description, task.priority, task.deadline, task.status, task.estimatedHours));
         } 
         catch (err) 
@@ -91,7 +92,7 @@ export class TaskRepository implements ITaskRepository
       
         try 
         {
-            const [result] = await res.conn.execute<ResultSetHeader>(`UPDATE tasks SET title = ?, description = ?, priority = ?, deadline = ? WHERE id = ?`,[title, description, priority, deadline, id]);
+            const [result] = await res.conn.execute<ResultSetHeader>(`UPDATE tasks SET title = ?, description = ?, priority = ?, deadline = ? WHERE id = ?`,[title, description, priority, new Date(deadline), id]);
             if (result.affectedRows === 0) return Result.err(RepositoryError.NOTHING_CHANGED, "Couldnt update any task!");
             return Result.ok(true);
         } 
