@@ -10,7 +10,7 @@ import { AddAssigneeModal } from "../../components/task_assignee/AddAssigneeModa
 import type { Task_Assigness } from "../../models/tasks/Task_Assignees";
 import type { Task_Comments } from "../../models/tasks/Task_Comments";
 
-export function TaskDetailPage() {
+export default function TaskDetailPage() {
   const { id } = useParams();
   const [showUpdate, setShowUpdate] = useState(false);
   const [newCommentText, setNewCommentText] = useState("");
