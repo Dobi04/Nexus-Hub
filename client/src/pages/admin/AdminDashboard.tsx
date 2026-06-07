@@ -72,6 +72,16 @@ export default function AdminDashboard() {
               .finally(() => setLoading(false));
       }, []);
 
+      const handleFailover = async(slaveIndex: number) => {
+        const res = await healthApi.failover(slaveIndex);
+        if(res.success){
+          healthApi.getHealth()
+            .then(r => {
+            if (!r.success || !r.data) { setError(r.message); return; }
+            setHealth(r.data)});
+        }
+      }
+
   return (
     <div>
       <PageHeader eyebrow="Admin" title="Dashboard" />
@@ -111,6 +121,14 @@ export default function AdminDashboard() {
                         <p className="text-white/20 text-xs font-mono">✓ {node.successfulWrites}</p>
                         <p className="text-white/20 text-xs font-mono">✗ {node.failedWrites}</p>
                     </div>
+                    {i > 0 && health?.nodes[0].status !== NodeStatus.HEALTHY && node.status === NodeStatus.HEALTHY && (
+                        <button
+                            onClick={() => handleFailover(i - 1)}
+                            className="mt-3 w-full py-1.5 rounded-lg border border-yellow-500/20 text-yellow-400/70 text-xs hover:bg-yellow-500/10 transition-colors"
+                        >
+                            Promote to master
+                        </button>
+                    )}
                 </div>
             );
         })}
