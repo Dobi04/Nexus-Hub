@@ -31,7 +31,7 @@ export class UserService implements IUserService {
     u.surname  = surname;
     u.username = username;
     u.email    = email;
-    u.image  = image;
+    u.image    = image;
     return this.userRepo.update(u);
   }
 }

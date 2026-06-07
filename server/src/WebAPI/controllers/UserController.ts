@@ -76,7 +76,6 @@ export class UserController {
 
   private async update(req: Request, res: Response): Promise<void> {
     try {
-      console.log("UPDATE")
       const id = (req as any).user.id;
       const { name, surname, username, email } = req.body;
       const image = req.body.image ? Buffer.from(req.body.image, "base64") : null;

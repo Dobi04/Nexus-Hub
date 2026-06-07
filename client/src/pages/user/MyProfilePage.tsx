@@ -4,7 +4,7 @@ import { usersApi } from "../../api_services/users/UsersAPIService";
 import type { UserDto } from "../../models/user/UserTypes";
 
 export default function ProfilePage() {
-  const [user, setUser]       = useState<UserDto | null>(null);
+  const [user, setUser]       = useState<UserDto>();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving]   = useState(false);
   const [error, setError]     = useState("");
@@ -24,10 +24,10 @@ export default function ProfilePage() {
         if (!res.success || !res.data) { setError(res.message); return; }
         const u = res.data;
         setUser(u);
-        setName(u.name);
-        setSurname(u.surname);
-        setUsername(u.username);
-        setEmail(u.email);
+        setName(u.name ?? "");
+        setSurname(u.surname ?? "");
+        setUsername(u.username ?? "");
+        setEmail(u.email ?? "");
         setImage(u.image ?? null);
       })
       .catch(() => setError("Failed to load profile"))

@@ -12,7 +12,7 @@ export class UserRepository implements IUserRepository {
   ) {}
 
   private map(r: RowDataPacket): User {
-    return new User(r.ID, r.USERNAME, r.EMAIL, r.ROLE as UserRole, r.PASSWORDHASH, r.NAME  ?? "", r.SURNAME ?? "",r.PICTURE ?? null,);
+    return new User(r.ID, r.USERNAME, r.EMAIL, r.ROLE as UserRole, r.PASSWORDHASH, r.NAME  ?? "", r.SURNAME ?? "",r.PICTURE ?? null);
   }
 
   async create(user: User): Promise<User> {
@@ -84,8 +84,8 @@ export class UserRepository implements IUserRepository {
     if (!res.success) return false;
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(
-        `UPDATE users SET username = ?, email = ?, role = ?, isActive = ?, name = ?, surname = ?, image = ? WHERE id = ?`,
-        [user.username, user.email, user.role, user.isActive, user.name, user.surname, user.image, user.id]
+        `UPDATE users SET username = ?, email = ?, role = ?, name = ?, surname = ?, picture = ? WHERE id = ?`,
+        [user.username, user.email, user.role, user.name, user.surname, user.image, user.id]
       );
       return result.affectedRows > 0;
     } catch (err) {
