@@ -17,7 +17,7 @@ export const taskApi: ITaskApiService = {
         .then(r => r.data).catch(e => err(e, "Failed to add new task"));
     },
     async getTaskDetails(id){
-        return api.get<ApiResponse<[TaskDto, Task_Assigness[], Task_Comments[]]>>(`${BASE}/${id}`)
+        return api.get<ApiResponse<[TaskDto, Task_Comments[], Task_Assigness[]]>>(`${BASE}/${id}`)
         .then(r => r.data).catch(e => err(e, "Failed to get task details"));
     },
     async updateTask(task: TaskDto){
@@ -41,7 +41,7 @@ export const taskApi: ITaskApiService = {
         .then(r => r.data).catch(e => err(e, "Failed to remove assignee"));
     },
     async addComment(id, comment){
-        return api.post<ApiResponse<Task_Assigness>>(`${BASE}/${id}/comments`,{comment: comment})
+        return api.post<ApiResponse<Task_Comments>>(`${BASE}/${id}/comments`,{content: comment})
         .then(r => r.data).catch(e => err(e, "Failed to add comment"));
     },
     async deleteComment(task_id, comment_id){

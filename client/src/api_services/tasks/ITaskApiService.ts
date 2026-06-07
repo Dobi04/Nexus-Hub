@@ -7,12 +7,12 @@ import type { ApiResponse } from "../../models/responses/ApiResponse";
 export interface ITaskApiService {
     getProjectTasks(id: number): Promise<ApiResponse<TaskDto[]>>;
     addTask(newTask: TaskDto): Promise<ApiResponse<TaskDto>>;
-    getTaskDetails(id: number): Promise<ApiResponse<[TaskDto, Task_Assigness[], Task_Comments[]]>>;
+    getTaskDetails(id: number): Promise<ApiResponse<[TaskDto, Task_Comments[], Task_Assigness[]]>>;
     updateTask(task: TaskDto): Promise<ApiResponse<TaskDto>>;
     patchTask(task_id: number, status: TaskStatus): Promise<ApiResponse<void>>;
     deleteTask(task_id: number): Promise<ApiResponse<void>>;
     addAssignee(task_id: number, username: string): Promise<ApiResponse<Task_Assigness>>;
     deleteAssignee(task_id: number, user_id: number): Promise<ApiResponse<void>>;
-    addComment(id: number, comment: string): Promise<ApiResponse<Task_Assigness>>;
+    addComment(id: number, comment: string): Promise<ApiResponse<Task_Comments>>;
     deleteComment(task_id: number, comment_id: number): Promise<ApiResponse<void>>;
 }

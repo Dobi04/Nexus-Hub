@@ -66,9 +66,9 @@ const projectService    = new ProjectService(projectRepo, teamMemberRepo, taskRe
 const projectWatcherService = new ProjectWatcherService(projectWatcherRepo, userRepo, auditService);
 const projectTagService = new ProjectTagService(tagRepo, projectTagRepo, auditService)
 const tagService        = new TagService(tagRepo, auditService);
-const taskService       = new TaskService(taskRepo, commentRepo, taskAsigneeRepo);
-const taskAsigneeService = new TaskAsigneeService(taskAsigneeRepo);
-const taskCommentService = new TaskCommentService(commentRepo);
+const taskService       = new TaskService(taskRepo, commentRepo, taskAsigneeRepo, userRepo);
+const taskAsigneeService = new TaskAsigneeService(taskAsigneeRepo, userRepo);
+const taskCommentService = new TaskCommentService(commentRepo, userRepo);
 const healthService     = new HealthService(db);
 
 // Express

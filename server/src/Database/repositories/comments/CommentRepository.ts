@@ -6,6 +6,7 @@ import {TaskComment} from "../../../Domain/models/TaskComment";
 import { Result } from "../../../Domain/types/Result";
 import { RepositoryError } from "../../../Domain/enums/RepositoryError";
 import { mapRepositoryError } from "../../../Domain/types/ResultError";
+import console from "node:console";
 
 export class CommentRepository implements ITaskCommentRepository
 {
@@ -16,7 +17,7 @@ export class CommentRepository implements ITaskCommentRepository
     
     private map(r: RowDataPacket): TaskComment
     {
-        return new TaskComment(r.ID, r.TASK_ID, r.USER_ID, r.CONTENT);
+        return new TaskComment(r.ID, r.TASK_ID, r.USER_ID, r.CONTENT, r.CREATED_AT);
     }
 
     async getByTaskId(taskId: number): Promise<Result<TaskComment[]>>

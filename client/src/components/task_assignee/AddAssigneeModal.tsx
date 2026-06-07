@@ -29,7 +29,7 @@ export function AddAssigneeModal({ onClose, idTask}: AddAssigneeProps) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={ () => {onClose({taskId:-1, userId:-1, assignedAt: new Date(), assignedBy: -1});} }>
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={ () => {onClose({taskId:-1,username: "", userId:-1, assignedAt: new Date(), assignedBy: -1});} }>
       <div className="bg-[#0d0d0d] border border-white/10 rounded-2xl p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
         
         <h2 className="text-white font-semibold text-base mb-6">Add Assigne</h2>
@@ -54,11 +54,11 @@ export function AddAssigneeModal({ onClose, idTask}: AddAssigneeProps) {
         </div>
 
         <div className="flex gap-3 mt-6">
-          <button onClick={ () => {onClose({taskId:-1, userId:-1, assignedAt: new Date(), assignedBy: -1});} } className="flex-1 py-3 rounded-xl border border-white/10 text-white/40 text-sm hover:border-white/20 hover:text-white/60 transition-colors">
+          <button onClick={ () => {onClose({taskId:-1,username: "", userId:-1, assignedAt: new Date(), assignedBy: -1});} } className="flex-1 py-3 rounded-xl border border-white/10 text-white/40 text-sm hover:border-white/20 hover:text-white/60 transition-colors">
             Cancel
           </button>
           <button onClick={ handleAddTag } className="flex-1 py-3 bg-[#8B8FE8] hover:bg-[#7a7bd6] rounded-xl text-black text-sm font-semibold transition-colors">
-            Add Watcher
+            Assign
           </button>
         </div>
         

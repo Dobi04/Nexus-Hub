@@ -8,6 +8,8 @@ import { TaskStatus } from "../../Domain/enums/TaskStatus";
 import { validateTask } from "../validators/auth/validateTask";
 import { ServiceError } from "../../Domain/enums/ServiseError";
 import { mapError } from "../helpers/ResponseErrorMapper";
+import { TaskAsignee } from "../../Domain/models/TaskAsignee";
+import { TaskAsigneeDto } from "../../Domain/DTOs/tasks/TaskAsigneeDto";
 
 export class TaskController
 {
@@ -208,13 +210,15 @@ export class TaskController
     private async assign(req: Request, res: Response): Promise<void>
     {
         try
-        {
+        {   
             const taskId = parseInt(req.params.id as string);
             if (isNaN(taskId)) { res.status(400).json({ success: false, message: "Invalid task id" }); return; }
 
-            const dto = req.body;
+            const body = req.body;
 
-            const result = await this.taskAsigneeService.create(dto);
+            const dto: TaskAsigneeDto = {taskId: taskId, username: "", assignedAt: new Date(), assignedBy: req.user!.id, userId: -1};
+
+            const result = await this.taskAsigneeService.create(body.username,dto);
             if (result.isErr) 
             { 
                 res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
@@ -271,8 +275,7 @@ export class TaskController
             {
                 res.status(mapError(created.getError()!)).json({ success: false, message: created.getErrorMessage() });
             }
-
-            res.status(201).json({ success: true, message: "Comment created", data: created });
+            res.status(201).json({ success: true, message: "Comment created", data: created.getValue() });
         }
         catch (err)
         {
