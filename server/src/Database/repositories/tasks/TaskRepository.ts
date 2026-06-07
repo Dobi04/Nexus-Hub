@@ -92,7 +92,7 @@ export class TaskRepository implements ITaskRepository
       
         try 
         {
-            const [result] = await res.conn.execute<ResultSetHeader>(`UPDATE tasks SET title = ?, description = ?, priority = ?, deadline = ? WHERE id = ?`,[title, description, priority, deadline, id]);
+            const [result] = await res.conn.execute<ResultSetHeader>(`UPDATE tasks SET title = ?, description = ?, priority = ?, deadline = ? WHERE id = ?`,[title, description, priority, new Date(deadline), id]);
             if (result.affectedRows === 0) return Result.err(RepositoryError.NOTHING_CHANGED, "Couldnt update any task!");
             return Result.ok(true);
         } 

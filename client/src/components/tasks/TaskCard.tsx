@@ -2,14 +2,18 @@ import { useState } from "react";
 import type { TaskDto } from "../../models/tasks/TaskType";
 import { TaskStatus } from "../../models/tasks/TaskStatus";
 import { TaskPriority } from "../../models/tasks/TaskPriority";
+import { UpdateTaskModal } from "./UpdateTask";
+import type { ProjectDto } from "../../models/project/ProjectType";
 
 type TaskCardProps = {
-    task: TaskDto
+    task: TaskDto;
+    project: ProjectDto;
     onChangeStatus: (id: number, status: TaskStatus) => void;
     onDelete: (id: number) => void;
+    onUpdate: (task: TaskDto) => void;
 };
 
-export function TaskCard({task, onChangeStatus, onDelete}:TaskCardProps) {
+export function TaskCard({task, project, onChangeStatus, onDelete, onUpdate}:TaskCardProps) {
   const [open, setOpen] = useState(false);
 
     const getStatusColourBorder = (status: TaskStatus)=>{
@@ -49,6 +53,7 @@ export function TaskCard({task, onChangeStatus, onDelete}:TaskCardProps) {
 
         {/* Dropdown */}
         {open && (
+          //<UpdateTaskModal task = {task} onClose={()=>{setOpen(false)}} onUpdate={onUpdate} project={project}></UpdateTaskModal>
           <div className="absolute bottom-6 left-64 bg-[#0d0d0d] border border-white/10 rounded-xl p-1 flex flex-col gap-0.5 z-10">
             <div className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/5 cursor-pointer" onClick={()=>{onChangeStatus(task.id, TaskStatus.TO_DO)}}>
               <span className="text-white/40 text-xs">●</span>

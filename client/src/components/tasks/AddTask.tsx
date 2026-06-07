@@ -4,6 +4,7 @@ import { TaskPriority } from "../../models/tasks/TaskPriority";
 import { TaskStatus } from "../../models/tasks/TaskStatus";
 import type { ProjectDto } from "../../models/project/ProjectType";
 import type { TaskDto } from "../../models/tasks/TaskType";
+import { useAuth } from "../../hooks/auth/useAuthHook";
 
 type AddTaskModalProps ={
     onClose: () => void;
@@ -18,7 +19,7 @@ export function AddTaskModal({ onClose, onCreate, project }: AddTaskModalProps) 
   const [ deadline, setDeadline ] = useState("");
   const [ hours, setHours ] = useState(1);
   const [ endError, setError ] = useState("");
-
+  const { user } = useAuth();
 
   const handleAddTask = async () => {
     if (!TaskName.trim()) {
@@ -40,7 +41,7 @@ export function AddTaskModal({ onClose, onCreate, project }: AddTaskModalProps) 
       return;
     } 
 
-    taskApi.addTask({id: 0, proj_id: project.id, title: TaskName, description: description, priority: priority as TaskPriority, deadline: new Date(deadline), status: TaskStatus.TO_DO, estimatedHours: hours }).then(res=>{
+    taskApi.addTask({id: 0,creatorId: user!.id, projectId: project.id, title: TaskName, description: description, priority: priority as TaskPriority, deadline: new Date(deadline), status: TaskStatus.TO_DO, estimatedHours: hours }).then(res=>{
       if(!res.success) return setError(res.message);
       onCreate(res.data!);
       onClose();

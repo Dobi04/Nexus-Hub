@@ -33,6 +33,7 @@ export function ProjectDetailCard() {
     handleTaskClose,
     handleTaskPatch,
     handleTaskDelete,
+    handleTaskUpdate,
     findAnyTask,
   } = useProjectDetails(Number(projectId));
 
@@ -179,7 +180,7 @@ export function ProjectDetailCard() {
 
                     { (tasks != null && findAnyTask(tasks,TaskStatus.TO_DO))? ( 
                         <div className="flex flex-col justify-center gap-3">
-                            {tasks.map(task => task.status===TaskStatus.TO_DO && (<TaskCard task ={task} onChangeStatus={handleTaskPatch} onDelete={handleTaskDelete}></TaskCard> ))}
+                            {tasks.map(task => task.status===TaskStatus.TO_DO && (<TaskCard task ={task} project={project!} onChangeStatus={handleTaskPatch} onDelete={handleTaskDelete} onUpdate={handleTaskUpdate}></TaskCard> ))}
                         </div>
                         ) : (
                             <div className="flex justify-center">
@@ -196,7 +197,7 @@ export function ProjectDetailCard() {
 
                     { (tasks != null && findAnyTask(tasks,TaskStatus.IN_PROGRESS))? ( 
                         <div className="flex flex-col justify-center gap-3">
-                            {tasks.map(task => task.status===TaskStatus.IN_PROGRESS && (<TaskCard task ={task} onChangeStatus={handleTaskPatch} onDelete={handleTaskDelete}></TaskCard> ))}
+                            {tasks.map(task => task.status===TaskStatus.IN_PROGRESS && (<TaskCard task ={task} project={project!} onChangeStatus={handleTaskPatch} onDelete={handleTaskDelete} onUpdate={handleTaskUpdate}></TaskCard> ))}
                         </div>
                         ) : (
                             <div className="flex justify-center">
@@ -222,7 +223,7 @@ export function ProjectDetailCard() {
 
                     { (tasks != null && findAnyTask(tasks,TaskStatus.DONE))? ( 
                         <div className="flex flex-col justify-center gap-3">
-                            {tasks.map(task => task.status===TaskStatus.DONE && (<TaskCard task ={task} onChangeStatus={handleTaskPatch} onDelete={handleTaskDelete}></TaskCard> ))}
+                            {tasks.map(task => task.status===TaskStatus.DONE && (<TaskCard task ={task} project={project!} onChangeStatus={handleTaskPatch} onDelete={handleTaskDelete} onUpdate={handleTaskUpdate}></TaskCard> ))}
                         </div>
                         ) : (
                             <div className="flex justify-center">
