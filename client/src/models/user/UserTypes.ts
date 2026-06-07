@@ -4,6 +4,9 @@ export type UserDto = {
   email: string;
   role: string;
   isActive: number;
+  name: string;
+  surname: string;
+  image: string;
 
   userId: number;
   teamId: number;

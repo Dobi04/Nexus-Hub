@@ -15,8 +15,9 @@ import AdminTeamsPage from "./pages/admin/AdminTeamsPage";
 import AdminTagsPage from "./pages/admin/AdminTagsPage";
 import AdminAuditLogPage from "./pages/admin/AdminAuditLogPage";
 import ProjectWatching from "./pages/user/ProjectWatching";
-import { TaskDetailPage } from "./pages/user/TaskDetailPage";
+import TaskDetailPage from "./pages/user/TaskDetailPage";
 import ProjectAssignedTasks from "./pages/user/ProjectAssignedTasks";
+import MyProfilePage from "./pages/user/MyProfilePage";
 
 export default function App() {
   return (
@@ -32,6 +33,7 @@ export default function App() {
       <Route path="/projwatch" element={<ProtectedRoute requiredRole="USER"><ProjectWatching /></ProtectedRoute>} />
       <Route path="/task/:id" element={<ProtectedRoute requiredRole="USER"><TaskDetailPage /></ProtectedRoute>} />
       <Route path="/projtasks" element={<ProtectedRoute requiredRole="USER"><ProjectAssignedTasks /></ProtectedRoute>} />
+      <Route path="/myprofile" element={<ProtectedRoute requiredRole="USER"><MyProfilePage /></ProtectedRoute>} />
 
       {/* Admin routes */}
       <Route path="/admin"       element={<ProtectedRoute requiredRole="ADMIN"><AdminDashboard /></ProtectedRoute>} />
