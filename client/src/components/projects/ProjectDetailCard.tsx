@@ -175,7 +175,7 @@ export function ProjectDetailCard() {
 
                 {/* TO DO */}
                 <div className="flex flex-col gap-3 h-auto">
-                    <PageHeader title="To Do" eyebrow="3 tasks"/>                    
+                    <PageHeader title="To Do" eyebrow={`${tasks.filter(task => task.status===TaskStatus.TO_DO).length} tasks`}/>                    
 
                     { (tasks != null && findAnyTask(tasks,TaskStatus.TO_DO))? ( 
                         <div className="flex flex-col justify-center gap-3">
@@ -192,7 +192,7 @@ export function ProjectDetailCard() {
 
                 {/* IN PROGRESS */}
                 <div className="flex flex-col gap-3  h-auto">
-                    <PageHeader title="In Progress" eyebrow="2 tasks"/>
+                    <PageHeader title="In Progress" eyebrow={`${tasks.filter(task => task.status===TaskStatus.IN_PROGRESS).length} tasks`}/>
 
                     { (tasks != null && findAnyTask(tasks,TaskStatus.IN_PROGRESS))? ( 
                         <div className="flex flex-col justify-center gap-3">
@@ -210,7 +210,7 @@ export function ProjectDetailCard() {
 
                 {/* DONE */}
                 <div className="flex flex-col gap-3  h-auto">
-                    <PageHeader title="Done" eyebrow="2 tasks"                        
+                    <PageHeader title="Done" eyebrow={`${tasks.filter(task => task.status===TaskStatus.DONE).length} tasks`}                        
                         action={
                             <button
                                 onClick={() => setShowTaskForm(true)}

@@ -7,6 +7,7 @@ const userNav = [
   { to: "/dashboard", label: "Dashboard", icon: "⬡" },
   { to: "/teams",     label: "Teams", icon: "Ⓣ" },
   { to: "/projwatch", label: "Watching", icon: "👤︎" },
+  { to: "/projtasks", label: "Assigned Tasks", icon: "🏷︎" },
   // add more user routes here
 ];
 const adminNav = [
