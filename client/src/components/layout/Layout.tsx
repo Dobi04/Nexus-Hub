@@ -6,7 +6,8 @@ import { useAuth } from "../../hooks/auth/useAuthHook";
 const userNav = [
   { to: "/dashboard", label: "Dashboard", icon: "⬡" },
   { to: "/teams",     label: "Teams", icon: "Ⓣ" },
-  { to: "/projwatch", label: "Watching", icon: "👤︎" },
+  { to: "/projwatch", label: "Watching", icon: "◉" },
+  { to: "/myprofile", label: "Myprofile", icon: "👤︎" },
   // add more user routes here
 ];
 const adminNav = [

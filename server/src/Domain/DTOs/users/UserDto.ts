@@ -7,5 +7,8 @@ export class UserDto {
     public email: string    = "",
     public role: UserRole   = UserRole.USER,
     public isActive: number = 1,
+    public name: string       = "",
+    public surname: string    = "",
+    public image: string | null = null,
   ) {}
 }

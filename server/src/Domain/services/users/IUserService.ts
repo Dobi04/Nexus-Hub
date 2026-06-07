@@ -5,4 +5,5 @@ export interface IUserService {
   getById(id: number): Promise<UserDto | null>;
   deactivate(id: number): Promise<boolean>;
   promote(id: number): Promise<boolean>;
+  update(id: number, name: string, surname: string, username: string, email: string, image: Buffer | null): Promise<boolean>;
 }
