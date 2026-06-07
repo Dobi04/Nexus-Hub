@@ -13,7 +13,7 @@ export const taskApi: ITaskApiService = {
         .then(r => r.data).catch(e => err(e, "Failed to get project tasks"));
     },
     async addTask(newTask: TaskDto){
-        return api.post<ApiResponse<TaskDto>>(`${BASE}`,{ projectId: newTask.proj_id, title: newTask.title, desc: newTask.description, priority: newTask.priority, deadline: new Date(newTask.deadline), status: newTask.status, est_hours: newTask.estimated_hours })
+        return api.post<ApiResponse<TaskDto>>(`${BASE}`,{ projectId: newTask.proj_id, title: newTask.title, description: newTask.description, priority: newTask.priority, deadline: new Date(newTask.deadline), status: newTask.status, estimatedHours: newTask.estimatedHours })
         .then(r => r.data).catch(e => err(e, "Failed to add new task"));
     },
     async getTaskDetails(id){
@@ -21,7 +21,7 @@ export const taskApi: ITaskApiService = {
         .then(r => r.data).catch(e => err(e, "Failed to get task details"));
     },
     async updateTask(task: TaskDto){
-        return api.put<ApiResponse<TaskDto>>(`${BASE}/${task.task_id}`, {title: task.title, desc: task.description, deadline: task.deadline, priority: task.priority})
+        return api.put<ApiResponse<TaskDto>>(`${BASE}/${task.id}`, {title: task.title, desc: task.description, deadline: task.deadline, priority: task.priority})
         .then(r => r.data).catch(e => err(e, "Failed to update task"));
     },
     async patchTask(task_id, status){

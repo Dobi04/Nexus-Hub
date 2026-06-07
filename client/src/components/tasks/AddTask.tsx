@@ -3,16 +3,18 @@ import { taskApi } from "../../api_services/tasks/TaskApiService";
 import { TaskPriority } from "../../models/tasks/TaskPriority";
 import { TaskStatus } from "../../models/tasks/TaskStatus";
 import type { ProjectDto } from "../../models/project/ProjectType";
+import type { TaskDto } from "../../models/tasks/TaskType";
 
 type AddTaskModalProps ={
     onClose: () => void;
+    onCreate: (created: TaskDto) => void;
     project: ProjectDto;
 }
 
-export function AddTaskModal({ onClose, project }: AddTaskModalProps) {
+export function AddTaskModal({ onClose, onCreate, project }: AddTaskModalProps) {
   const [ TaskName, setTaskName ] = useState("");
   const [ description, setDescription ] = useState("");
-  const [ priority, setPriority ] = useState("Medium");
+  const [ priority, setPriority ] = useState<string>(TaskPriority.MEDIUM);
   const [ deadline, setDeadline ] = useState("");
   const [ hours, setHours ] = useState(1);
   const [ endError, setError ] = useState("");
@@ -38,9 +40,10 @@ export function AddTaskModal({ onClose, project }: AddTaskModalProps) {
       return;
     } 
 
-    taskApi.addTask({task_id: 0, proj_id: project.id, title: TaskName, description: description, priority: priority as TaskPriority, deadline: new Date(deadline), status: TaskStatus.TO_DO, estimated_hours: hours }).then(res=>{
+    taskApi.addTask({id: 0, proj_id: project.id, title: TaskName, description: description, priority: priority as TaskPriority, deadline: new Date(deadline), status: TaskStatus.TO_DO, estimatedHours: hours }).then(res=>{
       if(!res.success) return setError(res.message);
-      console.log(res);
+      onCreate(res.data!);
+      onClose();
     }).catch((e)=>{setError(e)});
     setError("");
   }
@@ -98,7 +101,7 @@ export function AddTaskModal({ onClose, project }: AddTaskModalProps) {
               <option value={TaskPriority.LOW}>{TaskPriority.LOW}</option>
               <option value={TaskPriority.MEDIUM}>{TaskPriority.MEDIUM}</option>
               <option value={TaskPriority.HIGH}>{TaskPriority.HIGH}</option>
-              <option value={TaskPriority.URGENT}>{TaskPriority.URGENT}</option>
+              <option value={TaskPriority.CRITICAL}>{TaskPriority.CRITICAL}</option>
             </select>
           </div>
 

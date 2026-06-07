@@ -13,50 +13,11 @@ import type { WatcherDto } from "../../models/watchers/WatcherType";
 import { AddWatcherModal } from "../watchers/AddWatcherModal";
 import { projectWatcherApi } from "../../api_services/projects/project_watcher/ProjectWatcherApiService";
 import { projectTagApi } from "../../api_services/projects/project_tag/ProjectTagApiService";
-import { AddTaskModal } from "../teams/AddTask";
+import { AddTaskModal } from "../tasks/AddTask";
 import type { TaskDto } from "../../models/tasks/TaskType";
 import { TaskStatus } from "../../models/tasks/TaskStatus";
-
-type TaskCardProps = {
-    task: TaskDto
-};
-
-function TaskCard({task}:TaskCardProps) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <div onClick={() => setOpen(!open)} className="rounded-xl border border-red-500/20 bg-red-500/5 p-4 flex flex-col gap-2">
-      <p className="text-white/70 text-sm font-medium">{task.title}</p>
-      <p className="text-white/30 text-xs">{task.description}</p>
-      
-      <div className="flex items-center gap-2 mt-1 relative">
-        <span className="text-white/20 text-xs font-mono">Deadline: {new Date(task.deadline).toDateString()}</span>
-        <span className="text-white/25 text-xs font-mono"> | </span>
-        <span className="text-yellow-400/70 text-xs font-mono">▶ {task.priority}</span>
-
-        {/* Dropdown */}
-        {open && (
-          <div className="absolute bottom-6 left-24 bg-[#0d0d0d] border border-white/10 rounded-xl p-1 flex flex-col gap-0.5 z-10">
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/5 cursor-pointer">
-              <span className="text-white/40 text-xs">●</span>
-              <span className="text-white/60 text-xs">To Do</span>
-            </div>
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/5 cursor-pointer">
-              <span className="text-yellow-400/70 text-xs">◑</span>
-              <span className="text-white/60 text-xs">In Progress</span>
-            </div>
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/5 cursor-pointer">
-              <span className="text-green-400/70 text-xs">✓</span>
-              <span className="text-white/60 text-xs">Done</span>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-
+import { taskApi } from "../../api_services/tasks/TaskApiService";
+import { TaskCard } from "../tasks/TaskCard";
 
 export function ProjectDetailCard() {
     const { projectId } = useParams();
@@ -81,11 +42,9 @@ export function ProjectDetailCard() {
                 setWatchers(res.data![3]);
                 setTags(res.data![2]);
                 setTasks(res.data![1]);
-                console.log("uzeti taskovi:");
-                console.log(res.data![1]);
             }
         }).catch(()=>{ setError("Failed to get project details") });
-    }, [projectId])
+    }, [projectId,])
 
     const handleProjectClose = async (update: ProjectDto) => {
         if (update.id !== -1) {
@@ -127,6 +86,27 @@ export function ProjectDetailCard() {
         return true;
     }
 
+    const handleTaskClose = async (added: TaskDto) => {
+        if (added) {
+            setTasks(prev=> [...prev, added]);
+        } 
+    }; 
+    const handleTaskPatch = async (id: number, status: TaskStatus) => {
+        taskApi.patchTask(id,status).then(res=>{
+            setError("");
+            if(!res.success)return setError(res.message);
+
+            setTasks(prev => prev.map(task => task.id === id ? { ...task, status } : task ));
+        }).catch(()=>{setError("Failed to change task status!")});
+    };
+    const handleTaskDelete = async (id: number) => {
+        taskApi.deleteTask(id).then(res=>{
+            setError("");
+            if(!res.success)return setError(res.message);
+
+            setTasks(prev => prev.filter(m => m.id !== id));
+        }).catch(()=>{setError("Failed to change task status!")});
+    };
   return (
     <div>
         {error && (
@@ -262,8 +242,8 @@ export function ProjectDetailCard() {
                     <PageHeader title="To Do" eyebrow="3 tasks"/>                    
 
                     { (tasks != null && findAnyTask(tasks,TaskStatus.TO_DO))? ( 
-                        <div className="flex flex-col justify-center">
-                            {tasks.map(task => (<TaskCard task ={task} ></TaskCard> ))}
+                        <div className="flex flex-col justify-center gap-3">
+                            {tasks.map(task => task.status===TaskStatus.TO_DO && (<TaskCard task ={task} onChangeStatus={handleTaskPatch} onDelete={handleTaskDelete}></TaskCard> ))}
                         </div>
                         ) : (
                             <div className="flex justify-center">
@@ -279,8 +259,8 @@ export function ProjectDetailCard() {
                     <PageHeader title="In Progress" eyebrow="2 tasks"/>
 
                     { (tasks != null && findAnyTask(tasks,TaskStatus.IN_PROGRESS))? ( 
-                        <div className="flex flex-col justify-center">
-                            {tasks.map(task => (<TaskCard task ={task} ></TaskCard> ))}
+                        <div className="flex flex-col justify-center gap-3">
+                            {tasks.map(task => task.status===TaskStatus.IN_PROGRESS && (<TaskCard task ={task} onChangeStatus={handleTaskPatch} onDelete={handleTaskDelete}></TaskCard> ))}
                         </div>
                         ) : (
                             <div className="flex justify-center">
@@ -302,11 +282,11 @@ export function ProjectDetailCard() {
                                 + Add task
                             </button>
                         }/>
-                    {showTaskForm && <AddTaskModal onClose={() => setShowTaskForm(false)} project={project!} />}
+                    {showTaskForm && <AddTaskModal onClose={() => setShowTaskForm(false)} project={project!} onCreate={handleTaskClose} />}
 
                     { (tasks != null && findAnyTask(tasks,TaskStatus.DONE))? ( 
-                        <div className="flex flex-col justify-center">
-                            {tasks.map(task => (<TaskCard task ={task} ></TaskCard> ))}
+                        <div className="flex flex-col justify-center gap-3">
+                            {tasks.map(task => task.status===TaskStatus.DONE && (<TaskCard task ={task} onChangeStatus={handleTaskPatch} onDelete={handleTaskDelete}></TaskCard> ))}
                         </div>
                         ) : (
                             <div className="flex justify-center">
