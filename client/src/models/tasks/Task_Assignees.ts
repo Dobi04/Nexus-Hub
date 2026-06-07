@@ -1,5 +1,6 @@
 export type Task_Assigness = {
-    assigned_at: Date;
-    assigne: string;
-    assigned_by: string;
+    taskId: number,
+    userId: number,
+    assignedAt: Date,
+    assignedBy: number
 }

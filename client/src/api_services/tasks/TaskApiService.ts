@@ -32,8 +32,8 @@ export const taskApi: ITaskApiService = {
         return api.delete<ApiResponse<void>>(`${BASE}/${task_id}`)
         .then(r => r.data).catch(e => err(e, "Failed to delete task"));
     },
-    async addAssignee(task_id, username){
-        return api.post<ApiResponse<Task_Assigness>>(`${BASE}/${task_id}/assignees`,{username})
+    async addAssignee(taskId, username){
+        return api.post<ApiResponse<Task_Assigness>>(`${BASE}/${taskId}/assignees`,{username})
         .then(r => r.data).catch(e => err(e, "Failed to make assignee"));
     },
     async deleteAssignee(task_id, user_id){

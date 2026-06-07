@@ -3,16 +3,14 @@ import { taskApi } from "../../api_services/tasks/TaskApiService";
 import { TaskPriority } from "../../models/tasks/TaskPriority";
 import { TaskStatus } from "../../models/tasks/TaskStatus";
 import type { TaskDto } from "../../models/tasks/TaskType";
-import type { ProjectDto } from "../../models/project/ProjectType";
 
 type UpdateTaskProps ={
     onClose: () => void;
     onUpdate: (created: TaskDto) => void;
     task: TaskDto;
-    project: ProjectDto;
 }
 
-export function UpdateTaskModal({ onClose, onUpdate, task, project }: UpdateTaskProps) {
+export function UpdateTaskModal({ onClose, onUpdate, task }: UpdateTaskProps) {
   const [ TaskName, setTaskName ] = useState(task.title);
   const [ description, setDescription ] = useState(task.description);
   const [ priority, setPriority ] = useState(task.priority);
@@ -35,11 +33,6 @@ export function UpdateTaskModal({ onClose, onUpdate, task, project }: UpdateTask
       setError("Deadline must be in the future");
       return;
     } 
-    if((new Date(deadline).getTime() > (new Date(project.deadline)).getTime()))
-    {
-      setError("Deadline must be before project dealine!");
-      return;
-    } 
 
     taskApi.updateTask({id: task.id,creatorId: task.creatorId, projectId: task.projectId, title: TaskName, description: description, priority: priority as TaskPriority, deadline: new Date(deadline), status: TaskStatus.TO_DO, estimatedHours: hours }).then(res=>{
       if(!res.success) return setError(res.message);
@@ -53,7 +46,7 @@ export function UpdateTaskModal({ onClose, onUpdate, task, project }: UpdateTask
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose}>
       <div className="bg-[#0d0d0d] border border-white/10 rounded-2xl p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
         
-        <h2 className="text-white font-semibold text-base mb-6">Add Task</h2>
+        <h2 className="text-white font-semibold text-base mb-6">Update Task</h2>
 
         <div className="flex flex-col gap-4">
           {endError && (

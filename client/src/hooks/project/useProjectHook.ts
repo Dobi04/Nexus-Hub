@@ -117,13 +117,6 @@ export function useProjectDetails(initialProjectId?: number) {
     setTasks(prev => prev.filter(t => t.id !== id));
   };
 
-  const handleTaskUpdate = (update: TaskDto) => {
-    if (update.id !== -1) {
-      console.log(update);
-      setTasks(prev => prev.map(task => task.id === update.id? update: task));
-    }
-  };
-
   const findAnyTask = (tasks: TaskDto[], status: TaskStatus) => {
     return tasks.some(t => t.status === status);
   };
@@ -149,7 +142,6 @@ export function useProjectDetails(initialProjectId?: number) {
     handleTaskClose,
     handleTaskPatch,
     handleTaskDelete,
-    handleTaskUpdate,
     findAnyTask,
   };
 }

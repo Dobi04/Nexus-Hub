@@ -28,8 +28,8 @@ export class TaskController
         this.router.delete("/tasks/:id", authenticate, this.delete.bind(this));
 
         // asignees
-        this.router.post("/tasks/:id/asignees", authenticate, this.assign.bind(this));
-        this.router.delete("/tasks/:id/asignees/:userId", authenticate, this.deleteAssignment.bind(this));
+        this.router.post("/tasks/:id/assignees", authenticate, this.assign.bind(this));
+        this.router.delete("/tasks/:id/assignees/:userId", authenticate, this.deleteAssignment.bind(this));
 
         // comments
         this.router.post("/tasks/:id/comments", authenticate, this.createComment.bind(this));

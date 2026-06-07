@@ -2,19 +2,17 @@ import { useState } from "react";
 import type { TaskDto } from "../../models/tasks/TaskType";
 import { TaskStatus } from "../../models/tasks/TaskStatus";
 import { TaskPriority } from "../../models/tasks/TaskPriority";
-import { UpdateTaskModal } from "./UpdateTask";
-import type { ProjectDto } from "../../models/project/ProjectType";
+import { useNavigate } from "react-router-dom";
 
 type TaskCardProps = {
     task: TaskDto;
-    project: ProjectDto;
     onChangeStatus: (id: number, status: TaskStatus) => void;
     onDelete: (id: number) => void;
-    onUpdate: (task: TaskDto) => void;
 };
 
-export function TaskCard({task, project, onChangeStatus, onDelete, onUpdate}:TaskCardProps) {
+export function TaskCard({task, onChangeStatus, onDelete}:TaskCardProps) {
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
 
     const getStatusColourBorder = (status: TaskStatus)=>{
         switch(status){
@@ -41,7 +39,13 @@ export function TaskCard({task, project, onChangeStatus, onDelete, onUpdate}:Tas
 
   return (
     <div className={`rounded-xl border ${getStatusColourBorder(task.status)} ${getStatusColourBackground(task.status)} p-4 flex flex-col gap-2`}>
-      <p className="text-white/70 text-sm font-medium">{task.title}</p>
+      <div className="flex">
+        <p className="text-white/70 text-sm font-medium">{task.title}</p>
+        <button onClick={() => navigate(`/task/${task.id}`)}
+            className="pl-1 pr-1 rounded-xs text-black text-sm font-semibold transition-colors ml-auto" style={ {color: "#251c2e"} }>
+            ⚙
+        </button>
+      </div>
       <p className="text-white/30 text-xs">{task.description}</p>
       <p className="text-white/30 text-xs">{task.estimatedHours}</p>
       <div className="flex items-center gap-2 mt-1 relative">
