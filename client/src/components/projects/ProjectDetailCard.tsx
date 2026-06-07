@@ -1,8 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { IconPicker } from "../icon/IconPicker";
 import type { ProjectDto } from "../../models/project/ProjectType";
 import { useParams } from "react-router-dom";
-import { projectApi } from "../../api_services/projects/ProjectApiService";
 import { ProjectPriority } from "../../models/project/ProjectPriority";
 import { ProjectStatus } from '../../models/project/ProjectStatus';
 import { PageHeader } from "../ui/UI";
@@ -11,102 +10,39 @@ import { AddTagModal } from "../tags/AddTagModal";
 import type { TagDto } from "../../models/tags/TagType";
 import type { WatcherDto } from "../../models/watchers/WatcherType";
 import { AddWatcherModal } from "../watchers/AddWatcherModal";
-import { projectWatcherApi } from "../../api_services/projects/project_watcher/ProjectWatcherApiService";
-import { projectTagApi } from "../../api_services/projects/project_tag/ProjectTagApiService";
 import { AddTaskModal } from "../tasks/AddTask";
-import type { TaskDto } from "../../models/tasks/TaskType";
 import { TaskStatus } from "../../models/tasks/TaskStatus";
-import { taskApi } from "../../api_services/tasks/TaskApiService";
 import { TaskCard } from "../tasks/TaskCard";
+import { useProjectDetails } from "../../hooks/project/useProjectHook";
 
 export function ProjectDetailCard() {
-    const { projectId } = useParams();
-    const [icon, setIcon] = useState("🕮");
-    const [showIconPicker, setShowIconPicker] = useState(false);
-    const [project, setProject] = useState<ProjectDto>();
-    const [tags, setTags] = useState<TagDto[]>([]);
-    const [watchers, setWatchers] = useState<WatcherDto[]>([]);
-    const [tasks, setTasks] = useState<TaskDto[]>([]);
-    const [error, setError] = useState("");
-    const [showUpdate, setShowUpdate] = useState(false);
-    const [addTagForm, setAddTagForm] = useState(false);
-    const [addWatcherForm, setAddWatcherForm] = useState(false);
-    const [showTaskForm, setShowTaskForm] = useState(false);
+  const { projectId } = useParams();
 
-    useEffect(() =>{
-        projectApi.getProjectDetails((Number)(projectId!)).then( res => {
-            setError("");
-            if(!res.success) setError(res.message);
-            else{
-                setProject(res.data![0]);
-                setWatchers(res.data![3]);
-                setTags(res.data![2]);
-                setTasks(res.data![1]);
-            }
-        }).catch(()=>{ setError("Failed to get project details") });
-    }, [projectId,])
+  const {
+    project,
+    tags,
+    watchers,
+    tasks,
+    error,
 
-    const handleProjectClose = async (update: ProjectDto) => {
-        if (update.id !== -1) {
-            console.log("date: "+project?.deadline);
-            setProject(update);
-        } 
-    };  
+    handleProjectClose,
+    handleTagClose,
+    handleTagDelete,
+    handleWatcherClose,
+    handleWatcherRemove,
+    handleTaskClose,
+    handleTaskPatch,
+    handleTaskDelete,
+    findAnyTask,
+  } = useProjectDetails(Number(projectId));
 
-    const handleTagClose = async (added: TagDto) => {
-            if (added.id !== -1) {
-                setTags(prev=> [...prev, added])
-            } 
-    }; 
-    const handleWatcherClose = async (added: WatcherDto) => {
-            if (added.projectId !== -1) {
-                setWatchers(prev=> [...prev, added])
-            } 
-    }; 
-
-    const handleTagDelete = async (idTag: number) => {
-        projectTagApi.deleteTag((Number)(projectId), idTag).then( res => {
-            setError("");
-            if(!res.success) setError(res.message);
-            else setTags(prev => prev.filter(m => m.id !== idTag));
-        }).catch(()=>{setError("Failed to remove tag")});
-    }; 
-
-    const handleWatcherRemove = async (watcherUsername: string) => {
-        projectWatcherApi.deleteWatcher((Number)(projectId), watcherUsername).then( res => {
-            setError("");
-            if(!res.success) setError(res.message);
-            else setWatchers(prev => prev.filter(m => m.username !== watcherUsername));
-        }).catch((e)=>{setError("Failed to remove watcher! " + e)});
-    }; 
-
-    const findAnyTask = (tasks: TaskDto[], staus: TaskStatus) =>{
-        const rightTasks = tasks.filter(x=>x.status == staus);
-        if(rightTasks.length === 0) return false;
-        return true;
-    }
-
-    const handleTaskClose = async (added: TaskDto) => {
-        if (added) {
-            setTasks(prev=> [...prev, added]);
-        } 
-    }; 
-    const handleTaskPatch = async (id: number, status: TaskStatus) => {
-        taskApi.patchTask(id,status).then(res=>{
-            setError("");
-            if(!res.success)return setError(res.message);
-
-            setTasks(prev => prev.map(task => task.id === id ? { ...task, status } : task ));
-        }).catch(()=>{setError("Failed to change task status!")});
-    };
-    const handleTaskDelete = async (id: number) => {
-        taskApi.deleteTask(id).then(res=>{
-            setError("");
-            if(!res.success)return setError(res.message);
-
-            setTasks(prev => prev.filter(m => m.id !== id));
-        }).catch(()=>{setError("Failed to change task status!")});
-    };
+  const [icon, setIcon] = useState("🕮");
+  const [showIconPicker, setShowIconPicker] = useState(false);
+  const [showUpdate, setShowUpdate] = useState(false);
+  const [addTagForm, setAddTagForm] = useState(false);
+  const [addWatcherForm, setAddWatcherForm] = useState(false);
+  const [showTaskForm, setShowTaskForm] = useState(false);
+  
   return (
     <div>
         {error && (
