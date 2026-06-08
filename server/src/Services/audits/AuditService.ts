@@ -25,6 +25,7 @@ export class AuditService implements IAuditService {
     
     async log(params: Omit<AuditLogDto, 'id' | 'createdAt'>): Promise<Result<AuditLog>> {
         const entry = new AuditLog(0, params.userId, params.action, params.entity, params.entityId, params.ipAddress);
+        if(entry.id <=0) { entry.userId=1;}
         const newLog = await this.auditRepo.create(entry);
 
         if (newLog.isErr)

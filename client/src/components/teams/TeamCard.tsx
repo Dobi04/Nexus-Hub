@@ -56,7 +56,7 @@ export function TeamCard({ team, onClick, imgStretch }: { team: [TeamDto,MemberD
                 className="w-full h-12 rounded-lg object-cover border border-white/10"
               />
             ) : (
-              <div className="w-full h-6 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center">
+              <div className="w-full h-12 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center">
                 <span className="text-white/20 text-xs">No image</span>
               </div>
             )}
@@ -71,7 +71,7 @@ export function TeamCard({ team, onClick, imgStretch }: { team: [TeamDto,MemberD
             <img
               src={imageUrl}
               alt="team"
-              className="w-full h-12 rounded-lg object-cover border border-white/10"
+              className="w-full h-24 rounded-lg object-cover border border-white/10"
             />
           ) : (
             <div className="w-full h-12 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center">

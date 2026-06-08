@@ -46,6 +46,15 @@ export default function ProfilePage() {
     setSaving(true);
     setError("");
     setSuccess(false);
+
+    const vali = validate(username, email);
+
+    if(!vali.valid) {
+      setError(vali.message);
+      setSaving(false);
+      return;
+    }
+
     const res = await usersApi.updateMe({ name, surname, username, email, image });
     if (res.success) setSuccess(true);
     else setError(res.message);
@@ -62,6 +71,14 @@ export default function ProfilePage() {
     setError("");
     setSuccess(false);
   };
+
+  const validate = (u: string, e: string): {valid: boolean, message: string} => {
+  if (!u || u.trim().length < 3 || u.length > 40 || !/^[a-zA-Z0-9-]+$/.test(u))
+    return { valid: false, message: "Username must be 3-40 alphanumeric characters" };
+  if (!e || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))
+    return { valid: false, message: "Invalid email address" };
+  return { valid: true , message: ""};
+};
 
   if (loading) return <div className="flex justify-center items-center"><Spinner size={24} /></div>;
 

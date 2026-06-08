@@ -104,7 +104,6 @@ export class ProjectService implements IProjectService {
     if(members.isErr) 
       return Result.err(members.getError() ?? ServiceError.FAILED_UPDATE, members.getErrorMessage() || "Failed to get project members!");
 
-    console.log(members);
     const isOwner = members.getValue()!.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
     if(!isOwner) 
       return Result.err(ServiceError.ACCESS_DENIED, "You lack authority to change this project!");

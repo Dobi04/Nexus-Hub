@@ -184,7 +184,6 @@ export class ProjectController {
       var dto: ProjectTagDto = req.body;
       dto.projectId = id;
       const result = await this.projectTagService.addTag(dto);
-      console.log(result);
       if(result.isErr) { 
         res.status(mapError(result.getError()!)).json({ success: false, message: result.getErrorMessage() });
       }
