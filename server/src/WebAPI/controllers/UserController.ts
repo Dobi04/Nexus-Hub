@@ -11,7 +11,7 @@ export class UserController {
     this.router.get("/users",          authenticate, authorize(UserRole.ADMIN), this.getAll.bind(this));
     this.router.get("/users/me", authenticate, this.getMe.bind(this));
     this.router.patch("/users/me", authenticate, this.update.bind(this));
-    this.router.get("/users/:id",      authenticate, authorize(UserRole.ADMIN), this.getById.bind(this));
+    this.router.get("/users/:id",      authenticate, this.getById.bind(this));
     this.router.patch("/users/:id/deactivate", authenticate, authorize(UserRole.ADMIN), this.deactivate.bind(this));
     this.router.post("/users/:id/promote", authenticate, authorize(UserRole.ADMIN), this.promote.bind(this));
   }

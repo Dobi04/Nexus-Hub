@@ -14,7 +14,7 @@ export default function ProfilePage() {
   const [surname, setSurname]   = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail]       = useState("");
-  const [image, setImage]   = useState<string | null>(null);
+  const [image, setImage]   = useState<string>("");
 
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -23,13 +23,12 @@ export default function ProfilePage() {
       .then(res => {
         if (!res.success || !res.data) { setError(res.message); return; }
         const u = res.data;
-        console.log(res);
         setUser(u);
         setName(u.name ?? "");
         setSurname(u.surname ?? "");
         setUsername(u.username ?? "");
         setEmail(u.email ?? "");
-        setImage(u.image ?? null);
+        setImage(u.image ?? "");
       })
       .catch(() => setError("Failed to load profile"))
       .finally(() => setLoading(false));
@@ -59,7 +58,7 @@ export default function ProfilePage() {
     setSurname(user.surname);
     setUsername(user.username);
     setEmail(user.email);
-    setImage(user.image ?? null);
+    setImage(user.image);
     setError("");
     setSuccess(false);
   };
