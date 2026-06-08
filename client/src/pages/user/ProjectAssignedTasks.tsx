@@ -15,27 +15,51 @@ export default function ProjectAssignedTasks() {
     const [tasks, setTasks] = useState<TaskDto[]>([]);
     const { user } = useAuth();
 
-    useEffect(()=>{
-        teamApi.getUserTeams().then(teams=>{
-            setTasks([]);
+    useEffect(() => {
+        if (!user?.id) return;
+
+        const load = async () => {
+            try {
             setError("");
-            if(!teams.success) setError(teams.message);
+            setTasks([]);
 
-            teams.data!.map(team=>{
-                projectApi.getAll(team.id).then(res=>{
-                    if(!res.success) setError(res.message);
-                    res.data!.map(project => {
-                        taskApi.getTaskDetails(Number(project.id)).then(taskDetails=>{
-                            if(!taskDetails.success) return setError(res.message);
+            const teamsRes = await teamApi.getUserTeams();
 
-                            if((taskDetails.data?.[2]??[]).some(assignee => assignee.userId === user?.id)) setTasks(prev => [...prev,taskDetails.data![0]])
-                        }).catch(()=>{setError("Failed to get task info");});
-                    });
-                }).catch((e)=>{ setError("Failed to retrieve any project! " + e); })                
-            })
+            if (!teamsRes.success) {
+                setError(teamsRes.message);
+                return;
+            }
 
-        }).catch(()=>{setError("Failed to retrieve teams for projects!");})
-    },[user])
+            const teams = teamsRes.data ?? [];
+
+            const projectResponses = await Promise.all(
+                teams.map(team => projectApi.getAll(team.id))
+            );
+
+            const allProjects = projectResponses.filter(r => r.success).flatMap(r => r.data ?? []);
+
+            const taskResponses = await Promise.all(allProjects.map(project => taskApi.getTaskDetails(Number(project.id))));
+
+            const matchedTasks: TaskDto[] = [];
+
+            for (const res of taskResponses) {
+                if (!res.success || !res.data) continue;
+
+                const task = res.data[0];
+                const assignees = res.data[2] ?? [];
+
+                if (assignees.some(a => a.userId === user.id)) {
+                matchedTasks.push(task);
+                }
+            }
+            setTasks(matchedTasks);
+        } catch {
+            setError("Failed to load tasks");
+        }
+    };
+
+    load();
+    }, [user?.id]);
 
     const findAnyTask = (tasks: TaskDto[], status: TaskStatus) => {
         return tasks.some(t => t.status === status);

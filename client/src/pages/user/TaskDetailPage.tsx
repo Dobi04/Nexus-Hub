@@ -102,7 +102,7 @@ export default function TaskDetailPage() {
                         </button>}/>
         { showUpdate && <UpdateTaskModal task = {task!} onClose={()=>{setShowUpdate(false)}} onUpdate={handleTaskUpdate} ></UpdateTaskModal>}
 
-        <div className="rounded-2xl border border-white/8 bg-white/2 p-6"  onClick={()=> setShowUpdate(true)}>
+        <div className="rounded-2xl border border-white/8 bg-white/2 p-6">
             <div className="flex items-center gap-3">
                 <PageHeader title={task?.title? task!.title: ""} eyebrow={`Task Title:`} />
             </div>

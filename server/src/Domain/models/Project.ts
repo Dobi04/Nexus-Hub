@@ -9,7 +9,7 @@ export class Project {
     public description: string        = "",
     public deadline: Date             = new Date(),
     public status: ProjectStatus      = ProjectStatus.PLANNING,
-    public priority: ProjectPriority  = ProjectPriority.MEDIUM,
+    public priority: ProjectPriority  = ProjectPriority.LOW,
     public createdAt: Date            = new Date(),
     public updatedAt: Date            = new Date()
   ) {}
