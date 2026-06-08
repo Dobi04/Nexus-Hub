@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { taskApi } from "../../api_services/tasks/TaskApiService";
+import { taskAssigneeApi } from "../../api_services/tasks/taskAssignee/TaskAssigneeApiService";
 import type { Task_Assigness } from "../../models/tasks/Task_Assignees";
  
 type AddAssigneeProps ={
@@ -19,7 +19,7 @@ export function AddAssigneeModal({ onClose, idTask}: AddAssigneeProps) {
       return;
     }
 
-    taskApi.addAssignee(idTask, name
+    taskAssigneeApi.addAssignee(idTask, name
     ).then( res=>{
         if(!res.success) setError(res.message);
         else onClose(res.data!);

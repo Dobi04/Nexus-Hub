@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { PageHeader } from "../../components/ui/UI";
 import { taskApi } from "../../api_services/tasks/TaskApiService";
+import { taskAssigneeApi } from "../../api_services/tasks/taskAssignee/TaskAssigneeApiService";
+import { taskCommentApi } from "../../api_services/tasks/taskComment/TaskCommentApiService";
 import type { TaskDto } from "../../models/tasks/TaskType";
 import { TaskStatus } from "../../models/tasks/TaskStatus";
 import { TaskPriority } from "../../models/tasks/TaskPriority";
@@ -42,7 +44,7 @@ export default function TaskDetailPage() {
   };
 
   const handleAssigneeRemove = async (user_id: number) => {
-      const res = await taskApi.deleteAssignee(task!.id, user_id);
+      const res = await taskAssigneeApi.deleteAssignee(task!.id, user_id);
   
       setError("");
   
@@ -60,7 +62,7 @@ export default function TaskDetailPage() {
         if (content.trim().length === 0) return setError("Write an actual comment");
 
         try {
-            const addedComment = await taskApi.addComment(task!.id, content);
+            const addedComment = await taskCommentApi.addComment(task!.id, content);
 
             if (!addedComment.success) return setError(addedComment.message);
             
@@ -72,7 +74,7 @@ export default function TaskDetailPage() {
 
     const deleteComment = async(id: number) => { 
             setError("");
-            taskApi.deleteComment(task!.id,id).then(async res =>{
+            taskCommentApi.deleteComment(task!.id,id).then(async res =>{
                 if(!res.success)
                 {
                     setError(res.message);

@@ -32,22 +32,4 @@ export const taskApi: ITaskApiService = {
         return api.delete<ApiResponse<void>>(`${BASE}/${task_id}`)
         .then(r => r.data).catch(e => err(e, "Failed to delete task"));
     },
-    async addAssignee(taskId, username){
-        return api.post<ApiResponse<Task_Assigness>>(`${BASE}/${taskId}/assignees`,{username})
-        .then(r => r.data).catch(e => err(e, "Failed to make assignee"));
-    },
-    async deleteAssignee(task_id, user_id){
-        return api.delete<ApiResponse<void>>(`${BASE}/${task_id}/assignees/${user_id}`)
-        .then(r => r.data).catch(e => err(e, "Failed to remove assignee"));
-    },
-    async addComment(id, comment){
-        return api.post<ApiResponse<Task_Comments>>(`${BASE}/${id}/comments`,{content: comment})
-        .then(r => r.data).catch(e => err(e, "Failed to add comment"));
-    },
-    async deleteComment(task_id, comment_id){
-        return api.delete<ApiResponse<void>>(`${BASE}/${task_id}/comments/${comment_id}`)
-        .then(r => r.data).catch(e => err(e, "Failed to delete comment"));
-    },
-
-
 }

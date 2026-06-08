@@ -8,7 +8,7 @@ export interface IProjectApiService {
   getAll(id: number): Promise<ApiResponse<ProjectDto[]>>;
   getAllProjects(): Promise<ApiResponse<ProjectDto[]>>;
   add(idTeam: number, project: ProjectDto): Promise<ApiResponse<ProjectDto>>;
-  getProjectDetails(idTeam: number): Promise<ApiResponse<[ProjectDto, TaskDto[], TagDto[], WatcherDto[]]>>;
+  getProjectDetails(idTeam: number): Promise<ApiResponse<[ProjectDto, TaskDto[], TagDto[], WatcherDto[]]>>;   //ovo krsi solid ali mislim da je preveliko ispravka
   updateProject(project: ProjectDto): Promise<ApiResponse<void>>;
   deleteProject(id: number): Promise<ApiResponse<void>>;
 }

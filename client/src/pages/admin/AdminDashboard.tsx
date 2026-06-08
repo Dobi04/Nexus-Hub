@@ -8,6 +8,7 @@ import { teamApi } from "../../api_services/teams/TeamApiService";
 import { projectApi } from "../../api_services/projects/ProjectApiService";
 import { HealthStatusDto } from "../../../../server/src/Domain/DTOs/health/HealthStatusDto";
 import { healthApi } from "../../api_services/health/HealthApiService";
+import { failoverApi } from "../../api_services/health/failover/FailoverApiService";
 import { NodeStatus } from "../../../../server/src/Domain/enums/NodeStatus";
 
 // TODO: Replace with your domain-specific admin dashboard content
@@ -72,7 +73,7 @@ export default function AdminDashboard() {
       }, []);
 
       const handleFailover = async(slaveIndex: number) => {
-        const res = await healthApi.failover(slaveIndex);
+        const res = await failoverApi.failover(slaveIndex);
         if(res.success){
           healthApi.getHealth()
             .then(r => {
