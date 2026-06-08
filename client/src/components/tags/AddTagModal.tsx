@@ -17,7 +17,6 @@ export function AddTagModal({ onClose, idProj}: AddTagProps) {
       tagApi.getAll().then(res =>{
         setError("");
         if(!res.success) setError(res.message);
-        console.log(res.data);
         setTags(res.data!);
       }).catch(()=>{setError("Failed to get available tags!")});
   },[])

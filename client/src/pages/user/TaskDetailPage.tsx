@@ -64,10 +64,7 @@ export default function TaskDetailPage() {
 
             if (!addedComment.success) return setError(addedComment.message);
             
-            console.log(taskComments);
             setTaskComments(prev => [...prev, addedComment.data!]);
-            console.log(addedComment.data!);
-            console.log(taskComments);
             setNewCommentText("");
 
         } catch {setError("Failed to add comment");}

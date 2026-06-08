@@ -24,7 +24,6 @@ export function AddMemberModal({ onClose, team }: AddMemberProps) {
             return;
         }
         const member: MemberDto = res.data!;
-        console.log("que pasa es username stupido puta "+member.username+" es typo "+typeof(res.data));
         onClose(member);
     }).catch((e)=> setError("Failed to add member! "+e));
   }
