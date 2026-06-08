@@ -1,15 +1,27 @@
 import type { TeamDto } from '../../models/team/TeamType';
 import type { MemberDto } from '../../models/user/MemberType';
-import { useEffect } from "react";
+import type { ProjectDto } from '../../models/project/ProjectType';
+import { useEffect, useState } from "react";
+import { projectApi } from '../../api_services/projects/ProjectApiService';
+
 
 export function TeamCard({ team, onClick, imgStretch }: { team: [TeamDto,MemberDto[]]; onClick: () => void, imgStretch: boolean }) {
 
   const imageUrl = team[0].image? `data:image/png;base64,${team[0].image}`: "";
-
+  const teamId = team[0].id;
+  const [projects, setProjects] = useState<ProjectDto[]>([]);
 
   useEffect(() => { 
     
   }, [team]);
+
+  useEffect(() => {
+    projectApi.getAll(teamId).then(res => {
+      if (res.success && res.data) {
+        setProjects(res.data.slice(0, 5));
+      }
+    }).catch(() => {});
+  }, [teamId]);
 
   return (
     <div onClick={onClick} className="flex flex-col rounded-2xl border border-white/8 bg-white/2 hover:border-white/14 transition-all duration-300 p-6 gap-4 cursor-pointer">
@@ -81,8 +93,37 @@ export function TeamCard({ team, onClick, imgStretch }: { team: [TeamDto,MemberD
           </div>
         ))}
       </div>
+
+      {/* Team destription */}
+      <div>
+        <p className="text-white/50 text-xs leading-relaxed line-clamp-2 min-h-2.5">
+          {team[0].description ? (
+            <>
+              <span className="text-white/30 text-[11px] font-mono uppercase tracking-wider">TEAM DESCRIPTION: </span>
+              {team[0].description}
+            </>
+          ) : (
+            <span className="text-white/20">No description</span>
+          )}
+        </p>
+      </div>
+
+      {/* Team Projects */}
+      <div className="flex flex-col gap-1 h-22.5 overflow-hidden">
+        <span className="text-white/30 text-[11px] font-mono uppercase tracking-wider">Projects</span>
+        {projects.length > 0 ? (
+          projects.map((project) => (
+            <p key={project.id} className="text-white/40 text-xs font-mono truncate">
+              - {project.name}
+            </p>
+          ))
+        ) : (
+          <span className="text-white/20 text-xs">No projects</span>
+        )}
+      </div>
+
       {/* Members count */}
-      <div className="pt-3 border-t border-white/5">
+      <div className="mt-auto pt-3 border-t border-white/5">
         <span className="text-white/25 text-xs font-mono">Members: {team[1].length}</span>
       </div>
 
