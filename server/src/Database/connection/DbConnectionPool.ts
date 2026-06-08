@@ -203,6 +203,8 @@ export class DbManager {
         user: process.env.DB_MASTER_USER ?? "root",
         password: process.env.DB_MASTER_PASSWORD ?? "root1234",
       });
+      //await rootConn.query("STOP REPLICA");
+      //await rootConn.query("RESET REPLICA ALL");
       await rootConn.query("SET GLOBAL read_only = 0");
       await rootConn.end();
 
