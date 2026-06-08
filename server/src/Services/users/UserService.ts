@@ -7,13 +7,13 @@ export class UserService implements IUserService {
 
   async getAll(): Promise<UserDto[]> {
     const users = await this.userRepo.findAll();
-    return users.map((u) => new UserDto(u.id, u.username, u.email, u.role, u.isActive, u.name, u.surname, u.image ? u.image.toString("base64") : null));
+    return users.map((u) => new UserDto(u.id, u.username, u.email, u.role, u.isActive, u.name, u.surname, u.image ? u.image.toString("base64") : ""));
   }
 
-  async getById(id: number): Promise<UserDto | null> {
+  async getById(id: number): Promise<UserDto> {
     const u = await this.userRepo.findById(id);
-    if (u.id === 0) return null;
-    return new UserDto(u.id, u.username, u.email, u.role, u.isActive, u.name, u.surname, u.image ? u.image.toString("base64") : null);
+    if (u.id === 0) return new UserDto(id = -1);
+    return new UserDto(u.id, u.username, u.email, u.role, u.isActive, u.name, u.surname, u.image ? u.image.toString("base64") : "");
   }
 
   async deactivate(id: number): Promise<boolean> {

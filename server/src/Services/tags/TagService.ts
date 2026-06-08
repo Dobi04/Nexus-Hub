@@ -39,7 +39,7 @@ export class TagService implements ITagService{
             return Result.err(result.getError() ?? ServiceError.FAILED_CREATE, result.getErrorMessage() || "Failed to create tag!");
 
         await this.auditService.log({
-            userId: null,
+            userId: -1,
             action: "TAG_ADD",
             entity: result.getValue()!.name,
             entityId: result.getValue()!.id,
@@ -61,7 +61,7 @@ export class TagService implements ITagService{
 
         if(result.isOk) {
             await this.auditService.log({
-                userId: null,
+                userId: -1,
                 action: "TAG_REMOVE",
                 entity: exists.name,
                 entityId: id,
