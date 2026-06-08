@@ -1,8 +1,8 @@
 import type { TeamDto } from '../../models/team/TeamType';
-import type { UserDto } from '../../models/user/UserTypes';
+import type { MemberDto } from '../../models/user/MemberType';
 import { useEffect } from "react";
 
-export function TeamCard({ team, onClick, imgStretch }: { team: [TeamDto,UserDto[]]; onClick: () => void, imgStretch: boolean }) {
+export function TeamCard({ team, onClick, imgStretch }: { team: [TeamDto,MemberDto[]]; onClick: () => void, imgStretch: boolean }) {
 
   const imageUrl = team[0].image? `data:image/png;base64,${team[0].image}`: "";
 
