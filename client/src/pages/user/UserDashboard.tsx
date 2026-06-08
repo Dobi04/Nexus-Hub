@@ -2,15 +2,15 @@ import { useState, useEffect, useCallback } from "react";
 import { PageHeader } from "../../components/ui/UI";
 import { CreateTeamModal } from "../../components/teams/CreateTeam";
 import type { TeamDto } from '../../models/team/TeamType';
-import type { UserDto } from '../../models/user/UserTypes';
 import { teamApi } from "../../api_services/teams/TeamApiService";
 import { useNavigate } from "react-router-dom";
 import { TeamCard } from "../../components/teams/TeamCard";
 import { EmptyTeamCard } from "../../components/teams/EmptyTeamCard";
+import type { MemberDto } from "../../models/user/MemberType";
 
 export default function UserDashboard() {
     const [showForm, setShowForm] = useState(false);
-    const [teamsDetails, setTeamsDetails] = useState<[TeamDto,UserDto[]][]>([]);
+    const [teamsDetails, setTeamsDetails] = useState<[TeamDto,MemberDto[]][]>([]);
     const [error, setError] = useState("");
     const navigate = useNavigate();
   
@@ -28,7 +28,7 @@ export default function UserDashboard() {
 
   useEffect(() => { pullData(); }, [pullData]);
 
-  const handleClose = async (createdSuccessfully: boolean = false, createdTeam: [TeamDto,UserDto[]]) => {
+  const handleClose = async (createdSuccessfully: boolean = false, createdTeam: [TeamDto,MemberDto[]]) => {
     setShowForm(false);
 
     if (createdSuccessfully) {

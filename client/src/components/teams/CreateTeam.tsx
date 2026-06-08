@@ -36,7 +36,7 @@ export function CreateTeamModal({ onClose }: CreateTeamProps) {
     if (!res.success) { setError(res.message ?? "Invalid credentials"); return; }
     const team: TeamDto = res.data!;
     if (image != null)team.image =  (await fileToBase64(image!)).substring(23);
-    onClose(true, [team, [{id: user!.id, username: user!.username, email: "", isActive: 1, role: user!.role, userId: user!.id, teamId: 0, joinedAt: new Date(0)}],]);
+    onClose(true, [team, [{username: user!.username, email: "", role: user!.role, userId: user!.id, teamId: 0, joinedAt: new Date(0)}],]);
   }
 
   return (

@@ -65,8 +65,7 @@ export default function AdminDashboard() {
                   if (!res.success || !res.data) { setError(res.message); return; }
                   setAuditLogs(res.data.items ?? []);
               })
-              .catch((e) => {
-                  console.log(e);
+              .catch(() => {
                   setError("Failed to load audit logs");
               })
               .finally(() => setLoading(false));

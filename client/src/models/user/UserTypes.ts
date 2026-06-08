@@ -7,8 +7,4 @@ export type UserDto = {
   name: string;
   surname: string;
   image: string;
-
-  userId: number;
-  teamId: number;
-  joinedAt: Date;
 };

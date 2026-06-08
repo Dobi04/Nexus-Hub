@@ -140,7 +140,7 @@ export class TeamService implements ITeamService {
         const result = await this.teamRepo.delete(id);
         if(result.isOk) {
             await this.auditService.log({
-                userId: null,
+                userId: -1,
                 action: "PROJECT_WATCHER_ADD",
                 entity: exists.getValue()!.name,
                 entityId: id,

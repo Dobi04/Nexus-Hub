@@ -2,12 +2,12 @@ import { PageHeader, Spinner, ErrorBox } from "../../components/ui/UI";
 import { TeamCard } from "../../components/teams/TeamCard";
 import { useEffect, useState } from "react";
 import type { TeamDto } from "../../models/team/TeamType";
-import type { UserDto } from "../../models/user/UserTypes";
 import { teamApi } from "../../api_services/teams/TeamApiService";
+import type { MemberDto } from "../../models/user/MemberType";
 
 
 export default function AdminTeamsPage() {
-    const [teams, setTeams] = useState<[TeamDto, UserDto[]][]>([]);
+    const [teams, setTeams] = useState<[TeamDto, MemberDto[]][]>([]);
     const [Loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -16,11 +16,11 @@ export default function AdminTeamsPage() {
             .then(async res => {
             if (!res.success || !res.data) { setError(res.message); return; }
 
-            const details = await Promise.all<[TeamDto, UserDto[]]>(
+            const details = await Promise.all<[TeamDto, MemberDto[]]>(
                 res.data.map(async team => {
                 const detailRes = await teamApi.getTeamDetails(team.id);
                 if (detailRes.success && detailRes.data) return detailRes.data;
-                return [team, []] as [TeamDto, UserDto[]];
+                return [team, []] as [TeamDto, MemberDto[]];
                 })
             );
 
@@ -41,7 +41,7 @@ export default function AdminTeamsPage() {
             </div>
             <div className="grid grid-cols-1 gap-4">
                 {teams.map((team) => (
-                    <TeamCard key={team[0].id} team={team} taskNum={3} imgStretch={false} onClick={() => []} />
+                    <TeamCard key={team[0].id} team={team} imgStretch={false} onClick={() => []} />
                 ))}
             </div>
         </div>

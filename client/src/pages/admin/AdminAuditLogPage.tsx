@@ -13,10 +13,8 @@ export default function AdminAuditLogPage() {
             .then(res => {
                 if (!res.success || !res.data) { setError(res.message); return; }
                 setAuditLogs(res.data.items ?? []);
-                console.log(res.data);
             })
-            .catch((e) => {
-                console.log(e);
+            .catch(() => {
                 setError("Failed to load audit logs");
             })
             .finally(() => setLoading(false));

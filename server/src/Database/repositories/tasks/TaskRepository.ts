@@ -69,8 +69,7 @@ export class TaskRepository implements ITaskRepository
 
         try 
         {
-            console.log(task.projectId);
-            const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO tasks (creator_id, project_id, title, description, priority, deadline, status, estimated_hours) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [task.creatorId, task.projectId, task.title, task.description, task.priority, new Date(task.deadline), TaskStatus.TODO, task.estimatedHours]);
+            const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO tasks (creator_id, project_id, title, description, priority, deadline, status, estimated_hours) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [task.creatorId, task.projectId, task.title, task.description, task.priority.trim().toUpperCase(), new Date(task.deadline), TaskStatus.TODO, task.estimatedHours]);
             return Result.ok(new Task(result.insertId, task.creatorId, task.projectId, task.title, task.description, task.priority, task.deadline, task.status, task.estimatedHours));
         } 
         catch (err) 

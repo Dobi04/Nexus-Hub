@@ -37,7 +37,7 @@ export class ProjectTagService implements IProjectTagService {
             return Result.err(result.getError() ?? ServiceError.FAILED_CREATE, result.getErrorMessage() || "Failed to add tag to project!");
 
         await this.auditService.log({ 
-            userId: null,
+            userId: -1,
             action: "PROJECT_TAG_ADD",
             entity: result.getValue()!.name,
             entityId: result.getValue()!.projectId,
@@ -60,7 +60,7 @@ export class ProjectTagService implements IProjectTagService {
             Result.err(removed.getError() ?? ServiceError.FAILED_DELETE, removed.getErrorMessage() || "Failed to remove any tags!");
 
         await this.auditService.log({ 
-            userId: null,
+            userId: -1,
             action: "PROJECT_TAG_REMOVE",
             entity: tags.getValue()![0].name,
             entityId: id,

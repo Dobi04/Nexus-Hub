@@ -1,8 +1,8 @@
 import { api, err } from "../../api_client/apiClientWrap";
 import type { ITeamApiService } from "./ITeamAPIService";
 import type { TeamDto } from "../../models/team/TeamType";
-import type { UserDto } from "../../models/user/UserTypes";
 import type { ApiResponse } from "../../models/responses/ApiResponse";
+import type { MemberDto } from "../../models/user/MemberType";
 
 const BASE = import.meta.env.VITE_API_URL + "teams";
 
@@ -42,7 +42,7 @@ export const teamApi: ITeamApiService = {
     .then(r => r.data).catch(e => err(e, "Failed to create team"));
   },
   async getTeamDetails(id) {
-    return api.get<ApiResponse<[TeamDto,UserDto[]]>>(`${BASE}/${id}` )
+    return api.get<ApiResponse<[TeamDto,MemberDto[]]>>(`${BASE}/${id}` )
       .then(r => r.data).catch(e => err(e, "Failed to get team detailsa"));
   },
   async updateTeam(team) {
@@ -53,7 +53,7 @@ export const teamApi: ITeamApiService = {
     return api.delete<ApiResponse<void>>(`${BASE}/${idTeam}` )
       .then(r => r.data).catch(e => err(e, "Failed to delete team"));
   },
-  async getFullTeamDetails(): Promise<ApiResponse<[TeamDto, UserDto[]][]>> {
+  async getFullTeamDetails(): Promise<ApiResponse<[TeamDto, MemberDto[]][]>> {
     try {
       const res = await teamApi.getUserTeams();
 
@@ -61,7 +61,7 @@ export const teamApi: ITeamApiService = {
         return err(false, "Failed to load teams");
       }
 
-      const details: [TeamDto, UserDto[]][] = await Promise.all(
+      const details: [TeamDto, MemberDto[]][] = await Promise.all(
         res.data.map(async (team) => {
           const detailRes = await teamApi.getTeamDetails(team.id);
 
@@ -69,7 +69,7 @@ export const teamApi: ITeamApiService = {
             return detailRes.data;
           }
 
-          return [team, []] as [TeamDto, UserDto[]];
+          return [team, []] as [TeamDto, MemberDto[]];
         })
       );
 

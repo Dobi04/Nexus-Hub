@@ -8,6 +8,6 @@ export class CreateProjectDto {
     public description: string        = "",
     public deadline: Date             = new Date(),
     public status: ProjectStatus      = ProjectStatus.PLANNING,
-    public priority: ProjectPriority  = ProjectPriority.MEDIUM
+    public priority: ProjectPriority  = ProjectPriority.LOW
   ) {}
 }

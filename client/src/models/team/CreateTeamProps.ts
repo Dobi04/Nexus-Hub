@@ -1,6 +1,6 @@
 import type { TeamDto } from '../../models/team/TeamType';
-import type { UserDto } from '../../models/user/UserTypes';
+import type { MemberDto } from '../user/MemberType';
 
 export type CreateTeamProps ={
-    onClose: (success: boolean, createdTeam: [TeamDto,UserDto[]]) => void;
+    onClose: (success: boolean, createdTeam: [TeamDto,MemberDto[]]) => void;
 }

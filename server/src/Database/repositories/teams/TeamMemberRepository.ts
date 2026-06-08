@@ -25,7 +25,7 @@ export class TeamMemberRepository implements ITeamMemberRepository {
         return Result.err(RepositoryError.DB_ERROR);
 
       try {
-          const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM team_members WHERE TEAM_ID = ?`, [teamId]);
+          const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT TEAM_ID, USER_ID, team_members.ROLE, USERNAME, EMAIL, JOINED_AT FROM team_members INNER JOIN users ON users.ID = team_members.USER_ID WHERE TEAM_ID = ?`, [teamId]);
           const members: TeamMember[] = rows.map((r) => this.map(r));
           return Result.ok(members);
       } catch (err) {
@@ -44,7 +44,7 @@ export class TeamMemberRepository implements ITeamMemberRepository {
       }
 
       try {
-        const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO team_members (TEAM_ID, USER_ID, ROLE, USERNAME, EMAIL) VALUES (?, ?, ?, ?, ?)`, [member.teamId, member.userId, member.role, member.username, member.email]);
+        const [result] = await res.conn.execute<ResultSetHeader>(`INSERT INTO team_members (TEAM_ID, USER_ID, ROLE) VALUES (?, ?, ?)`, [member.teamId, member.userId, member.role]);
         const newMember = new TeamMember(member.teamId, member.userId, member.role, member.username, member.email, new Date());
         if(result.affectedRows === 0) return Result.err(RepositoryError.NOTHING_CHANGED, "Failed to add new team member!");
         return Result.ok(newMember);

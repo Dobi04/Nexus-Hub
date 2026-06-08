@@ -23,12 +23,10 @@ export const usersApi: IUsersAPIService = {
       .then(r => r.data).catch(e => err(e, "Failed to promote user"));
   },
   async getMe() {
-    console.log("GETME")
     return api.get<ApiResponse<UserDto>>(`${BASE}/me`)
       .then(r => r.data).catch(e => err(e, "Failed to load profile"));
   },
   async updateMe(data) {
-    console.log("GETME")
     return api.patch<ApiResponse<void>>(`${BASE}/me`, data)
       .then(r => r.data).catch(e => err(e, "Failed to update profile"));
   }

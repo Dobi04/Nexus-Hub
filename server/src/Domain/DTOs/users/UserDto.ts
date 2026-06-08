@@ -9,6 +9,6 @@ export class UserDto {
     public isActive: number = 1,
     public name: string       = "",
     public surname: string    = "",
-    public image: string | null = null,
+    public image: string  = "",
   ) {}
 }
