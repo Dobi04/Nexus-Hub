@@ -23,7 +23,6 @@ const adminNav = [
 export function Layout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const nav =   user?.role === "ADMIN" ? [...userNav, ...adminNav] : userNav;
 
   return (
     <div className="flex min-h-screen bg-[#080808]">
@@ -40,9 +39,10 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        {/* Nav */}
         <nav className="flex-1 py-4 px-3 flex flex-col gap-0.5">
-          {nav.map((item) => (
+          {/* User nav */}
+          <p className="text-[10px] text-white/20 uppercase tracking-widest px-3 mb-1">User Panel</p>
+          {userNav.map((item) => (
             <NavLink key={item.to} to={item.to} end
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all ${
@@ -56,6 +56,28 @@ export function Layout({ children }: { children: ReactNode }) {
               {item.label}
             </NavLink>
           ))}
+
+          {/* Admin nav */}
+          {user?.role === "ADMIN" && (
+            <>
+              <div className="my-3 border-t border-white/8" />
+              <p className="text-[10px] text-white/20 uppercase tracking-widest px-3 mb-1">Admin Panel</p>
+              {adminNav.map((item) => (
+                <NavLink key={item.to} to={item.to} end
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all ${
+                      isActive
+                        ? "bg-white/8 text-white border border-white/12"
+                        : "text-white/35 hover:text-white/70 hover:bg-white/4 border border-transparent"
+                    }`
+                  }
+                >
+                  <span className="text-base leading-none">{item.icon}</span>
+                  {item.label}
+                </NavLink>
+              ))}
+            </>
+          )}
         </nav>
 
         {/* User */}
