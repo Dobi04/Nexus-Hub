@@ -23,6 +23,7 @@ export default function ProfilePage() {
       .then(res => {
         if (!res.success || !res.data) { setError(res.message); return; }
         const u = res.data;
+        console.log(res);
         setUser(u);
         setName(u.name ?? "");
         setSurname(u.surname ?? "");
