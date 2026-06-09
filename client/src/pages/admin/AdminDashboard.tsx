@@ -11,7 +11,6 @@ import { healthApi } from "../../api_services/health/HealthApiService";
 import { failoverApi } from "../../api_services/health/failover/FailoverApiService";
 import { NodeStatus } from "../../../../server/src/Domain/enums/NodeStatus";
 
-// TODO: Replace with your domain-specific admin dashboard content
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const [users, setUsers] = useState<number>(0);

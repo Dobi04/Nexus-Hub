@@ -2,7 +2,6 @@ import { type ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/auth/useAuthHook";
 
-// TODO: Update nav items to match your routes and roles
 const userNav = [
   { to: "/dashboard", label: "Dashboard", icon: "⬡" },
   { to: "/teams",     label: "Teams", icon: "Ⓣ" },
@@ -33,7 +32,6 @@ export function Layout({ children }: { children: ReactNode }) {
             <img src="/logo.png" alt="logo" className="w-8 h-8 mx-auto block" />
           </div>
           <div>
-            {/* TODO: Replace with your app name */}
             <p className="text-sm font-semibold text-white tracking-tight" style={{ color: "#8B8FE8" }}>NexusHub</p>
             <p className="text-[10px] text-white/25 uppercase tracking-widest">{user?.role}</p>
           </div>
