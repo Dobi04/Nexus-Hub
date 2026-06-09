@@ -45,7 +45,7 @@ export default function ProjectWatching() {
         <div className="flex flex-col gap-2">
             {!projects || projects.length === 0 ? (
                 <p style={{ color: 'gray', fontSize: 15 }}>
-                    No Available projects.......
+                    Not watching any projects.......
                 </p>
             ) : (
                 projects.map(project => (

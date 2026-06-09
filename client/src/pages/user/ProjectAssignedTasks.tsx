@@ -38,7 +38,11 @@ export default function ProjectAssignedTasks() {
 
             const allProjects = projectResponses.filter(r => r.success).flatMap(r => r.data ?? []);
 
-            const taskResponses = await Promise.all(allProjects.map(project => taskApi.getTaskDetails(Number(project.id))));
+            const allProjectDetails = await Promise.all(allProjects.map(project => projectApi.getProjectDetails(Number(project.id))));
+
+            const tasksAll = allProjectDetails.map(detail => detail.data?.[1] ?? []).flat();
+
+            const taskResponses = await Promise.all(tasksAll.map(data => taskApi.getTaskDetails(data.id)));
 
             const matchedTasks: TaskDto[] = [];
 
