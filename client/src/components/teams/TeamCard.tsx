@@ -3,6 +3,9 @@ import type { MemberDto } from '../../models/user/MemberType';
 import type { ProjectDto } from '../../models/project/ProjectType';
 import { useEffect, useState } from "react";
 import { projectApi } from '../../api_services/projects/ProjectApiService';
+import type { UserDto } from '../../models/user/UserTypes';
+import { usersApi } from '../../api_services/users/UsersAPIService';
+import { UserRole } from '../../../../server/src/Domain/enums/UserRole';
 
 
 export function TeamCard({ team, onClick, imgStretch }: { team: [TeamDto,MemberDto[]]; onClick: () => void, imgStretch: boolean }) {
@@ -10,18 +13,39 @@ export function TeamCard({ team, onClick, imgStretch }: { team: [TeamDto,MemberD
   const imageUrl = team[0].image? `data:image/png;base64,${team[0].image}`: "";
   const teamId = team[0].id;
   const [projects, setProjects] = useState<ProjectDto[]>([]);
-
-  useEffect(() => { 
-    
-  }, [team]);
+  const [userDetails, setUserDetails] = useState<UserDto[]>([]);
 
   useEffect(() => {
-    projectApi.getAll(teamId).then(res => {
-      if (res.success && res.data) {
-        setProjects(res.data.slice(0, 5));
+    const fetchData = async () => {
+      try {
+        const res = await projectApi.getAll(teamId);
+        if (res.success && res.data) {
+          setProjects(res.data.slice(0, 5));
+        }
+        const members = team?.[1] ?? [];
+        const results = await Promise.all(
+          members.map(async (member) => {
+            try {
+              const userRes = await usersApi.getById(member.userId);
+
+              if (userRes.success && userRes.data) {
+                return userRes.data;
+              }
+              return { id: member.userId,username: member.username,email: member.email,name: "",surname: "",role: UserRole.USER,image: "",isActive: 1,};
+            } catch {
+              return { id: member.userId,username: member.username,email: member.email,name: "",surname: "",role: UserRole.USER,image: "",isActive: 1,};
+            }
+          })
+        );
+
+        setUserDetails(results);
+      } catch {
+        // ignore
       }
-    }).catch(() => {});
-  }, [teamId]);
+    };
+
+    fetchData();
+  }, [teamId, team]);
 
   return (
     <div onClick={onClick} className="flex flex-col rounded-2xl border border-white/8 bg-white/2 hover:border-white/14 transition-all duration-300 p-6 gap-4 cursor-pointer">
@@ -74,7 +98,7 @@ export function TeamCard({ team, onClick, imgStretch }: { team: [TeamDto,MemberD
               className="w-full h-24 rounded-lg object-cover border border-white/10"
             />
           ) : (
-            <div className="w-full h-12 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center">
+            <div className="w-full h-24 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center">
               <span className="text-white/20 text-xs">No image</span>
             </div>
           )}
@@ -87,9 +111,19 @@ export function TeamCard({ team, onClick, imgStretch }: { team: [TeamDto,MemberD
         team[1].slice(0, 4).map((m, i) => (
           <div key={m.username}
             style={{ marginLeft: i === 0 ? 0 : "5px", zIndex: 4 - i }}
-            className="relative w-7 h-7 rounded-full bg-white/8 border border-white/10 flex items-center justify-center"
+            className="relative w-12 h-12 rounded-full bg-white/8 border border-white/10 flex items-center justify-center"
           >
-            <span className="text-[10px] text-white/50">{m.username[0].toUpperCase()}</span>
+            {userDetails?.[i]?.image ? (
+              <img
+                src={`data:image/png;base64,${userDetails[i].image}`}
+                alt="avatar"
+                className="w-full h-full object-cover rounded-full"
+              />
+            ) : (
+              <span className="text-[10px] text-white/50">
+                {m.username[0].toUpperCase()}
+              </span>
+            )}
           </div>
         ))}
       </div>

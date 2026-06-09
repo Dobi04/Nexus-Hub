@@ -5,6 +5,9 @@ import type { TeamDto } from '../../models/team/TeamType';
 import type { MemberDto } from '../../models/user/MemberType'; 
 import { useAuth } from '../../hooks/auth/useAuthHook';
 import { UpdateTeamModal } from './UpdateTeamModal';
+import type { UserDto } from '../../models/user/UserTypes';
+import { usersApi } from '../../api_services/users/UsersAPIService';
+import { UserRole } from '../../../../server/src/Domain/enums/UserRole';
 
 type DevTeamProps = {
   team: TeamDto;
@@ -20,9 +23,35 @@ export function DevTeam({ team, members, onDeleteMember, onTransferOwnership, on
     const { user } = useAuth();
     const [showTeamUpdate, setShowFormTeamUpdate] = useState(false);
     const teamOwner = members.some(m => m.userId === user?.id && m.role === "OWNER");
+    const [userDetails, setUserDetails] = useState<UserDto[]>([]);
 
-    useEffect (()=>{
-    },[]);
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const membersAll = members?? [];
+        const results = await Promise.all(
+          membersAll.map(async (member) => {
+            try {
+              const userRes = await usersApi.getById(member.userId);
+
+              if (userRes.success && userRes.data) {
+                return userRes.data;
+              }
+              return { id: member.userId,username: member.username,email: member.email,name: "",surname: "",role: UserRole.USER,image: "",isActive: 1,};
+            } catch {
+              return { id: member.userId,username: member.username,email: member.email,name: "",surname: "",role: UserRole.USER,image: "",isActive: 1,};
+            }
+          })
+        );
+
+        setUserDetails(results);
+      } catch {
+        // ignore
+      }
+    };
+
+    fetchData();
+  }, [members]);
 
     const handleTeamUpdateClose = async (update: TeamDto) => {
             if (update.id !== -1) {
@@ -73,13 +102,21 @@ export function DevTeam({ team, members, onDeleteMember, onTransferOwnership, on
                     </thead>
 
                     <tbody>
-                        {members.map((m) => (
+                        {members.map((m,i) => (
                         <tr key={m.username} className="border-t border-white/5">
                             <td className="py-3 flex items-center">
                                 <div className="w-9 h-9 rounded-full bg-white/8 border border-white/10 flex items-center justify-center">
-                                    <span className="text-xs text-white/50">
-                                        {m.username![0].toUpperCase()}
-                                    </span>
+                                    {userDetails?.[i]?.image ? (
+                                        <img
+                                            src={`data:image/png;base64,${userDetails[i].image}`}
+                                            alt="avatar"
+                                            className="w-full h-full object-cover rounded-full"
+                                        />
+                                        ) : (
+                                        <span className="text-[10px] text-white/50">
+                                            {m.username[0].toUpperCase()}
+                                        </span>
+                                    )}
                                 </div>
 
                                 <span className="text-white/25 text-sm font-mono ml-4">
