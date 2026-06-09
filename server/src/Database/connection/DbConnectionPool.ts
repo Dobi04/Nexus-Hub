@@ -82,13 +82,156 @@ export class DbManager {
   }
 
   public async runHealthCheck(): Promise<void> {
-    await Promise.all([this.master, ...this.slaves].map((n) => this.checkNode(n)));
-    this.logger.info("DB", [this.master, ...this.slaves].map((n) => `${n.name}=${n.node.status}`).join(" | "));
 
+    // SACUVAJ PRETHODNE STATUSE
+    const previousStatuses = new Map<string, NodeStatus>();
+
+    [this.master, ...this.slaves].forEach(node => {
+      previousStatuses.set(node.name, node.node.status);
+    });
+
+    // HEALTH CHECK
+    await Promise.all(
+      [this.master, ...this.slaves].map(n => this.checkNode(n))
+    );
+
+    this.logger.info(
+      "DB",
+      [this.master, ...this.slaves]
+        .map(n => `${n.name}=${n.node.status}`)
+        .join(" | ")
+    );
+
+    // AKTIVNI MASTER PAO
     if (this.master.node.status === NodeStatus.OFFLINE) {
       this.triggerAutomaticFailover();
+      return;
+    }
+
+    // ORIGINALNI MASTER JE NODE NA PORTU 3306
+    const originalMaster = this.slaves.find(
+      s => s.node.port === 3306
+    );
+
+    if (!originalMaster) {
+      return;
+    }
+
+    const previousStatus = previousStatuses.get(originalMaster.name);
+
+    // DETEKTUJ POVRATAK MASTERA
+    const masterRecovered =
+      previousStatus === NodeStatus.OFFLINE &&
+      originalMaster.node.status === NodeStatus.HEALTHY;
+
+    if (
+      masterRecovered &&
+      this.master.node.port !== 3306 &&
+      !this.isPromoting
+    ) {
+
+      this.logger.warn(
+        "RECOVERY",
+        "Original master recovered. Reconfiguring replication..."
+      );
+
+      await this.recoverOriginalMaster();
     }
   }
+
+private async recoverOriginalMaster(): Promise<void> {
+  try {
+    const originalMaster = this.slaves.find(s => s.node.port === 3306);
+
+    if (!originalMaster) {
+      this.logger.error("RECOVERY", "Original master not found in slave list");
+      return;
+    }
+
+    this.logger.warn("RECOVERY", "Restoring original master as PRIMARY...");
+
+    // 1. GET CURRENT MASTER BINLOG (trenutni aktivni master)
+    const currentMasterConn = await mysql.createConnection({
+      host: this.master.node.host,
+      port: this.master.node.port,
+      user: process.env.DB_MASTER_USER ?? "root",
+      password: process.env.DB_MASTER_PASSWORD ?? "root1234",
+    });
+
+    const [masterRows]: any = await currentMasterConn.query("SHOW MASTER STATUS");
+
+    const masterStatus = masterRows?.[0];
+
+    if (!masterStatus?.File || masterStatus?.Position == null) {
+      throw new Error("Failed to fetch current master status");
+    }
+
+    await currentMasterConn.end();
+
+    // 2. STOP OLD SLAVE REPLICATION ON ORIGINAL MASTER
+    const originalConn = await mysql.createConnection({
+      host: originalMaster.node.host,
+      port: originalMaster.node.port,
+      user: process.env.DB_MASTER_USER ?? "root",
+      password: process.env.DB_MASTER_PASSWORD ?? "root1234",
+    });
+
+    await originalConn.query("STOP REPLICA");
+    await originalConn.query("RESET REPLICA ALL");
+
+    await originalConn.query("SET GLOBAL read_only = OFF");
+    await originalConn.query("SET GLOBAL super_read_only = OFF");
+
+    await originalConn.end();
+
+    // 3. SWAP ROLES (CRITICAL)
+    const oldMaster = this.master;
+
+    this.master = {
+      name: originalMaster.name,
+      pool: originalMaster.pool,
+      node: originalMaster.node,
+    };
+
+    // remove original master from slaves
+    this.slaves.splice(
+      this.slaves.findIndex(s => s.node.port === 3306),
+      1
+    );
+
+    // old master becomes slave
+    this.slaves.push(oldMaster);
+
+    this.logger.info(
+      "RECOVERY",
+      "Original master promoted back to MASTER in memory"
+    );
+
+    // 4. RECONFIGURE ALL SLAVES TO NEW MASTER (IMPORTANT FIX)
+   const newMasterConn = await mysql.createConnection({
+      host: this.master.node.host,
+      port: this.master.node.port,
+      user: process.env.DB_MASTER_USER ?? "root",
+      password: process.env.DB_MASTER_PASSWORD ?? "root1234",
+    });
+
+    const [newMasterRows]: any = await newMasterConn.query("SHOW MASTER STATUS");
+
+    const newMasterStatus = newMasterRows?.[0];
+
+    if (!newMasterStatus?.File || newMasterStatus?.Position == null) {
+      throw new Error("Failed to fetch current master status");
+    }
+
+    await currentMasterConn.end();
+    const binlogFile = newMasterStatus.File;
+    const binlogPos = newMasterStatus.Position;
+    await this.reconfigureSlaves(binlogFile, binlogPos);
+
+  } catch (err) {
+    this.logger.error("RECOVERY", "Failed to recover original master", err);
+  }
+}
 
   public async init(): Promise<void> {
     await this.runHealthCheck();
@@ -187,37 +330,178 @@ export class DbManager {
   }
 
   public async promoteSlaveToMaster(slaveIndex: number): Promise<boolean> {
+
     const newMasterCandidate = this.slaves[slaveIndex];
-    if(!newMasterCandidate) { 
-      this.logger.error("FAILOVER", `Cannot promote slave at index ${slaveIndex} - Not found`); 
-      return false; 
+
+    if (!newMasterCandidate) {
+      this.logger.error( "FAILOVER",  `Cannot promote slave at index ${slaveIndex} - Not found` );
+      return false;
     }
-    
+
     this.isPromoting = true;
-    this.logger.warn("FAILOVER", `Starting promotion of ${newMasterCandidate.name} to Master...`);
-    
+
+    this.logger.warn(
+      "FAILOVER",
+      `Starting promotion of ${newMasterCandidate.name} to Master...`
+    );
+
     try {
+
+      // CONNECT TO NEW MASTER CANDIDATE
       const rootConn = await mysql.createConnection({
         host: newMasterCandidate.node.host,
         port: newMasterCandidate.node.port,
         user: process.env.DB_MASTER_USER ?? "root",
         password: process.env.DB_MASTER_PASSWORD ?? "root1234",
       });
-      //await rootConn.query("STOP REPLICA");
-      //await rootConn.query("RESET REPLICA ALL");
-      await rootConn.query("SET GLOBAL read_only = 0");
+
+      await rootConn.query("STOP REPLICA");
+      await rootConn.query("RESET REPLICA ALL");
+      await rootConn.query("SET GLOBAL read_only = OFF");
+      await rootConn.query("SET GLOBAL super_read_only = OFF");
+
+      await rootConn.query(`CREATE USER IF NOT EXISTS 'replicator'@'%'  IDENTIFIED BY 'repl1234'`);
+
+      await rootConn.query(`  GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'replicator'@'%'`);
+
+      await rootConn.query(`FLUSH PRIVILEGES`);
+
+      // GET CURRENT MASTER STATUS
+      const [masterRows]: any = await rootConn.query("SHOW MASTER STATUS");
+
+      const masterStatus = masterRows?.[0];
+
+      if (!masterStatus?.File || masterStatus?.Position == null) {
+        throw new Error(
+          "Could not retrieve SHOW MASTER STATUS from promoted slave"
+        );
+      }
+
+      const binlogFile = masterStatus.File;
+      const binlogPos = masterStatus.Position;
+
       await rootConn.end();
 
-      this.master = { name: "master", pool: newMasterCandidate.pool, node: newMasterCandidate.node };
+      // SAVE OLD MASTER
+      const oldMaster = this.master;
+
+      // PROMOTE NEW MASTER IN MEMORY
+      this.master = {
+        name: newMasterCandidate.name,
+        pool: newMasterCandidate.pool,
+        node: newMasterCandidate.node,
+      };
+
+      // REMOVE PROMOTED SLAVE
       this.slaves.splice(slaveIndex, 1);
-      
-      this.logger.info("FAILOVER", `Successfully promoted ${newMasterCandidate.name} to Master.`);
-      return true; 
+
+      // ADD OLD MASTER TO SLAVES
+      this.slaves.push(oldMaster);
+
+      this.logger.info("FAILOVER", `Successfully promoted ${newMasterCandidate.name} to Master`);
+
+      // RECONFIGURE ALL SLAVES
+      await this.reconfigureSlaves(binlogFile, binlogPos );
+
+      return true;
+
     } catch (err) {
-      this.logger.error("FAILOVER", "Critical error during promotion!", err);
-      return false; 
-    } finally { this.isPromoting = false; }
+
+      this.logger.error( "FAILOVER", "Critical error during promotion!",  err );
+
+      return false;
+
+    } finally {
+      this.isPromoting = false;
+    }
   }
+
+  private async reconfigureSlaves(binlogFile: string,binlogPos: number): Promise<void> {
+
+    // DETERMINE DOCKER HOSTNAME OF CURRENT MASTER
+    let masterHost = "mysql-master";
+
+    if (this.master.node.port === 3307) {
+      masterHost = "mysql-slave1";
+    }
+
+    if (this.master.node.port === 3308) {
+      masterHost = "mysql-slave2";
+    }
+
+    this.logger.warn( "REPLICATION", `New replication source is ${masterHost}:3306` );
+
+    for (const slave of this.slaves) {
+
+      try {
+
+        this.logger.info(
+          "REPLICATION",
+          `Reconfiguring ${slave.name}...`
+        );
+
+        const conn = await mysql.createConnection({
+          host: slave.node.host,
+          port: slave.node.port,
+          user: process.env.DB_MASTER_USER ?? "root",
+          password: process.env.DB_MASTER_PASSWORD ?? "root1234",
+        });
+
+        // STOP OLD REPLICATION
+        await conn.query("STOP REPLICA");
+
+        // CLEAR OLD CONFIG
+        await conn.query("RESET REPLICA ALL");
+
+        // CONFIGURE NEW MASTER
+        await conn.query(
+          `
+          CHANGE REPLICATION SOURCE TO
+            SOURCE_HOST = ?,
+            SOURCE_PORT = ?,
+            SOURCE_USER = ?,
+            SOURCE_PASSWORD = ?,
+            SOURCE_LOG_FILE = ?,
+            SOURCE_LOG_POS = ?,
+            GET_SOURCE_PUBLIC_KEY = 1
+          `,
+          [
+            masterHost,
+            3306,
+            "replicator",
+            "repl1234",
+            binlogFile,
+            binlogPos
+          ]
+        );
+
+        // START REPLICATION
+        await conn.query("START REPLICA");
+
+        // VERIFY
+        const [statusRows]: any = await conn.query(
+          "SHOW REPLICA STATUS"
+        );
+
+        const status = statusRows?.[0];
+
+        this.logger.info("REPLICATION",`${slave.name} => IO=${status?.Replica_IO_Running}, SQL=${status?.Replica_SQL_Running}`);
+
+        if (  status?.Replica_IO_Running !== "Yes" || status?.Replica_SQL_Running !== "Yes"
+        ) {
+
+          this.logger.error( "REPLICATION",  `${slave.name} replication failed: ${status?.Last_IO_Error || status?.Last_SQL_Error}` );
+        }
+
+        await conn.end();
+
+      } catch (err) {
+
+        this.logger.error( "REPLICATION", `Failed to reconfigure ${slave.name}`,  err );
+      }
+    }
+  }
+
 
   public getHealthStatus(): DbHealth {
     let systemStatus: "OK" | "DEGRADED" | "FAILOVER" | "ERROR" = "OK";
