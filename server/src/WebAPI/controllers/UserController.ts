@@ -65,7 +65,7 @@ export class UserController {
 
   private async getMe(req: Request, res: Response): Promise<void> {
     try {
-      const id = (req as any).user.id;
+      const id = req.user?.id??-1;
       const user = await this.userService.getById(id);
       if (!user) { res.status(404).json({ success: false, message: "User not found" }); return; }
       res.status(200).json({ success: true, data: user });
@@ -76,7 +76,7 @@ export class UserController {
 
   private async update(req: Request, res: Response): Promise<void> {
     try {
-      const id = (req as any).user.id;
+      const id = req.user?.id??-1;
       const { name, surname, username, email } = req.body;
       const image = req.body.image ? Buffer.from(req.body.image, "base64") : null;
       const ok = await this.userService.update(id, name, surname, username, email, image);
