@@ -86,6 +86,7 @@ export default function UserDashboard() {
     }, [user]);
 
     const pullData = useCallback(() => {
+        setError("");
         teamApi.getFullTeamDetails()
         .then(async res => {
           if (!res.success || !res.data) {
@@ -119,6 +120,7 @@ export default function UserDashboard() {
     }, [pullData, loadTasks]);
 
   const handleClose = async (createdSuccessfully: boolean = false, createdTeam: [TeamDto,MemberDto[]]) => {
+    setError("");
     setShowForm(false);
 
     if (createdSuccessfully) {
