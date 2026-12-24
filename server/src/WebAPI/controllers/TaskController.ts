@@ -1,3 +1,4 @@
+import { TeamAccess, fromBody, fromParam } from "../../Middlewares/access/TeamAccess";
 import {Request, Response, Router} from "express";
 import {ITaskService} from "../../Domain/services/tasks/ITaskService";
 import {ITaskAsigneeService} from "../../Domain/services/tasks/ITaskAsigneeService";
@@ -18,24 +19,25 @@ export class TaskController
     public constructor (
         private readonly taskService: ITaskService,
         private readonly taskAsigneeService: ITaskAsigneeService,
-        private readonly taskCommentService: ITaskCommentService
+        private readonly taskCommentService: ITaskCommentService,
+        private readonly access: TeamAccess
     ) 
     {
         // tasks
-        this.router.get("/tasks/project/:projectId", authenticate, this.getAll.bind(this));
-        this.router.get("/tasks/:id", authenticate, this.getById.bind(this));
-        this.router.post("/tasks", authenticate, this.create.bind(this));
-        this.router.put("/tasks/:id", authenticate, this.update.bind(this));
-        this.router.patch("/tasks/:id/status", authenticate, this.updateStatus.bind(this));
-        this.router.delete("/tasks/:id", authenticate, this.delete.bind(this));
+        this.router.get("/tasks/project/:projectId", authenticate, this.access.project("view", fromParam("projectId")), this.getAll.bind(this));
+        this.router.get("/tasks/:id", authenticate, this.access.task("view", fromParam("id")), this.getById.bind(this));
+        this.router.post("/tasks", authenticate, this.access.project("member", fromBody("projectId")), this.create.bind(this));
+        this.router.put("/tasks/:id", authenticate, this.access.task("member", fromParam("id")), this.update.bind(this));
+        this.router.patch("/tasks/:id/status", authenticate, this.access.task("member", fromParam("id")), this.updateStatus.bind(this));
+        this.router.delete("/tasks/:id", authenticate, this.access.task("member", fromParam("id")), this.delete.bind(this));
 
         // asignees
-        this.router.post("/tasks/:id/assignees", authenticate, this.assign.bind(this));
-        this.router.delete("/tasks/:id/assignees/:userId", authenticate, this.deleteAssignment.bind(this));
+        this.router.post("/tasks/:id/assignees", authenticate, this.access.task("member", fromParam("id")), this.assign.bind(this));
+        this.router.delete("/tasks/:id/assignees/:userId", authenticate, this.access.task("member", fromParam("id")), this.deleteAssignment.bind(this));
 
         // comments
-        this.router.post("/tasks/:id/comments", authenticate, this.createComment.bind(this));
-        this.router.delete("/tasks/:id/comments/:commentId", authenticate, this.deleteComment.bind(this));
+        this.router.post("/tasks/:id/comments", authenticate, this.access.task("member", fromParam("id")), this.createComment.bind(this));
+        this.router.delete("/tasks/:id/comments/:commentId", authenticate, this.access.task("member", fromParam("id")), this.deleteComment.bind(this));
     }
 
     // tasks
@@ -107,6 +109,7 @@ export class TaskController
                 return;
             }
 
+            dto.creatorId = req.user!.id;
             const result = await this.taskService.create(dto);
             if(result.isErr) 
             { 

@@ -89,6 +89,38 @@ npm install
 npm run dev
 ```
 
+## Security Notes
+
+**JWT secret.** Set `JWT_SECRET` in `server/.env` to at least 32 characters, for example with
+`openssl rand -base64 48`. The server does not start without it.
+
+**First administrator.** Every new account is a regular user. Register, then promote that account on the master:
+
+```sql
+UPDATE users SET ROLE = 'ADMIN' WHERE USERNAME = 'your-username';
+```
+
+Administrators can promote other users in the application.
+
+**Existing databases.** Run `docker/migrations/001-add-user-active-flag.sql` once on the master before starting this version.
+Without it, every signed-in request returns 503.
+
+**Who can do what**
+
+| Action | Allowed |
+|---|---|
+| View a team, its projects and tasks | Team members and administrators |
+| Create, change and delete tasks; assign users, comment, change tags and watchers | Team members |
+| Change or delete a team or project, create a project, manage members | Team owner |
+| Leave a team | The member |
+
+### Tests
+
+```bash
+cd server
+npm test
+```
+
 ## Customisation Checklist
 
 - [x] Rename `project_db` → your database name (docker-compose.yml, setup-replication.sh, .env.example)

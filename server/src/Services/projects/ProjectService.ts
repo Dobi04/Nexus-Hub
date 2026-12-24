@@ -100,17 +100,17 @@ export class ProjectService implements IProjectService {
   }
 
   async update(id: number, fields: Partial<ProjectDto>, userId: number): Promise<Result<boolean>> {
-    const members = await this.teamMemberRepo.findByTeamId(fields.teamId!);
+    const project = await this.projectRepo.findById(id);
+    if(project.isErr) 
+      return Result.err(project.getError() ?? ServiceError.FAILED_UPDATE, project.getErrorMessage()||"Failed to get project to update!");
+
+    const members = await this.teamMemberRepo.findByTeamId(project.getValue().teamId);
     if(members.isErr) 
       return Result.err(members.getError() ?? ServiceError.FAILED_UPDATE, members.getErrorMessage() || "Failed to get project members!");
 
     const isOwner = members.getValue()!.some((m) => m.role === TeamMemberRole.OWNER && m.userId === userId);
     if(!isOwner) 
       return Result.err(ServiceError.ACCESS_DENIED, "You lack authority to change this project!");
-
-    const project = await this.projectRepo.findById(id);
-    if(project.isErr) 
-      return Result.err(project.getError() ?? ServiceError.FAILED_UPDATE, project.getErrorMessage()||"Failed to get project to update!");
 
     const updated = await this.projectRepo.update(id, fields);
     if(updated.isOk) {
