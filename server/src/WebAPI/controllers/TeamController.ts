@@ -1,3 +1,4 @@
+import { TeamAccess, fromParam } from "../../Middlewares/access/TeamAccess";
 import { Router, Request, Response } from "express";
 import { ITeamService } from "../../Domain/services/teams/ITeamService";
 import { UserRole } from "../../Domain/enums/UserRole";
@@ -16,19 +17,20 @@ export class TeamController {
 
     public constructor(
         private readonly teamService: ITeamService,
-        private readonly teamMemberService: ITeamMemberService
+        private readonly teamMemberService: ITeamMemberService,
+        private readonly access: TeamAccess
     ) {
         this.router.get("/teams/", authenticate, this.getUserTeams.bind(this));
         this.router.get("/teams/all", authenticate, authorize(UserRole.ADMIN), this.getAllTeams.bind(this));
         this.router.post("/teams/", authenticate, this.createTeam.bind(this));
-        this.router.get("/teams/:id", authenticate, this.getTeamById.bind(this));
-        this.router.put("/teams/:id", authenticate, this.updateTeamDetails.bind(this));
-        this.router.delete("/teams/:id", authenticate, this.deleteTeam.bind(this));
+        this.router.get("/teams/:id", authenticate, this.access.team("view", fromParam("id")), this.getTeamById.bind(this));
+        this.router.put("/teams/:id", authenticate, this.access.team("owner", fromParam("id")), this.updateTeamDetails.bind(this));
+        this.router.delete("/teams/:id", authenticate, this.access.team("owner", fromParam("id")), this.deleteTeam.bind(this));
 
         //Team member routes
-        this.router.post("/teams/:id/members", authenticate, this.addTeamMember.bind(this));
-        this.router.patch("/teams/:id/members/:userId/role", authenticate, this.updateMemberRole.bind(this));
-        this.router.delete("/teams/:id/members/:userId", authenticate, this.deleteMember.bind(this));
+        this.router.post("/teams/:id/members", authenticate, this.access.team("owner", fromParam("id")), this.addTeamMember.bind(this));
+        this.router.patch("/teams/:id/members/:userId/role", authenticate, this.access.team("owner", fromParam("id")), this.updateMemberRole.bind(this));
+        this.router.delete("/teams/:id/members/:userId", authenticate, this.access.removeMember("id", "userId"), this.deleteMember.bind(this));
     }
 
     // TEAM

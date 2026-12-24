@@ -1,3 +1,4 @@
+import { TeamAccess, fromBody, fromParam } from "../../Middlewares/access/TeamAccess";
 import { Request, Response, Router } from "express";
 import { IProjectService } from "../../Domain/services/project/IProjectService";
 import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
@@ -20,22 +21,23 @@ export class ProjectController {
   public constructor(
     private readonly projectService: IProjectService,
     private readonly projectWatcherService: IProjectWatcherService,
-    private readonly projectTagService: IProjectTagService
+    private readonly projectTagService: IProjectTagService,
+    private readonly access: TeamAccess
   ) {
-    this.router.get("/projects/team/:teamId", authenticate, this.getByTeamId.bind(this));
+    this.router.get("/projects/team/:teamId", authenticate, this.access.team("view", fromParam("teamId")), this.getByTeamId.bind(this));
     this.router.get("/projects/all", authenticate, authorize(UserRole.ADMIN), this.getAllProjects.bind(this));
-    this.router.post("/projects/", authenticate, this.createProject.bind(this));
-    this.router.put("/projects/:id", authenticate, this.updateProject.bind(this));
-    this.router.delete("/projects/:id", authenticate, this.deleteProject.bind(this))
-    this.router.get("/projects/:id", this.getProjectDetails.bind(this));
+    this.router.post("/projects/", authenticate, this.access.team("owner", fromBody("teamId")), this.createProject.bind(this));
+    this.router.put("/projects/:id", authenticate, this.access.project("owner", fromParam("id")), this.updateProject.bind(this));
+    this.router.delete("/projects/:id", authenticate, this.access.project("owner", fromParam("id")), this.deleteProject.bind(this))
+    this.router.get("/projects/:id", authenticate, this.access.project("view", fromParam("id")), this.getProjectDetails.bind(this));
 
     //Project Watchers
-    this.router.post("/projects/:id/watch", authenticate, this.startWatching.bind(this));
-    this.router.delete("/projects/:id/watch", authenticate, this.stopWatching.bind(this));
+    this.router.post("/projects/:id/watch", authenticate, this.access.project("member", fromParam("id")), this.startWatching.bind(this));
+    this.router.delete("/projects/:id/watch", authenticate, this.access.project("member", fromParam("id")), this.stopWatching.bind(this));
     
     //Project Tags
-    this.router.post("/projects/:id/tags", authenticate, this.addTag.bind(this));
-    this.router.delete("/projects/:id/tags/:tagId", authenticate, this.removeTag.bind(this));
+    this.router.post("/projects/:id/tags", authenticate, this.access.project("member", fromParam("id")), this.addTag.bind(this));
+    this.router.delete("/projects/:id/tags/:tagId", authenticate, this.access.project("member", fromParam("id")), this.removeTag.bind(this));
   }
 
   // PROJECTS

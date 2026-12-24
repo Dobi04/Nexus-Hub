@@ -9,6 +9,8 @@ import { Result } from '../../../Domain/types/Result';
 import { RepositoryError } from '../../../Domain/enums/RepositoryError';
 import { mapRepositoryError } from '../../../Domain/types/ResultError';
 
+const UPDATABLE_COLUMNS = ["name", "description", "deadline", "status", "priority"] as const;
+
 export class ProjectRepository implements IProjectRepository {
   public constructor(
     private readonly db: DbManager,
@@ -91,12 +93,12 @@ export class ProjectRepository implements IProjectRepository {
     }
 
     try {
-      const entries = Object.entries(fields).filter(
-        ([k, v]) =>
-          v !== undefined &&
-          k !== "id" &&
-          k !== "teamId"
-      );
+      // Column names go into the SQL text, so only known ones are allowed.
+      const entries = UPDATABLE_COLUMNS
+        .flatMap((column) => {
+          const value = fields[column];
+          return value === undefined ? [] : [[column, value] as const];
+        });
       if (entries.length === 0) return Result.err(RepositoryError.NOTHING_CHANGED, "Failed to find any projects!");
 
       const setClause = entries.map(([k]) => `${k} = ?`).join(", ");

@@ -4,6 +4,10 @@ import { User } from "../../../Domain/models/User";
 import { UserRole } from "../../../Domain/enums/UserRole";
 import { DbManager } from "../../connection/DbConnectionPool";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
+import { AuthInfo } from "../../../Domain/types/AuthInfo";
+import { Result } from "../../../Domain/types/Result";
+import { RepositoryError } from "../../../Domain/enums/RepositoryError";
+import { mapRepositoryError } from "../../../Domain/types/ResultError";
 
 export class UserRepository implements IUserRepository {
   public constructor(
@@ -40,6 +44,28 @@ export class UserRepository implements IUserRepository {
     } catch (err) {
       this.logger.error("UserRepository", "findById failed", err);
       return new User();
+    } finally { res.conn.release(); }
+  }
+
+  /** Reads a replica first. A user who is not there yet may be new, so the master is checked too. */
+  async findAuthInfo(id: number): Promise<Result<AuthInfo>> {
+    const fromReplica = await this.readAuthInfo(id, () => this.db.getReadConnection());
+    if (fromReplica.isErr && fromReplica.getError() === RepositoryError.NOT_FOUND)
+      return this.readAuthInfo(id, () => this.db.getWriteConnection());
+    return fromReplica;
+  }
+
+  private async readAuthInfo(id: number, connect: () => ReturnType<DbManager["getReadConnection"]>): Promise<Result<AuthInfo>> {
+    const res = await connect();
+    if (!res.success) return Result.err(RepositoryError.DB_ERROR);
+    try {
+      const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT ID, USERNAME, ROLE, ISACTIVE FROM users WHERE ID = ?`, [id]);
+      if (rows.length === 0) return Result.err(RepositoryError.NOT_FOUND, "User not found");
+      const r = rows[0];
+      return Result.ok({ id: r.ID, username: r.USERNAME, role: r.ROLE as UserRole, isActive: Boolean(r.ISACTIVE) });
+    } catch (err) {
+      this.logger.error("UserRepository", "findAuthInfo failed", err);
+      return mapRepositoryError(err);
     } finally { res.conn.release(); }
   }
 

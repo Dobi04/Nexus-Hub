@@ -1,5 +1,6 @@
 import { Request, Response, Router } from "express";
 import jwt from "jsonwebtoken";
+import { getJwtSecret } from "../../Config/JwtConfig";
 import { IAuthService } from "../../Domain/services/auth/IAuthService";
 import { ValidationResult } from "../../Domain/types/ValidationResult";
 import { validateLogin } from "../validators/auth/validateLogin";
@@ -22,7 +23,7 @@ export class AuthController {
       if (result.id === 0) { res.status(401).json({ success: false, message: "Invalid username or password" }); return; }
       const token = jwt.sign(
         { id: result.id, username: result.username, role: result.role },
-        process.env.JWT_SECRET ?? "",
+        getJwtSecret(),
         { expiresIn: "24h" }
       );
       res.status(200).json({ success: true, message: "Login successful", data: token });
@@ -34,14 +35,14 @@ export class AuthController {
 
   private async register(req: Request, res: Response): Promise<void> {
     try {
-      const { username, email, password, role } = req.body as { username?: string; email?: string; password?: string; role?: string };
+      const { username, email, password } = req.body as { username?: string; email?: string; password?: string };
       const v: ValidationResult = validateRegister(username ?? "", email ?? "", password ?? "");
       if (!v.valid) { res.status(400).json({ success: false, message: v.message }); return; }
-      const result = await this.authService.register(username!, email!, role ?? "USER", password!);
+      const result = await this.authService.register(username!, email!, password!);
       if (result.id === 0) { res.status(409).json({ success: false, message: "Username or email already taken" }); return; }
       const token = jwt.sign(
         { id: result.id, username: result.username, role: result.role },
-        process.env.JWT_SECRET ?? "",
+        getJwtSecret(),
         { expiresIn: "24h" }
       );
       res.status(201).json({ success: true, message: "Registration successful", data: token });
